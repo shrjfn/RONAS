@@ -32,82 +32,80 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#faf7f2] px-6">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm ring-1 ring-stone-200/60">
-        <h1 className="text-2xl font-bold text-stone-900">{t("signUp")}</h1>
+    <div className="w-full max-w-sm">
+      <h1 className="display text-3xl font-bold">{t("signUp")}</h1>
 
-        <div className="mt-6 grid grid-cols-2 gap-2" role="radiogroup">
-          {(["client", "therapist"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={role === r}
-              onClick={() => setRole(r)}
-              className={`rounded-xl border px-3 py-2 text-sm transition ${
-                role === r
-                  ? "border-emerald-700 bg-emerald-50 text-emerald-900"
-                  : "border-stone-200 text-stone-600 hover:bg-stone-50"
-              }`}
-            >
-              {r === "client" ? t("iAmClient") : t("iAmTherapist")}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <label className="block text-sm">
-            <span className="text-stone-700">{t("name")}</span>
-            <input
-              name="name"
-              required
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-emerald-700"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-stone-700">{t("email")}</span>
-            <input
-              name="email"
-              type="email"
-              required
-              dir="ltr"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-emerald-700"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-stone-700">{t("password")}</span>
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              dir="ltr"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-emerald-700"
-            />
-          </label>
-
-          {error && (
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
-
+      <div className="mt-8 grid grid-cols-2 gap-2" role="radiogroup">
+        {(["client", "therapist"] as const).map((r) => (
           <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-lg bg-emerald-700 py-2.5 font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={role === r}
+            onClick={() => setRole(r)}
+            className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition active:scale-[0.98] ${
+              role === r
+                ? "border-brand bg-brand-soft"
+                : "border-line text-mist hover:bg-surface"
+            }`}
           >
-            {t("signUp")}
+            {r === "client" ? t("iAmClient") : t("iAmTherapist")}
           </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-stone-600">
-          {t("haveAccount")}{" "}
-          <Link href="/sign-in" className="font-medium text-emerald-700 hover:underline">
-            {t("signIn")}
-          </Link>
-        </p>
+        ))}
       </div>
-    </main>
+
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <label className="block text-sm">
+          <span className="font-medium">{t("name")}</span>
+          <input
+            name="name"
+            required
+            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="font-medium">{t("email")}</span>
+          <input
+            name="email"
+            type="email"
+            required
+            dir="ltr"
+            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="font-medium">{t("password")}</span>
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            dir="ltr"
+            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
+          />
+        </label>
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-full bg-brand py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+        >
+          {t("signUp")}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-mist">
+        {t("haveAccount")}{" "}
+        <Link href="/sign-in" className="font-semibold text-brand hover:underline">
+          {t("signIn")}
+        </Link>
+      </p>
+    </div>
   );
 }

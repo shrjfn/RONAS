@@ -16,7 +16,7 @@ export function SignOutButton() {
         router.push("/");
         router.refresh();
       }}
-      className="rounded-full border border-stone-300 px-4 py-1.5 text-sm hover:bg-stone-100"
+      className="rounded-full border border-line px-4 py-1.5 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
     >
       {t("signOut")}
     </button>

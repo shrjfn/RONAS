@@ -2,13 +2,16 @@
   "Landing": {
     "brand": "Roshan Mind",
     "tagline": "Therapy in the language of your heart",
-    "subtitle": "Licensed Persian-speaking therapists who understand where you come from — available wherever you live.",
+    "subtitle": "Licensed Farsi-speaking therapists who understand your roots, wherever in the world you live.",
     "ctaPrimary": "Find your therapist",
     "ctaSecondary": "Sign in",
+    "heroImageAlt": "Mountains rising through soft mist",
+    "featuresHeading": "Built for life between two homes",
     "features": {
       "therapists": {
         "title": "Native Persian therapists",
-        "body": "Farsi-speaking, licensed professionals who share your cultural context."
+        "body": "Farsi-speaking, licensed professionals who share your cultural context.",
+        "imageAlt": "A calla lily against deep green"
       },
       "culture": {
         "title": "Cultural fluency",
@@ -16,13 +19,30 @@
       },
       "timezone": {
         "title": "Any time, any zone",
-        "body": "Seamless scheduling from LA to London to Dubai."
+        "cities": "Los Angeles, London, Dubai",
+        "body": "Sessions that fit your day, wherever it starts."
       },
       "privacy": {
         "title": "Safe & confidential",
-        "body": "End-to-end encrypted sessions with GDPR-aligned privacy."
+        "body": "End-to-end encrypted sessions with GDPR-aligned privacy. What you share stays between you and your therapist."
       }
     },
+    "stepsHeading": "How Roshan works",
+    "steps": {
+      "one": {
+        "title": "Share what you need",
+        "body": "Tell us your concerns, language, and schedule in a short intake."
+      },
+      "two": {
+        "title": "Meet your match",
+        "body": "We pair you with a licensed therapist who fits your dialect and budget."
+      },
+      "three": {
+        "title": "Begin your sessions",
+        "body": "Video, audio, or chat. Your pace, your time zone."
+      }
+    },
+    "ctaBandHeading": "Care that speaks your language.",
     "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number."
   },
   "Auth": {
@@ -36,7 +56,8 @@
     "haveAccount": "Already have an account?",
     "noAccount": "New to Roshan Mind?",
     "signOut": "Sign out",
-    "genericError": "Something went wrong. Please try again."
+    "genericError": "Something went wrong. Please try again.",
+    "panelLine": "A calm space, in the language of your heart."
   },
   "Dashboard": {
     "welcome": "Welcome, {name}",

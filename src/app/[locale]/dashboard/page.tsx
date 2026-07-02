@@ -1,8 +1,7 @@
 import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { redirect } from "@/i18n/navigation";
-import { getLocale } from "next-intl/server";
 import { SignOutButton } from "@/components/sign-out-button";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 
@@ -16,22 +15,25 @@ export default async function DashboardPage() {
   }
 
   const t = await getTranslations("Dashboard");
+  const tLanding = await getTranslations("Landing");
   const role = session.user.role === "therapist" ? t("roleTherapist") : t("roleClient");
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#faf7f2] text-stone-900">
-      <header className="flex items-center justify-between px-6 py-4 sm:px-10">
-        <span className="text-lg font-bold tracking-tight">Roshan Mind</span>
-        <div className="flex items-center gap-4">
-          <LocaleSwitcher />
-          <SignOutButton />
+    <main className="flex min-h-dvh flex-col bg-canvas text-ink">
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+          <span className="text-lg font-bold">{tLanding("brand")}</span>
+          <div className="flex items-center gap-3">
+            <LocaleSwitcher />
+            <SignOutButton />
+          </div>
         </div>
       </header>
 
-      <section className="mx-auto flex max-w-2xl flex-1 flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-3xl font-bold">{t("welcome", { name: session.user.name })}</h1>
-        <p className="mt-2 rounded-full bg-emerald-50 px-4 py-1 text-sm text-emerald-900">{role}</p>
-        <p className="mt-6 text-stone-600">{t("comingSoon")}</p>
+      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-5 py-16 text-center">
+        <h1 className="display text-3xl font-bold">{t("welcome", { name: session.user.name })}</h1>
+        <p className="mt-3 rounded-full bg-brand-soft px-4 py-1 text-sm font-medium">{role}</p>
+        <p className="mt-8 text-mist">{t("comingSoon")}</p>
       </section>
     </main>
   );

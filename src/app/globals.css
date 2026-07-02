@@ -1,26 +1,110 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  Roshan Mind design tokens.
+  Palette family: Forest (deep green + cool bone). One accent: green.
+  Radius system: buttons = pill, cards = rounded-3xl, inputs = rounded-xl.
+  Theme: auto (prefers-color-scheme), tokens swap below.
+*/
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light dark;
+
+  --canvas: #f4f5f0;
+  --surface: #ffffff;
+  --ink: #1d221c;
+  --mist: #57604f;
+  --line: #dee2d6;
+  --brand: #1e4d3a;
+  --brand-deep: #143528;
+  --brand-soft: #e4ece3;
+  --on-brand: #f4f7f2;
+  --band: #143126;
+  --on-band: #edf2ea;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #141812;
+    --surface: #1b201a;
+    --ink: #e9ece4;
+    --mist: #a3ad9a;
+    --line: #2b322a;
+    --brand: #9ecfae;
+    --brand-deep: #bbdfc6;
+    --brand-soft: #232c24;
+    --on-brand: #0f231a;
+    --band: #1a231c;
+    --on-band: #e6ece2;
   }
 }
 
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-mist: var(--mist);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --font-sans: var(--font-geist-sans);
+  --font-fa: var(--font-vazirmatn);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Persian hero headline is short; it can afford a larger size than the English one */
+@media (min-width: 1024px) {
+  html[lang="fa"] .hero-title {
+    font-size: 3.75rem;
+    line-height: 1.08;
+  }
+}
+
+/* Display type: tight tracking suits Latin only; Persian keeps natural spacing */
+html[lang="en"] .display {
+  letter-spacing: -0.03em;
+}
+html[lang="fa"] .display {
+  letter-spacing: 0;
+}
+
+::selection {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Entrance motion, gated for reduced-motion users */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .rise-1 {
+    animation-delay: 0.08s;
+  }
+  .rise-2 {
+    animation-delay: 0.16s;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
