@@ -26,6 +26,9 @@ export function TherapistProfileForm() {
       const result = await saveTherapistProfile({
         headline: String(form.get("headline")),
         bio: String(form.get("bio")),
+        nameFa: String(form.get("nameFa") || "") || undefined,
+        headlineFa: String(form.get("headlineFa") || "") || undefined,
+        bioFa: String(form.get("bioFa") || "") || undefined,
         specialties,
         dialects,
         licenseCountry: String(form.get("licenseCountry")),
@@ -59,6 +62,21 @@ export function TherapistProfileForm() {
       <label className="block text-sm">
         <span className="font-medium">{t("therapist.bio")}</span>
         <textarea name="bio" required maxLength={2000} rows={5} className={inputClass} />
+      </label>
+
+      <label className="block text-sm">
+        <span className="font-medium">{t("therapist.nameFa")}</span>
+        <input name="nameFa" maxLength={120} dir="rtl" lang="fa" className={inputClass} />
+      </label>
+
+      <label className="block text-sm">
+        <span className="font-medium">{t("therapist.headlineFa")}</span>
+        <input name="headlineFa" maxLength={120} dir="rtl" lang="fa" className={inputClass} />
+      </label>
+
+      <label className="block text-sm">
+        <span className="font-medium">{t("therapist.bioFa")}</span>
+        <textarea name="bioFa" maxLength={2000} rows={5} dir="rtl" lang="fa" className={inputClass} />
       </label>
 
       <fieldset>

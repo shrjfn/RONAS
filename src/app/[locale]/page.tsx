@@ -167,7 +167,7 @@ export default async function LandingPage({
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-12 sm:px-8">
           <span className="display text-lg font-semibold">{t("brand")}</span>
-          <p className="max-w-prose text-sm text-mist">{t("crisisNotice")}</p>
+          <p className="text-sm text-mist">{t("crisisNotice")}</p>
         </div>
       </footer>
     </main>

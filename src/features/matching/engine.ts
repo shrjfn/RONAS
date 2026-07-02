@@ -8,8 +8,11 @@ import { TIER_MAX_PRICE_CENTS, type BudgetTier } from "@/features/onboarding/con
 export type MatchCandidate = {
   therapistId: string;
   name: string;
+  nameFa: string | null;
   headline: string | null;
+  headlineFa: string | null;
   bio: string | null;
+  bioFa: string | null;
   specialties: string[];
   dialects: string[];
   sessionPriceCents: number;
@@ -57,8 +60,11 @@ export async function findMatches(needs: ClientNeeds): Promise<MatchCandidate[]>
       return {
         therapistId: profile.id,
         name,
+        nameFa: profile.nameFa,
         headline: profile.headline,
+        headlineFa: profile.headlineFa,
         bio: profile.bio,
+        bioFa: profile.bioFa,
         specialties: profile.specialties,
         dialects: profile.dialects,
         sessionPriceCents: profile.sessionPriceCents,
@@ -103,7 +109,9 @@ async function rerankWithClaude(
             candidates: candidates.map((c) => ({
               id: c.therapistId,
               headline: c.headline,
+              headlineFa: c.headlineFa,
               bio: c.bio?.slice(0, 500),
+              bioFa: c.bioFa?.slice(0, 500),
               specialties: c.specialties,
               dialects: c.dialects,
             })),

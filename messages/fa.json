@@ -128,6 +128,9 @@
       "body": "مراجعان عنوان، معرفی و تخصص‌های شما را می‌بینند. اطلاعات مجوز برای احراز صلاحیت و بررسی حوزه قضایی استفاده می‌شود.",
       "headline": "عنوان",
       "bio": "درباره شما",
+      "nameFa": "نام نمایشی به فارسی (اختیاری)",
+      "headlineFa": "عنوان به فارسی (اختیاری)",
+      "bioFa": "درباره شما به فارسی (اختیاری)",
       "specialties": "تخصص‌ها",
       "dialects": "زبان‌های کاری شما",
       "licenseCountry": "کشور مجوز (کد ISO)",
@@ -167,7 +170,14 @@
     "slotTaken": "این زمان همین حالا رزرو شد — لطفاً زمان دیگری انتخاب کنید.",
     "bookError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
     "dashboard": "داشبورد",
-    "payment_failed": "شروع پرداخت ممکن نشد. لطفاً دوباره تلاش کنید."
+    "payment_failed": "شروع پرداخت ممکن نشد. لطفاً دوباره تلاش کنید.",
+    "formatLegend": "نوع جلسه",
+    "format": {
+      "video": "ویدیویی",
+      "audio": "فقط صوتی",
+      "chat": "گفت‌وگوی متنی"
+    },
+    "rescheduleSubheading": "زمان جدیدی برای جلسه خود انتخاب کنید. پرداخت شما منتقل می‌شود."
   },
   "Sessions": {
     "upcoming": "جلسات پیشِ رو",
@@ -179,6 +189,69 @@
     "notYet": "اتاق ویدیو ۱۵ دقیقه پیش از شروع جلسه باز می‌شود.",
     "videoUnavailable": "اتاق ویدیو در حال حاضر در دسترس نیست. لطفاً کمی بعد صفحه را تازه‌سازی کنید و اگر ادامه داشت با پشتیبانی تماس بگیرید.",
     "joinError": "اتصال به جلسه ممکن نشد. لطفاً صفحه را تازه‌سازی کنید و دوباره تلاش کنید.",
-    "awaitingPayment": "در انتظار پرداخت"
+    "awaitingPayment": "در انتظار پرداخت",
+    "reschedule": "تغییر زمان",
+    "calendarFeedHint": "جلسات خود را به تقویم‌تان اضافه کنید (Google/Outlook/Apple):",
+    "calendarFeedCopy": "کپی پیوند تقویم",
+    "calendarFeedCopied": "کپی شد!",
+    "calendarFeedDownload": "دانلود ‎.ics"
+  },
+  "Payments": {
+    "plansEyebrow": "طرح‌ها",
+    "carePlanName": "روشن کر",
+    "pricePerMonth": "{price} در ماه",
+    "slidingScaleApplied": "نرخ پلکانی شما اعمال شده است.",
+    "careFeatureSessions": "{count} جلسه درمانی در هر ماه",
+    "careFeatureCancel": "لغو در هر زمان از پرتال صورتحساب",
+    "careFeatureNoRollover": "جلسات استفاده‌نشده به ماه بعد منتقل نمی‌شوند",
+    "subscribe": "اشتراک",
+    "redirecting": "در حال انتقال…",
+    "backToDashboard": "بازگشت به داشبورد",
+    "subscriptionHeading": "طرح شما",
+    "creditsRemaining": "{remaining} از {total} جلسه این ماه باقی مانده است",
+    "noSubscription": "پرداخت به‌ازای هر جلسه، یا صرفه‌جویی با طرح ماهانه.",
+    "viewPlans": "مشاهده طرح‌ها",
+    "manageBilling": "مدیریت صورتحساب",
+    "payoutsHeading": "دریافتی‌ها",
+    "payoutsEnabled": "پرداخت‌ها فعال است. سهم شما از هر جلسه به‌طور خودکار واریز می‌شود.",
+    "payoutsPending": "برای دریافت درآمد جلسات، حساب بانکی خود را با Stripe متصل کنید.",
+    "setUpPayouts": "راه‌اندازی دریافتی‌ها",
+    "resumePayoutSetup": "ادامه راه‌اندازی دریافتی‌ها",
+    "actionError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
+    "earningsHeading": "درآمد",
+    "earningsDelivered": "درآمد تاکنون",
+    "earningsUpcoming": "جلسات پیش رو",
+    "editAvailability": "ویرایش زمان‌ها"
+  },
+  "Availability": {
+    "heading": "زمان‌های هفتگی",
+    "backToDashboard": "بازگشت به داشبورد",
+    "timezoneNote": "ساعت‌ها به وقت منطقه زمانی شما ({timezone}) است. مراجعان به وقت خودشان می‌بینند.",
+    "from": "از",
+    "to": "تا",
+    "save": "ذخیره زمان‌ها",
+    "saving": "در حال ذخیره…",
+    "savedLabel": "ذخیره شد",
+    "saveError": "ذخیره نشد. لطفاً دوباره تلاش کنید."
+  },
+  "Admin": {
+    "heading": "بررسی صلاحیت درمانگران",
+    "backToDashboard": "بازگشت به داشبورد",
+    "vettingNote": "پیش از تأیید، مدارک و صلاحیت فرهنگی را بررسی کنید. تأیید همیشه دستی است — هرگز خودکار نیست.",
+    "license": "پروانه",
+    "status": {
+      "pending": "در انتظار",
+      "in_review": "در حال بررسی",
+      "approved": "تأیید شده",
+      "rejected": "رد شده"
+    },
+    "action": {
+      "in_review": "شروع بررسی",
+      "approved": "تأیید",
+      "rejected": "رد"
+    },
+    "payoutsReady": "دریافتی‌ها متصل است",
+    "payoutsNotReady": "دریافتی‌ها راه‌اندازی نشده",
+    "empty": "هنوز درخواستی از درمانگران ثبت نشده است."
   }
 }

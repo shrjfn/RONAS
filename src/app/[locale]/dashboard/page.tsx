@@ -6,10 +6,18 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getClientProfile, getTherapistProfile } from "@/features/onboarding/queries";
 import {
+  getTherapistEarnings,
   getUpcomingClientBookings,
   getUpcomingTherapistBookings,
 } from "@/features/booking/queries";
 import { BookingList } from "@/features/booking/components/booking-list";
+import { CalendarFeedLink } from "@/features/booking/components/calendar-feed-link";
+import { ensureCalendarToken } from "@/features/booking/calendar";
+import { getSubscriptionCredits } from "@/features/payments/queries";
+import {
+  ManageBillingButton,
+  PayoutOnboardingButton,
+} from "@/features/payments/components/billing-buttons";
 
 export default async function DashboardPage() {
   const locale = await getLocale();
@@ -34,7 +42,11 @@ export default async function DashboardPage() {
     ? await getUpcomingTherapistBookings(profile.id)
     : await getUpcomingClientBookings(profile.id);
 
+  const credits = isTherapist ? null : await getSubscriptionCredits(profile.id);
+  const earnings = isTherapist ? await getTherapistEarnings(profile.id) : null;
+
   const t = await getTranslations("Dashboard");
+  const tPayments = await getTranslations("Payments");
   const tSessions = await getTranslations("Sessions");
   const tLanding = await getTranslations("Landing");
   const role = session.user.role === "therapist" ? t("roleTherapist") : t("roleClient");
@@ -71,13 +83,96 @@ export default async function DashboardPage() {
           </div>
         )}
 
+        {!isTherapist && (
+          <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-start">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
+              {tPayments("subscriptionHeading")}
+            </h2>
+            {credits ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm">
+                  {tPayments("creditsRemaining", {
+                    remaining: credits.remaining,
+                    total: credits.subscription.sessionsPerPeriod,
+                  })}
+                </p>
+                <ManageBillingButton />
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm">{tPayments("noSubscription")}</p>
+                <Link
+                  href="/plans"
+                  className="rounded-full border border-line px-6 py-2 text-sm font-medium transition hover:bg-canvas active:scale-[0.98]"
+                >
+                  {tPayments("viewPlans")}
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+
+        {isTherapist && earnings && (
+          <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-start">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
+                {tPayments("earningsHeading")}
+              </h2>
+              <Link href="/availability" className="text-sm font-medium text-brand hover:underline">
+                {tPayments("editAvailability")}
+              </Link>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-8 text-sm">
+              <div>
+                <p className="text-mist">{tPayments("earningsDelivered")}</p>
+                <p className="mt-0.5 text-xl font-bold">
+                  {new Intl.NumberFormat(locale, {
+                    style: "currency",
+                    currency: earnings.currency,
+                  }).format(earnings.deliveredCents / 100)}
+                </p>
+              </div>
+              <div>
+                <p className="text-mist">{tPayments("earningsUpcoming")}</p>
+                <p className="mt-0.5 text-xl font-bold">
+                  {new Intl.NumberFormat(locale, {
+                    style: "currency",
+                    currency: earnings.currency,
+                  }).format(earnings.upcomingCents / 100)}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isTherapist && "payoutsEnabled" in profile && (
+          <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-start">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
+              {tPayments("payoutsHeading")}
+            </h2>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              {profile.payoutsEnabled ? (
+                <p className="text-sm">{tPayments("payoutsEnabled")}</p>
+              ) : (
+                <>
+                  <p className="text-sm">{tPayments("payoutsPending")}</p>
+                  <PayoutOnboardingButton resume={Boolean(profile.stripeAccountId)} />
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="mt-12 w-full text-start">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
             {tSessions("upcoming")}
           </h2>
           <div className="mt-4">
-            <BookingList bookings={upcoming} timezone={profile.timezone} />
+            <BookingList bookings={upcoming} timezone={profile.timezone} canReschedule={!isTherapist} />
           </div>
+          <CalendarFeedLink
+            url={`${process.env.BETTER_AUTH_URL ?? "http://localhost:3000"}/api/calendar/${await ensureCalendarToken(session.user.id)}`}
+          />
         </div>
       </section>
     </main>

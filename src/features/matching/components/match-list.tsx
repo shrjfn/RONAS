@@ -31,6 +31,10 @@ export function MatchList({
       {matches.map((m, i) => {
         const isSelected = m.therapistId === selectedTherapistId;
         const isBest = i === 0 && !selectedTherapistId;
+        const isFa = locale === "fa";
+        const name = (isFa && m.nameFa) || m.name;
+        const headline = (isFa && m.headlineFa) || m.headline;
+        const bio = (isFa && m.bioFa) || m.bio;
         return (
           <li
             key={m.therapistId}
@@ -42,13 +46,13 @@ export function MatchList({
               <span className="eyebrow">{isSelected ? t("selectedBadge") : t("bestBadge")}</span>
             )}
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-xl font-semibold">{m.name}</h2>
+              <h2 className="text-xl font-semibold">{name}</h2>
               <span className="display text-lg font-semibold text-brand">
                 {t("perSession", { price: price(m.sessionPriceCents, m.currency) })}
               </span>
             </div>
-            {m.headline && <p className="mt-1 font-medium">{m.headline}</p>}
-            {m.bio && <p className="mt-3 line-clamp-3 max-w-prose text-sm text-mist">{m.bio}</p>}
+            {headline && <p className="mt-1 font-medium">{headline}</p>}
+            {bio && <p className="mt-3 line-clamp-3 max-w-prose text-sm text-mist">{bio}</p>}
             <div className="mt-4 flex flex-wrap gap-1.5">
               {m.specialties.map((s) => (
                 <span

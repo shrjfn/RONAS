@@ -12,6 +12,10 @@ export const user = sqliteTable("user", {
   image: text("image"),
   // "client" | "therapist" | "admin"
   role: text("role").notNull().default("client"),
+  // E.164; optional — SMS reminders are sent only when present
+  phone: text("phone"),
+  // opaque token for the personal ICS calendar feed; rotatable
+  calendarToken: text("calendar_token").unique(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .$defaultFn(() => new Date())
     .notNull(),
@@ -73,6 +77,11 @@ export const therapistProfiles = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     headline: text("headline"),
     bio: text("bio"),
+    // Persian-language profile content — Persian is a first-class locale,
+    // not a translation; fall back to the English fields when absent.
+    nameFa: text("name_fa"),
+    headlineFa: text("headline_fa"),
+    bioFa: text("bio_fa"),
     // e.g. ["anxiety", "depression", "relationships", "migration-adjustment"]
     specialties: text("specialties", { mode: "json" }).$type<string[]>().notNull().default([]),
     // e.g. ["farsi", "dari", "english"]
@@ -86,6 +95,10 @@ export const therapistProfiles = sqliteTable(
     currency: text("currency").notNull().default("USD"),
     // IANA tz, e.g. "Europe/Berlin" — availability is defined in this zone
     timezone: text("timezone").notNull().default("UTC"),
+    // Stripe Connect (Express) — payouts flow to this account with the
+    // platform fee withheld; null until the therapist starts onboarding
+    stripeAccountId: text("stripe_account_id"),
+    payoutsEnabled: integer("payouts_enabled", { mode: "boolean" }).notNull().default(false),
     vettingStatus: text("vetting_status", {
       enum: ["pending", "in_review", "approved", "rejected"],
     })
@@ -120,6 +133,8 @@ export const clientProfiles = sqliteTable(
       .default("standard"),
     // preferred dialect for sessions, e.g. "farsi" | "dari" | "english"
     preferredDialect: text("preferred_dialect").notNull().default("farsi"),
+    // Stripe customer — created lazily on first checkout/subscription
+    stripeCustomerId: text("stripe_customer_id"),
     // therapist the client accepted from matching; null = not yet chosen
     selectedTherapistId: text("selected_therapist_id").references(() => therapistProfiles.id),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -152,6 +167,46 @@ export const availability = sqliteTable(
   (t) => [index("availability_therapist_idx").on(t.therapistId)]
 );
 
+// Client subscription plans (Stripe Billing). One row per Stripe subscription;
+// lifecycle is driven by webhooks, never by client input.
+export const subscriptions = sqliteTable(
+  "subscriptions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull(),
+    stripeCustomerId: text("stripe_customer_id").notNull(),
+    plan: text("plan", { enum: ["care_monthly"] }).notNull().default("care_monthly"),
+    status: text("status", {
+      enum: ["active", "past_due", "canceled", "incomplete"],
+    })
+      .notNull()
+      .default("incomplete"),
+    // sessions included per billing period; unused credits do not roll over
+    sessionsPerPeriod: integer("sessions_per_period").notNull(),
+    // charged amount after sliding-scale discount, minor units
+    priceCents: integer("price_cents").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    // current billing period, UTC — credits are counted within this window
+    currentPeriodStart: integer("current_period_start", { mode: "timestamp_ms" }).notNull(),
+    currentPeriodEnd: integer("current_period_end", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("subscriptions_stripe_id_uq").on(t.stripeSubscriptionId),
+    index("subscriptions_client_idx").on(t.clientId),
+  ]
+);
+
 export const bookings = sqliteTable(
   "bookings",
   {
@@ -177,17 +232,26 @@ export const bookings = sqliteTable(
     currency: text("currency").notNull().default("USD"),
     // Daily.co room URL, created server-side at confirmation time
     videoRoomUrl: text("video_room_url"),
-    // ---- payments (Stripe pay-per-session; subscriptions later) ----
+    // ---- payments (Stripe pay-per-session or subscription-covered) ----
+    // "covered" = paid for by an active subscription credit, no direct charge
     paymentStatus: text("payment_status", {
-      enum: ["unpaid", "paid", "refunded"],
+      enum: ["unpaid", "paid", "covered", "refunded"],
     })
       .notNull()
       .default("unpaid"),
+    // set when the booking consumed a subscription credit
+    subscriptionId: text("subscription_id").references(() => subscriptions.id),
     stripeCheckoutSessionId: text("stripe_checkout_session_id"),
     stripePaymentIntentId: text("stripe_payment_intent_id"),
+    // Stripe transfer that paid the therapist for a subscription-covered
+    // session (pay-per-session payouts ride on the destination charge instead)
+    stripeTransferId: text("stripe_transfer_id"),
     // payout split, minor units; platformFee + therapistPayout === price
     platformFeeCents: integer("platform_fee_cents").notNull().default(0),
     therapistPayoutCents: integer("therapist_payout_cents").notNull().default(0),
+    // reminder bookkeeping — set once per window so cron retries stay idempotent
+    reminder24hSentAt: integer("reminder_24h_sent_at", { mode: "timestamp_ms" }),
+    reminder1hSentAt: integer("reminder_1h_sent_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),

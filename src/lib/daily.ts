@@ -31,14 +31,22 @@ async function dailyFetch(path: string, body: unknown) {
   return res.json();
 }
 
+export type SessionFormat = "video" | "audio" | "chat";
+
 /**
  * Create a private, non-recorded room for a session.
  * The room only admits token holders and expires shortly after the session.
+ * The client's chosen format shapes the room: audio sessions start with
+ * cameras off, chat sessions with cameras and mics off (in-room text chat
+ * is always available). Knocking is on so anyone without a token waits for
+ * the therapist (room owner) to admit them.
  */
 export async function createSessionRoom(opts: {
   startsAt: Date;
   durationMin: number;
+  format?: SessionFormat;
 }): Promise<{ url: string; name: string } | null> {
+  const format = opts.format ?? "video";
   const nbf = Math.floor(opts.startsAt.getTime() / 1000) - 15 * 60;
   const exp = Math.floor(opts.startsAt.getTime() / 1000) + (opts.durationMin + 30) * 60;
   const room = await dailyFetch("/rooms", {
@@ -48,7 +56,10 @@ export async function createSessionRoom(opts: {
       exp,
       enable_prejoin_ui: true,
       enable_screenshare: false,
-      enable_chat: false,
+      enable_chat: true,
+      enable_knocking: true,
+      start_video_off: format !== "video",
+      start_audio_off: format === "chat",
       eject_at_room_exp: true,
     },
   });

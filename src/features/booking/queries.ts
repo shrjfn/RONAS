@@ -11,6 +11,7 @@ export async function getBookableTherapist(therapistId: string) {
     .select({
       id: therapistProfiles.id,
       name: user.name,
+      nameFa: therapistProfiles.nameFa,
       headline: therapistProfiles.headline,
       timezone: therapistProfiles.timezone,
       sessionPriceCents: therapistProfiles.sessionPriceCents,
@@ -54,6 +55,7 @@ export async function getUpcomingClientBookings(clientProfileId: string, now = n
       priceCents: bookings.priceCents,
       currency: bookings.currency,
       counterpartName: user.name,
+      counterpartNameFa: therapistProfiles.nameFa,
     })
     .from(bookings)
     .innerJoin(therapistProfiles, eq(therapistProfiles.id, bookings.therapistId))
@@ -91,6 +93,39 @@ export async function getUpcomingTherapistBookings(therapistProfileId: string, n
       )
     )
     .orderBy(asc(bookings.startsAt));
+}
+
+/**
+ * Earnings summary for the therapist dashboard: delivered = past sessions
+ * that were paid or subscription-covered; upcoming = booked future revenue.
+ * Amounts are the therapist's share (after platform fee), minor units.
+ */
+export async function getTherapistEarnings(therapistProfileId: string, now = new Date()) {
+  const rows = await db
+    .select({
+      startsAt: bookings.startsAt,
+      status: bookings.status,
+      therapistPayoutCents: bookings.therapistPayoutCents,
+      currency: bookings.currency,
+    })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.therapistId, therapistProfileId),
+        inArray(bookings.status, ["confirmed", "completed"]),
+        inArray(bookings.paymentStatus, ["paid", "covered"])
+      )
+    );
+  let deliveredCents = 0;
+  let upcomingCents = 0;
+  for (const r of rows) {
+    if (r.status === "completed" || r.startsAt.getTime() <= now.getTime()) {
+      deliveredCents += r.therapistPayoutCents;
+    } else {
+      upcomingCents += r.therapistPayoutCents;
+    }
+  }
+  return { deliveredCents, upcomingCents, currency: rows[0]?.currency ?? "USD" };
 }
 
 export async function getBookingById(bookingId: string) {

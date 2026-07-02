@@ -128,6 +128,9 @@
       "body": "Clients see your headline, bio, and specialties. Licensing details are used for vetting and jurisdiction checks.",
       "headline": "Headline",
       "bio": "About you",
+      "nameFa": "Display name in Persian (optional)",
+      "headlineFa": "Headline in Persian (optional)",
+      "bioFa": "About you in Persian (optional)",
       "specialties": "Specialties",
       "dialects": "Languages you practice in",
       "licenseCountry": "License country (ISO code)",
@@ -167,7 +170,14 @@
     "slotTaken": "That time was just taken — please pick another.",
     "bookError": "Something went wrong. Please try again.",
     "dashboard": "Dashboard",
-    "payment_failed": "We couldn't start the payment. Please try again."
+    "payment_failed": "We couldn't start the payment. Please try again.",
+    "formatLegend": "Session format",
+    "format": {
+      "video": "Video",
+      "audio": "Audio only",
+      "chat": "Text chat"
+    },
+    "rescheduleSubheading": "Pick a new time for your session. Your payment carries over."
   },
   "Sessions": {
     "upcoming": "Upcoming sessions",
@@ -179,6 +189,69 @@
     "notYet": "The video room opens 15 minutes before your session starts.",
     "videoUnavailable": "The video room isn't available right now. Please refresh in a moment, or contact support if it persists.",
     "joinError": "We couldn't connect you to the session. Please refresh and try again.",
-    "awaitingPayment": "Awaiting payment"
+    "awaitingPayment": "Awaiting payment",
+    "reschedule": "Reschedule",
+    "calendarFeedHint": "Add your sessions to your calendar (Google/Outlook/Apple):",
+    "calendarFeedCopy": "Copy feed link",
+    "calendarFeedCopied": "Copied!",
+    "calendarFeedDownload": "Download .ics"
+  },
+  "Payments": {
+    "plansEyebrow": "Plans",
+    "carePlanName": "Roshan Care",
+    "pricePerMonth": "{price}/month",
+    "slidingScaleApplied": "Your sliding-scale rate is applied.",
+    "careFeatureSessions": "{count} therapy sessions every month",
+    "careFeatureCancel": "Cancel anytime from your billing portal",
+    "careFeatureNoRollover": "Unused sessions don't roll over",
+    "subscribe": "Subscribe",
+    "redirecting": "Redirecting…",
+    "backToDashboard": "Back to dashboard",
+    "subscriptionHeading": "Your plan",
+    "creditsRemaining": "{remaining} of {total} sessions left this month",
+    "noSubscription": "Pay per session, or save with a monthly plan.",
+    "viewPlans": "View plans",
+    "manageBilling": "Manage billing",
+    "payoutsHeading": "Payouts",
+    "payoutsEnabled": "Payouts are active. You receive your share of each session automatically.",
+    "payoutsPending": "Connect your bank account with Stripe to receive session payouts.",
+    "setUpPayouts": "Set up payouts",
+    "resumePayoutSetup": "Continue payout setup",
+    "actionError": "Something went wrong. Please try again.",
+    "earningsHeading": "Earnings",
+    "earningsDelivered": "Earned to date",
+    "earningsUpcoming": "Upcoming sessions",
+    "editAvailability": "Edit availability"
+  },
+  "Availability": {
+    "heading": "Weekly availability",
+    "backToDashboard": "Back to dashboard",
+    "timezoneNote": "Times are in your timezone ({timezone}). Clients see them in theirs.",
+    "from": "From",
+    "to": "To",
+    "save": "Save availability",
+    "saving": "Saving…",
+    "savedLabel": "Saved",
+    "saveError": "Couldn't save. Please try again."
+  },
+  "Admin": {
+    "heading": "Therapist vetting",
+    "backToDashboard": "Back to dashboard",
+    "vettingNote": "Verify credentials and cultural competency before approval. Approval is manual — never automated.",
+    "license": "License",
+    "status": {
+      "pending": "Pending",
+      "in_review": "In review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "action": {
+      "in_review": "Start review",
+      "approved": "Approve",
+      "rejected": "Reject"
+    },
+    "payoutsReady": "Payouts connected",
+    "payoutsNotReady": "Payouts not set up",
+    "empty": "No therapist applications yet."
   }
 }

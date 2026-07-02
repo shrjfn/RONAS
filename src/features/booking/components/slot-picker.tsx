@@ -3,7 +3,10 @@
 import { useMemo, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { bookSession } from "../actions";
+import { bookSession, rescheduleBooking } from "../actions";
+
+const FORMATS = ["video", "audio", "chat"] as const;
+type SessionFormat = (typeof FORMATS)[number];
 
 type Props = {
   therapistId: string;
@@ -11,13 +14,16 @@ type Props = {
   slotsMs: number[];
   /** the viewer's IANA timezone (from their profile) */
   timezone: string;
+  /** when set, picking a slot moves this booking instead of creating one */
+  rescheduleBookingId?: string;
 };
 
-export function SlotPicker({ therapistId, slotsMs, timezone }: Props) {
+export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId }: Props) {
   const t = useTranslations("Booking");
   const locale = useLocale();
   const router = useRouter();
   const [selected, setSelected] = useState<number | null>(null);
+  const [format, setFormat] = useState<SessionFormat>("video");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -51,9 +57,11 @@ export function SlotPicker({ therapistId, slotsMs, timezone }: Props) {
     if (selected === null) return;
     setError(null);
     startTransition(async () => {
-      const res = await bookSession({ therapistId, startsAtMs: selected });
+      const res = rescheduleBookingId
+        ? await rescheduleBooking({ bookingId: rescheduleBookingId, startsAtMs: selected })
+        : await bookSession({ therapistId, startsAtMs: selected, format });
       if (res.ok) {
-        if ("checkoutUrl" in res && res.checkoutUrl) {
+        if ("checkoutUrl" in res && typeof res.checkoutUrl === "string") {
           window.location.assign(res.checkoutUrl);
         } else {
           router.push("/dashboard");
@@ -74,6 +82,26 @@ export function SlotPicker({ therapistId, slotsMs, timezone }: Props) {
   return (
     <div>
       <p className="text-sm text-mist">{t("timezoneNote", { timezone })}</p>
+      {!rescheduleBookingId && (
+        <fieldset className="mt-4">
+          <legend className="text-sm font-semibold">{t("formatLegend")}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {FORMATS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={format === f}
+                onClick={() => setFormat(f)}
+                className={`rounded-full px-4 py-2 text-sm font-medium ring-1 transition active:scale-[0.98] ${
+                  format === f ? "bg-brand text-on-brand ring-brand" : "bg-surface ring-line hover:bg-canvas"
+                }`}
+              >
+                {t(`format.${f}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="mt-6 grid gap-6">
         {days.map(([day, times]) => (
           <section key={day}>

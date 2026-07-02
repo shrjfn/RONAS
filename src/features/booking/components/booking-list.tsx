@@ -11,6 +11,8 @@ export type BookingListItem = {
   durationMin: number;
   status: string;
   counterpartName: string;
+  // Persian display name (therapist profiles only); falls back to counterpartName
+  counterpartNameFa?: string | null;
 };
 
 const JOIN_WINDOW_BEFORE_MS = 15 * 60 * 1000;
@@ -30,7 +32,16 @@ function useNow(): number | null {
   return tick === null ? null : tick * CLOCK_TICK_MS;
 }
 
-export function BookingList({ bookings, timezone }: { bookings: BookingListItem[]; timezone: string }) {
+export function BookingList({
+  bookings,
+  timezone,
+  canReschedule = false,
+}: {
+  bookings: BookingListItem[];
+  timezone: string;
+  /** clients may move their own confirmed sessions to another open slot */
+  canReschedule?: boolean;
+}) {
   const t = useTranslations("Sessions");
   const locale = useLocale();
   const router = useRouter();
@@ -65,7 +76,9 @@ export function BookingList({ bookings, timezone }: { bookings: BookingListItem[
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line"
           >
             <div>
-              <p className="font-semibold">{b.counterpartName}</p>
+              <p className="font-semibold">
+                {(locale === "fa" && b.counterpartNameFa) || b.counterpartName}
+              </p>
               <p className="text-sm text-mist">{fmt.format(b.startsAt)}</p>
               {b.status === "pending" && (
                 <p className="mt-1 inline-block rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-mist">
@@ -82,6 +95,15 @@ export function BookingList({ bookings, timezone }: { bookings: BookingListItem[
                   {t("join")}
                 </Link>
               ) : (
+                <>
+                  {canReschedule && b.status === "confirmed" && (
+                    <Link
+                      href={`/book?reschedule=${b.id}`}
+                      className="rounded-full border border-line px-5 py-2 text-sm font-medium transition hover:bg-canvas active:scale-[0.98]"
+                    >
+                      {t("reschedule")}
+                    </Link>
+                  )}
                 <button
                   type="button"
                   disabled={pending}
@@ -95,6 +117,7 @@ export function BookingList({ bookings, timezone }: { bookings: BookingListItem[
                 >
                   {t("cancel")}
                 </button>
+                </>
               )}
             </div>
           </li>
