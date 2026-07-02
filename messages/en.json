@@ -1,0 +1,52 @@
+{
+  "Landing": {
+    "brand": "Roshan Mind",
+    "tagline": "Therapy in the language of your heart",
+    "subtitle": "Licensed Persian-speaking therapists who understand where you come from — available wherever you live.",
+    "ctaPrimary": "Find your therapist",
+    "ctaSecondary": "Sign in",
+    "features": {
+      "therapists": {
+        "title": "Native Persian therapists",
+        "body": "Farsi-speaking, licensed professionals who share your cultural context."
+      },
+      "culture": {
+        "title": "Cultural fluency",
+        "body": "Deep understanding of family dynamics, migration, and identity."
+      },
+      "timezone": {
+        "title": "Any time, any zone",
+        "body": "Seamless scheduling from LA to London to Dubai."
+      },
+      "privacy": {
+        "title": "Safe & confidential",
+        "body": "End-to-end encrypted sessions with GDPR-aligned privacy."
+      }
+    },
+    "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number."
+  },
+  "Auth": {
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "name": "Full name",
+    "email": "Email",
+    "password": "Password",
+    "iAmClient": "I'm looking for therapy",
+    "iAmTherapist": "I'm a therapist",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to Roshan Mind?",
+    "signOut": "Sign out",
+    "genericError": "Something went wrong. Please try again."
+  },
+  "Dashboard": {
+    "welcome": "Welcome, {name}",
+    "roleClient": "Client",
+    "roleTherapist": "Therapist",
+    "comingSoon": "Your matching and booking experience is on its way."
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "fa": "فارسی",
+    "en": "English"
+  }
+}

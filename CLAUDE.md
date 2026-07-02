@@ -4,9 +4,9 @@ Roshan Mind is an online mental-health therapy platform for the Persian-speaking
 
 ## Stack
 
-- **Next.js 15 (App Router) + React 19 + TypeScript** — strict mode, server components by default, client components only when interactive.
+- **Next.js 16 (App Router) + React 19 + TypeScript** — strict mode, server components by default, client components only when interactive.
 - **Tailwind CSS v4 + shadcn/ui (Radix)** for UI.
-- **PostgreSQL on Neon (EU region) + Drizzle ORM** — schema in `src/db/schema.ts`, migrations via `drizzle-kit`.
+- **Drizzle ORM** — schema in `src/db/schema.ts`. Dev database is **SQLite** (`roshan.db` via better-sqlite3, `pnpm db:push` for schema sync); production target is **PostgreSQL on Neon (EU region)** — migrate before launch.
 - **Better Auth** for authentication (self-hosted user store; 2FA required for therapist accounts).
 - **Daily.co** for video sessions (E2EE rooms, created server-side only).
 - **Stripe Billing + Connect** for subscriptions, per-session payments, sliding-scale price tiers, and therapist payouts (25–30% platform fee).
