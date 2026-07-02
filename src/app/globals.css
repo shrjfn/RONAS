@@ -2,7 +2,8 @@
 
 /*
   Roshan Mind design tokens.
-  Brand direction (user inspo): warm watercolor paper + sage green + botanical calm.
+  Brand direction: forest calm + editorial serif + photographic warmth.
+  (Inspired by camy-coaching.eu — misty-forest hero, sage accents, serif display.)
   Radius system: buttons = pill, cards = rounded-3xl, inputs = rounded-xl.
   Theme: auto (prefers-color-scheme), tokens swap below.
 */
@@ -10,34 +11,34 @@
 :root {
   color-scheme: light dark;
 
-  --canvas: #f2ecdc;
-  --surface: #faf6ec;
-  --ink: #2f3a2d;
-  --mist: #68705c;
-  --line: #ddd4bd;
-  --brand: #47705a;
-  --brand-deep: #2e5240;
-  --brand-soft: #e3e7d2;
-  --on-brand: #f6f3e6;
-  --band: #2e4d3b;
-  --on-band: #eeecdd;
-  --stain-gold: rgba(191, 168, 105, 0.16);
-  --stain-sage: rgba(116, 146, 110, 0.13);
+  --canvas: #f6f4ec;
+  --surface: #fbf9f2;
+  --ink: #26312a;
+  --mist: #64705f;
+  --line: #e2dccb;
+  --brand: #7d9a6d;
+  --brand-deep: #5c7b52;
+  --brand-soft: #e6ebda;
+  --on-brand: #fbf9f2;
+  --band: #1c2a1c;
+  --on-band: #eef0e2;
+  --stain-gold: rgba(191, 168, 105, 0.14);
+  --stain-sage: rgba(116, 146, 110, 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #1d2018;
-    --surface: #262a20;
-    --ink: #e8e6d7;
-    --mist: #a9ac97;
-    --line: #3a3f30;
-    --brand: #9fc4a5;
-    --brand-deep: #bcd8bf;
-    --brand-soft: #2c332a;
-    --on-brand: #17251b;
-    --band: #232a20;
-    --on-band: #e5e5d6;
+    --canvas: #171b15;
+    --surface: #20261e;
+    --ink: #e8e8d9;
+    --mist: #a7ac98;
+    --line: #333a2c;
+    --brand: #a6c493;
+    --brand-deep: #c2d9af;
+    --brand-soft: #283023;
+    --on-brand: #141d12;
+    --band: #10160f;
+    --on-band: #e6e8d9;
     --stain-gold: rgba(191, 168, 105, 0.05);
     --stain-sage: rgba(116, 146, 110, 0.06);
   }
@@ -56,6 +57,7 @@
   --color-band: var(--band);
   --color-on-band: var(--on-band);
   --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-serif);
   --font-fa: var(--font-vazirmatn);
 }
 
@@ -76,47 +78,78 @@ body {
     radial-gradient(30rem 22rem at 55% 45%, var(--stain-gold), transparent 65%);
 }
 
-/* Display headings: sage green; uppercase + letterspacing suits Latin only */
+/*
+  Display headings: editorial serif, title-case, deep forest ink.
+  Persian keeps Vazirmatn (no serif) but shares weight + accent treatment.
+*/
 .display {
-  color: var(--brand);
-}
-html[lang="en"] .display {
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 html[lang="fa"] .display {
+  font-family: var(--font-vazirmatn), sans-serif;
   letter-spacing: 0;
 }
 
+/* The second-voice word in a heading: sage, italic (Latin) — a soft emphasis */
+.display .accent {
+  color: var(--brand);
+  font-style: italic;
+}
+html[lang="fa"] .display .accent {
+  font-style: normal;
+}
+
 /* Headings inside the dark band keep the band's light ink */
-.bg-band .display {
+.bg-band .display,
+.on-photo .display {
   color: var(--on-band);
 }
-
-/* Persian hero headline is short; it can afford a larger size than the English one */
-@media (min-width: 1024px) {
-  html[lang="fa"] .hero-title {
-    font-size: 3.75rem;
-    line-height: 1.12;
-  }
+.on-photo .display .accent {
+  color: #cddbc0;
 }
 
-/* Uppercase Latin hero stacks like the brand reference: smaller size, 3 calm lines */
-html[lang="en"] .hero-title {
-  font-size: 1.875rem;
-  line-height: 1.22;
+/* Small letterspaced label above a heading */
+.eyebrow {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brand);
 }
-@media (min-width: 640px) {
-  html[lang="en"] .hero-title {
-    font-size: 2.5rem;
-    line-height: 1.18;
-  }
+html[lang="fa"] .eyebrow {
+  letter-spacing: 0.08em;
 }
-@media (min-width: 1024px) {
-  html[lang="en"] .hero-title {
-    font-size: 2.875rem;
-    line-height: 1.16;
-  }
+
+/* Full-bleed hero photograph with a forest wash for legible white text */
+.on-photo {
+  isolation: isolate;
+}
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  object-fit: cover;
+}
+.hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(to bottom, rgba(20, 30, 20, 0.55), rgba(20, 30, 20, 0.35) 45%, rgba(18, 26, 18, 0.78)),
+    radial-gradient(60% 50% at 50% 40%, transparent, rgba(16, 24, 16, 0.35));
+}
+
+/* Hero headline sizing — serif scales larger than the old sans */
+.hero-title {
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  line-height: 1.05;
+}
+html[lang="fa"] .hero-title {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  line-height: 1.18;
 }
 
 ::selection {
@@ -132,22 +165,36 @@ html[lang="en"] .hero-title {
 /* Entrance motion, gated for reduced-motion users */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
-    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .rise-1 {
-    animation-delay: 0.08s;
+    animation-delay: 0.1s;
   }
   .rise-2 {
-    animation-delay: 0.16s;
+    animation-delay: 0.2s;
+  }
+  .rise-3 {
+    animation-delay: 0.3s;
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(16px);
+      transform: translateY(18px);
     }
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  .scroll-cue {
+    animation: nudge 1.8s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(6px);
     }
   }
 }

@@ -1,11 +1,16 @@
 {
   "Landing": {
     "brand": "Roshan Mind",
-    "tagline": "Therapy in the language of your heart",
+    "heroEyebrow": "Farsi-speaking therapy · worldwide",
+    "tagline": "Therapy in the language of",
+    "taglineAccent": "your heart.",
     "subtitle": "Licensed Farsi-speaking therapists who understand your roots, wherever in the world you live.",
     "ctaPrimary": "Find your therapist",
+    "ctaExplore": "How it works",
     "ctaSecondary": "Sign in",
-    "heroImageAlt": "A person standing in a golden meadow at sunset",
+    "scrollCue": "Discover more",
+    "heroImageAlt": "Mist drifting over a forested valley at sunrise",
+    "featuresEyebrow": "Why Roshan",
     "featuresHeading": "Built for life between two homes",
     "features": {
       "therapists": {
@@ -27,6 +32,7 @@
         "body": "End-to-end encrypted sessions with GDPR-aligned privacy. What you share stays between you and your therapist."
       }
     },
+    "stepsEyebrow": "The path",
     "stepsHeading": "How Roshan works",
     "steps": {
       "one": {
@@ -63,11 +69,116 @@
     "welcome": "Welcome, {name}",
     "roleClient": "Client",
     "roleTherapist": "Therapist",
-    "comingSoon": "Your matching and booking experience is on its way."
+    "viewMatches": "View your matches",
+    "comingSoon": "Booking and sessions are on their way.",
+    "bookSession": "Book a session"
+  },
+  "Onboarding": {
+    "stepLabel": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Continue",
+    "findMatches": "Find my matches",
+    "genericError": "Something went wrong. Please try again.",
+    "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number right away.",
+    "steps": {
+      "concerns": {
+        "title": "What brings you here?",
+        "body": "Choose everything that feels true. This helps us find a therapist who understands."
+      },
+      "dialect": {
+        "title": "Which language feels like home?",
+        "body": "Your sessions will be held in the language you choose."
+      },
+      "budget": {
+        "title": "What works for your budget?",
+        "body": "Reduced and sliding-scale rates are always available — care shouldn't wait on money."
+      }
+    },
+    "concerns": {
+      "anxiety": "Anxiety",
+      "depression": "Depression",
+      "relationships": "Relationships",
+      "family": "Family dynamics",
+      "migration": "Migration & adjustment",
+      "identity": "Identity & belonging",
+      "grief": "Grief & loss",
+      "stress": "Stress & burnout"
+    },
+    "dialects": {
+      "farsi": "Farsi",
+      "dari": "Dari",
+      "english": "English"
+    },
+    "budget": {
+      "standard": {
+        "label": "Standard",
+        "detail": "Up to $65 per session"
+      },
+      "reduced": {
+        "label": "Reduced",
+        "detail": "Up to $50 per session"
+      },
+      "sliding": {
+        "label": "Sliding scale",
+        "detail": "Income-based, up to $40 per session"
+      }
+    },
+    "therapist": {
+      "title": "Set up your practice profile",
+      "body": "Clients see your headline, bio, and specialties. Licensing details are used for vetting and jurisdiction checks.",
+      "headline": "Headline",
+      "bio": "About you",
+      "specialties": "Specialties",
+      "dialects": "Languages you practice in",
+      "licenseCountry": "License country (ISO code)",
+      "licenseRegion": "Region / state",
+      "licenseNumber": "License number",
+      "price": "Session price (USD)",
+      "submit": "Submit for review",
+      "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching."
+    }
+  },
+  "Matching": {
+    "eyebrow": "Your matches",
+    "heading": "Therapists chosen for you",
+    "subheading": "Ranked by fit to what you shared — specialty, language, and budget. Choosing (or changing) a match is always free.",
+    "bestBadge": "Best match",
+    "selectedBadge": "Your therapist",
+    "perSession": "{price} / session",
+    "select": "Choose this therapist",
+    "rematch": "Rematch — choose someone else",
+    "editIntake": "Update my answers",
+    "empty": "No therapists match your preferences yet. We're growing our network — check back soon, or update your answers.",
+    "dashboard": "Dashboard"
   },
   "LocaleSwitcher": {
     "label": "Language",
     "fa": "فارسی",
     "en": "English"
+  },
+  "Booking": {
+    "eyebrow": "Book a session",
+    "heading": "Schedule with {name}",
+    "subheading": "50-minute video session, {price}. Times are shown in your timezone.",
+    "timezoneNote": "All times shown in {timezone}",
+    "noSlots": "No open times in the next two weeks. Please check back soon.",
+    "confirm": "Confirm booking",
+    "booking": "Booking…",
+    "slotTaken": "That time was just taken — please pick another.",
+    "bookError": "Something went wrong. Please try again.",
+    "dashboard": "Dashboard",
+    "payment_failed": "We couldn't start the payment. Please try again."
+  },
+  "Sessions": {
+    "upcoming": "Upcoming sessions",
+    "empty": "No upcoming sessions yet.",
+    "join": "Join session",
+    "cancel": "Cancel",
+    "heading": "Your session",
+    "backToDashboard": "Back to dashboard",
+    "notYet": "The video room opens 15 minutes before your session starts.",
+    "videoUnavailable": "The video room isn't available right now. Please refresh in a moment, or contact support if it persists.",
+    "joinError": "We couldn't connect you to the session. Please refresh and try again.",
+    "awaitingPayment": "Awaiting payment"
   }
 }

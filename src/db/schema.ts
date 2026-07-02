@@ -118,6 +118,10 @@ export const clientProfiles = sqliteTable(
     budgetTier: text("budget_tier", { enum: ["standard", "reduced", "sliding"] })
       .notNull()
       .default("standard"),
+    // preferred dialect for sessions, e.g. "farsi" | "dari" | "english"
+    preferredDialect: text("preferred_dialect").notNull().default("farsi"),
+    // therapist the client accepted from matching; null = not yet chosen
+    selectedTherapistId: text("selected_therapist_id").references(() => therapistProfiles.id),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -173,6 +177,17 @@ export const bookings = sqliteTable(
     currency: text("currency").notNull().default("USD"),
     // Daily.co room URL, created server-side at confirmation time
     videoRoomUrl: text("video_room_url"),
+    // ---- payments (Stripe pay-per-session; subscriptions later) ----
+    paymentStatus: text("payment_status", {
+      enum: ["unpaid", "paid", "refunded"],
+    })
+      .notNull()
+      .default("unpaid"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    // payout split, minor units; platformFee + therapistPayout === price
+    platformFeeCents: integer("platform_fee_cents").notNull().default(0),
+    therapistPayoutCents: integer("therapist_payout_cents").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),

@@ -1,0 +1,97 @@
+"use client";
+
+import { useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { MatchCandidate } from "../engine";
+import { selectTherapist, clearSelectedTherapist } from "../actions";
+
+export function MatchList({
+  matches,
+  selectedTherapistId,
+}: {
+  matches: MatchCandidate[];
+  selectedTherapistId: string | null;
+}) {
+  const t = useTranslations("Matching");
+  const tOnboarding = useTranslations("Onboarding");
+  const locale = useLocale();
+  const [pending, startTransition] = useTransition();
+
+  const price = (cents: number, currency: string) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(
+      cents / 100
+    );
+
+  if (matches.length === 0) {
+    return <p className="max-w-prose text-mist">{t("empty")}</p>;
+  }
+
+  return (
+    <ol className="grid gap-4">
+      {matches.map((m, i) => {
+        const isSelected = m.therapistId === selectedTherapistId;
+        const isBest = i === 0 && !selectedTherapistId;
+        return (
+          <li
+            key={m.therapistId}
+            className={`rounded-3xl bg-surface p-6 ring-1 sm:p-8 ${
+              isSelected ? "ring-2 ring-brand" : "ring-line"
+            }`}
+          >
+            {(isBest || isSelected) && (
+              <span className="eyebrow">{isSelected ? t("selectedBadge") : t("bestBadge")}</span>
+            )}
+            <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xl font-semibold">{m.name}</h2>
+              <span className="display text-lg font-semibold text-brand">
+                {t("perSession", { price: price(m.sessionPriceCents, m.currency) })}
+              </span>
+            </div>
+            {m.headline && <p className="mt-1 font-medium">{m.headline}</p>}
+            {m.bio && <p className="mt-3 line-clamp-3 max-w-prose text-sm text-mist">{m.bio}</p>}
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {m.specialties.map((s) => (
+                <span
+                  key={s}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    m.sharedConcerns.includes(s) ? "bg-brand-soft" : "bg-canvas text-mist"
+                  }`}
+                >
+                  {tOnboarding(`concerns.${s}`)}
+                </span>
+              ))}
+              {m.dialects.map((d) => (
+                <span key={d} className="rounded-full bg-canvas px-3 py-1 text-xs font-medium text-mist">
+                  {tOnboarding(`dialects.${d}`)}
+                </span>
+              ))}
+            </div>
+            <div className="mt-6">
+              {isSelected ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => startTransition(() => clearSelectedTherapist().then(() => {}))}
+                  className="rounded-full border border-line px-6 py-2.5 text-sm font-medium transition hover:bg-canvas active:scale-[0.98] disabled:opacity-50"
+                >
+                  {t("rematch")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending || !!selectedTherapistId}
+                  onClick={() =>
+                    startTransition(() => selectTherapist({ therapistId: m.therapistId }).then(() => {}))
+                  }
+                  className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+                >
+                  {t("select")}
+                </button>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

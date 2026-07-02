@@ -1,0 +1,76 @@
+import { headers } from "next/headers";
+import { getLocale, getTranslations } from "next-intl/server";
+import { auth } from "@/lib/auth";
+import { redirect, Link } from "@/i18n/navigation";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { getClientProfile } from "@/features/onboarding/queries";
+import { findMatches } from "@/features/matching/engine";
+import { MatchList } from "@/features/matching/components/match-list";
+import { CrisisNotice } from "@/features/onboarding/components/crisis-notice";
+import type { BudgetTier } from "@/features/onboarding/constants";
+
+export default async function MatchesPage() {
+  const locale = await getLocale();
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    redirect({ href: "/sign-in", locale });
+    return null;
+  }
+  if (session.user.role !== "client") {
+    redirect({ href: "/dashboard", locale });
+    return null;
+  }
+
+  const profile = await getClientProfile(session.user.id);
+  if (!profile) {
+    redirect({ href: "/onboarding", locale });
+    return null;
+  }
+
+  const matches = await findMatches({
+    concerns: profile.concerns,
+    preferredDialect: profile.preferredDialect,
+    budgetTier: profile.budgetTier as BudgetTier,
+    timezone: profile.timezone,
+  });
+
+  const t = await getTranslations("Matching");
+  const tLanding = await getTranslations("Landing");
+
+  return (
+    <main className="flex min-h-dvh flex-col bg-canvas text-ink">
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+          <span className="display text-lg font-semibold">{tLanding("brand")}</span>
+          <div className="flex items-center gap-3">
+            <LocaleSwitcher />
+            <Link
+              href="/dashboard"
+              className="rounded-full border border-line px-4 py-1.5 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
+            >
+              {t("dashboard")}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <section className="mx-auto w-full max-w-3xl flex-1 px-5 py-14 sm:px-8">
+        <span className="eyebrow">{t("eyebrow")}</span>
+        <h1 className="display mt-3 text-3xl font-semibold sm:text-4xl">{t("heading")}</h1>
+        <p className="mt-3 max-w-prose text-mist">{t("subheading")}</p>
+        <div className="mt-10">
+          <MatchList matches={matches} selectedTherapistId={profile.selectedTherapistId} />
+        </div>
+        <div className="mt-8">
+          <Link
+            href="/onboarding?edit=1"
+            className="text-sm font-medium text-brand hover:underline"
+          >
+            {t("editIntake")}
+          </Link>
+        </div>
+        <CrisisNotice className="mt-10" />
+      </section>
+    </main>
+  );
+}

@@ -11,9 +11,13 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.109.0",
+    "@daily-co/daily-js": "^0.91.0",
     "better-auth": "^1.6.23",
     "better-sqlite3": "^12.11.1",
     "date-fns": "^4.4.0",
@@ -23,6 +27,7 @@
     "next-intl": "^4.13.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "stripe": "^22.3.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -35,6 +40,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.22.4",
+    "typescript": "^5",
+    "vitest": "^4.1.9"
   }
 }
