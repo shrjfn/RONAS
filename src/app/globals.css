@@ -2,7 +2,7 @@
 
 /*
   Roshan Mind design tokens.
-  Palette family: Forest (deep green + cool bone). One accent: green.
+  Brand direction (user inspo): warm watercolor paper + sage green + botanical calm.
   Radius system: buttons = pill, cards = rounded-3xl, inputs = rounded-xl.
   Theme: auto (prefers-color-scheme), tokens swap below.
 */
@@ -10,32 +10,36 @@
 :root {
   color-scheme: light dark;
 
-  --canvas: #f4f5f0;
-  --surface: #ffffff;
-  --ink: #1d221c;
-  --mist: #57604f;
-  --line: #dee2d6;
-  --brand: #1e4d3a;
-  --brand-deep: #143528;
-  --brand-soft: #e4ece3;
-  --on-brand: #f4f7f2;
-  --band: #143126;
-  --on-band: #edf2ea;
+  --canvas: #f2ecdc;
+  --surface: #faf6ec;
+  --ink: #2f3a2d;
+  --mist: #68705c;
+  --line: #ddd4bd;
+  --brand: #47705a;
+  --brand-deep: #2e5240;
+  --brand-soft: #e3e7d2;
+  --on-brand: #f6f3e6;
+  --band: #2e4d3b;
+  --on-band: #eeecdd;
+  --stain-gold: rgba(191, 168, 105, 0.16);
+  --stain-sage: rgba(116, 146, 110, 0.13);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #141812;
-    --surface: #1b201a;
-    --ink: #e9ece4;
-    --mist: #a3ad9a;
-    --line: #2b322a;
-    --brand: #9ecfae;
-    --brand-deep: #bbdfc6;
-    --brand-soft: #232c24;
-    --on-brand: #0f231a;
-    --band: #1a231c;
-    --on-band: #e6ece2;
+    --canvas: #1d2018;
+    --surface: #262a20;
+    --ink: #e8e6d7;
+    --mist: #a9ac97;
+    --line: #3a3f30;
+    --brand: #9fc4a5;
+    --brand-deep: #bcd8bf;
+    --brand-soft: #2c332a;
+    --on-brand: #17251b;
+    --band: #232a20;
+    --on-band: #e5e5d6;
+    --stain-gold: rgba(191, 168, 105, 0.05);
+    --stain-sage: rgba(116, 146, 110, 0.06);
   }
 }
 
@@ -60,20 +64,59 @@ body {
   color: var(--ink);
 }
 
+/* Watercolor paper stains: fixed, non-interactive, GPU-cheap (see layout.tsx) */
+.stains {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background-image:
+    radial-gradient(55rem 38rem at 82% 8%, var(--stain-gold), transparent 62%),
+    radial-gradient(48rem 34rem at 8% 72%, var(--stain-sage), transparent 62%),
+    radial-gradient(30rem 22rem at 55% 45%, var(--stain-gold), transparent 65%);
+}
+
+/* Display headings: sage green; uppercase + letterspacing suits Latin only */
+.display {
+  color: var(--brand);
+}
+html[lang="en"] .display {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+html[lang="fa"] .display {
+  letter-spacing: 0;
+}
+
+/* Headings inside the dark band keep the band's light ink */
+.bg-band .display {
+  color: var(--on-band);
+}
+
 /* Persian hero headline is short; it can afford a larger size than the English one */
 @media (min-width: 1024px) {
   html[lang="fa"] .hero-title {
     font-size: 3.75rem;
-    line-height: 1.08;
+    line-height: 1.12;
   }
 }
 
-/* Display type: tight tracking suits Latin only; Persian keeps natural spacing */
-html[lang="en"] .display {
-  letter-spacing: -0.03em;
+/* Uppercase Latin hero stacks like the brand reference: smaller size, 3 calm lines */
+html[lang="en"] .hero-title {
+  font-size: 1.875rem;
+  line-height: 1.22;
 }
-html[lang="fa"] .display {
-  letter-spacing: 0;
+@media (min-width: 640px) {
+  html[lang="en"] .hero-title {
+    font-size: 2.5rem;
+    line-height: 1.18;
+  }
+}
+@media (min-width: 1024px) {
+  html[lang="en"] .hero-title {
+    font-size: 2.875rem;
+    line-height: 1.16;
+  }
 }
 
 ::selection {

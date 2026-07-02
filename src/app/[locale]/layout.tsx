@@ -49,6 +49,7 @@ export default async function LocaleLayout({
       className={`${geistSans.variable} ${vazirmatn.variable} h-full antialiased`}
     >
       <body className={`min-h-full flex flex-col ${fontClass}`}>
+        <div className="stains" aria-hidden />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
