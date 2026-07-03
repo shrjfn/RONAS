@@ -5,7 +5,7 @@
 
 const CRISIS_PATTERNS: RegExp[] = [
   // English
-  /suicid|kill (myself|me)|end (my|it all)|self[- ]?harm|hurt (myself|my self)|don'?t want to (live|be alive)|no reason to live|overdose/i,
+  /suicid|kill(ing)? (myself|me)|end(ing)? (my|it all)|self[- ]?harm|hurt(ing)? (myself|my self)|harm(ing)? myself|don'?t want to (live|be alive)|no reason to live|overdose/i,
   // Persian
   /خودکشی|خودکشي|به زندگیم پایان|نمی‌?خوا(هم|م) زنده|خود(م رو|مو) بکشم|بمیرم بهتره|آسیب به خود|خودزنی/,
 ];
