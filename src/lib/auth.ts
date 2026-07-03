@@ -30,6 +30,20 @@ export const auth = betterAuth({
       },
     },
   },
+  databaseHooks: {
+    user: {
+      create: {
+        // Sign-up may only choose client or therapist; admin is assigned
+        // manually in the database. Anything else is coerced to client.
+        before: async (u) => {
+          const role = (u as { role?: string }).role;
+          return {
+            data: { ...u, role: role === "therapist" ? "therapist" : "client" },
+          };
+        },
+      },
+    },
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24,

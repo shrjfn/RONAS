@@ -16,6 +16,11 @@ export default async function AvailabilityPage() {
     redirect({ href: "/sign-in", locale });
     return null;
   }
+  // 2FA is mandatory for therapist accounts (CLAUDE.md).
+  if (!session.user.twoFactorEnabled) {
+    redirect({ href: "/security", locale });
+    return null;
+  }
   const profile = await getTherapistProfile(session.user.id);
   if (!profile) {
     redirect({ href: "/onboarding", locale });
