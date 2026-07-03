@@ -97,6 +97,17 @@ export default async function GroupsPage() {
                     )}
                     <p className="mt-2 text-xs text-mist">
                       {t("members", { count: g.memberCount, capacity: g.capacity })}
+                      {" · "}
+                      {g.priceCents === 0
+                        ? t("free")
+                        : t("enrollmentFee", {
+                            price: new Intl.NumberFormat(locale, {
+                              style: "currency",
+                              currency: g.currency,
+                              maximumFractionDigits: g.priceCents % 100 === 0 ? 0 : 2,
+                            }).format(g.priceCents / 100),
+                          })}
+                      {g.curriculum.length > 0 && <> · {t("weeksCount", { count: g.curriculum.length })}</>}
                       {g.nextSessionAt && <> · {t("nextSession", { when: fmt.format(g.nextSessionAt) })}</>}
                     </p>
                   </div>

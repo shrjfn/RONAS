@@ -15,6 +15,12 @@ import { applySlidingScale } from "@/features/payments/pricing";
 import { getSubscriptionCredits } from "@/features/payments/queries";
 import { SESSION_DURATION_MIN } from "./slots";
 import { getOpenSlots } from "./queries";
+import { isLateCancellation, MAX_CANCELLATION_WINDOW_HOURS } from "./policy";
+import {
+  removeBookingFromCalendars,
+  resyncBookingCalendars,
+  syncBookingToCalendars,
+} from "@/lib/calendar-sync";
 
 const CHECKOUT_TTL_MIN = 30; // unpaid holds expire and free the slot
 
@@ -112,6 +118,7 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
       }
     }
 
+    await syncBookingToCalendars(created.id);
     revalidatePath("/dashboard");
     revalidatePath("/book");
     return { ok: true as const, bookingId: created.id };
@@ -144,6 +151,7 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
         videoRoomUrl,
       })
       .returning({ id: bookings.id });
+    await syncBookingToCalendars(created.id);
     revalidatePath("/dashboard");
     revalidatePath("/book");
     return { ok: true as const, bookingId: created.id };
@@ -264,6 +272,33 @@ export async function saveAvailability(input: z.infer<typeof availabilitySchema>
   return { ok: true as const };
 }
 
+const cancellationPolicySchema = z.object({
+  windowHours: z.number().int().min(0).max(MAX_CANCELLATION_WINDOW_HOURS),
+});
+
+/** Therapist-configurable cancellation window (PRD 4.2). */
+export async function saveCancellationPolicy(input: z.infer<typeof cancellationPolicySchema>) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session || session.user.role !== "therapist") {
+    return { ok: false as const, error: "unauthorized" as const };
+  }
+  const parsed = cancellationPolicySchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: "invalid" as const };
+
+  const therapist = await db.query.therapistProfiles.findFirst({
+    where: eq(therapistProfiles.userId, session.user.id),
+  });
+  if (!therapist) return { ok: false as const, error: "no_profile" as const };
+
+  await db
+    .update(therapistProfiles)
+    .set({ cancellationWindowHours: parsed.data.windowHours, updatedAt: new Date() })
+    .where(eq(therapistProfiles.id, therapist.id));
+
+  revalidatePath("/availability");
+  return { ok: true as const };
+}
+
 const rescheduleSchema = z.object({
   bookingId: z.string().uuid(),
   startsAtMs: z.number().int().positive(),
@@ -327,6 +362,7 @@ export async function rescheduleBooking(input: z.infer<typeof rescheduleSchema>)
     })
     .where(and(eq(bookings.id, booking.id), eq(bookings.status, "confirmed")));
 
+  await resyncBookingCalendars(booking.id);
   revalidatePath("/dashboard");
   revalidatePath("/book");
   return { ok: true as const };
@@ -350,6 +386,7 @@ export async function cancelBooking(input: z.infer<typeof cancelSchema>) {
 
   // Only a participant may cancel; the status records who did.
   let status: "cancelled_by_client" | "cancelled_by_therapist";
+  let lateCancelled = false;
   if (session.user.role === "client") {
     const client = await db.query.clientProfiles.findFirst({
       where: eq(clientProfiles.userId, session.user.id),
@@ -358,6 +395,15 @@ export async function cancelBooking(input: z.infer<typeof cancelSchema>) {
       return { ok: false as const, error: "unauthorized" as const };
     }
     status = "cancelled_by_client";
+    // Cancellation policy (PRD 4.2): inside the therapist's window the
+    // client forfeits the payment/credit; the therapist keeps their payout.
+    const bookedTherapist = await db.query.therapistProfiles.findFirst({
+      where: eq(therapistProfiles.id, booking.therapistId),
+    });
+    lateCancelled = isLateCancellation(
+      booking.startsAt,
+      bookedTherapist?.cancellationWindowHours ?? 24
+    );
   } else {
     const therapist = await db.query.therapistProfiles.findFirst({
       where: eq(therapistProfiles.userId, session.user.id),
@@ -368,10 +414,13 @@ export async function cancelBooking(input: z.infer<typeof cancelSchema>) {
     status = "cancelled_by_therapist";
   }
 
-  // Paid sessions are refunded in full on cancellation (MVP policy).
+  // Refund in full unless the client cancelled late (policy above).
   let paymentStatus = booking.paymentStatus;
   const stripe = getStripe();
-  if (stripe && booking.paymentStatus === "paid" && booking.stripePaymentIntentId) {
+  if (lateCancelled) {
+    // No refund, no transfer reversal — the session slot frees up but the
+    // payment (or subscription credit) stays consumed.
+  } else if (stripe && booking.paymentStatus === "paid" && booking.stripePaymentIntentId) {
     try {
       // Destination charges must also pull the funds back from the
       // therapist's connected account and return our application fee.
@@ -399,11 +448,12 @@ export async function cancelBooking(input: z.infer<typeof cancelSchema>) {
 
   await db
     .update(bookings)
-    .set({ status, paymentStatus, updatedAt: new Date() })
+    .set({ status, paymentStatus, lateCancelled, updatedAt: new Date() })
     .where(
       and(eq(bookings.id, booking.id), inArray(bookings.status, ["pending", "confirmed"]))
     );
 
+  await removeBookingFromCalendars(booking.id);
   revalidatePath("/dashboard");
   revalidatePath("/book");
   return { ok: true as const };

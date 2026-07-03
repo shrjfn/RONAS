@@ -6,6 +6,8 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { clientProfiles, therapistProfiles } from "@/db/schema";
+import { encrypt } from "@/lib/crypto";
+import { detectCrisisLanguage } from "@/features/messaging/crisis";
 import { CONCERNS, DIALECTS, BUDGET_TIERS } from "./constants";
 
 // Intake answers are sensitive health data: validated at the boundary,
@@ -17,6 +19,8 @@ const clientIntakeSchema = z.object({
   budgetTier: z.enum(BUDGET_TIERS),
   timezone: z.string().min(1).max(64),
   preferredLocale: z.enum(["fa", "en"]),
+  // optional free-text — crisis-screened on save (PRD 5), encrypted at rest
+  note: z.string().trim().max(2000).optional(),
 });
 
 export type ClientIntakeInput = z.infer<typeof clientIntakeSchema>;
@@ -32,6 +36,11 @@ export async function saveClientIntake(input: ClientIntakeInput) {
     return { ok: false as const, error: "invalid" as const };
   }
 
+  // Crisis screening on intake free-text (fail-open — flags on uncertainty
+  // so the emergency resources are surfaced immediately).
+  const note = parsed.data.note || null;
+  const crisisFlagged = note ? await detectCrisisLanguage(note) : false;
+
   const values = {
     userId: session.user.id,
     concerns: parsed.data.concerns,
@@ -39,6 +48,8 @@ export async function saveClientIntake(input: ClientIntakeInput) {
     budgetTier: parsed.data.budgetTier,
     timezone: parsed.data.timezone,
     preferredLocale: parsed.data.preferredLocale,
+    intakeNoteEncrypted: note ? encrypt(note) : null,
+    intakeCrisisFlagged: crisisFlagged,
     updatedAt: new Date(),
   };
 
@@ -50,7 +61,7 @@ export async function saveClientIntake(input: ClientIntakeInput) {
   } else {
     await db.insert(clientProfiles).values(values);
   }
-  return { ok: true as const };
+  return { ok: true as const, crisisFlagged };
 }
 
 const therapistProfileSchema = z.object({
@@ -103,10 +114,17 @@ export async function saveTherapistProfile(input: TherapistProfileInput) {
     where: eq(therapistProfiles.userId, session.user.id),
   });
   if (existing) {
-    // Profile edits re-enter review; approval is never self-service.
+    // Profile edits re-enter review from the first step; approval is never
+    // self-service.
     await db
       .update(therapistProfiles)
-      .set({ ...values, vettingStatus: "pending" })
+      .set({
+        ...values,
+        vettingStatus: "pending",
+        vettingCredentials: "pending",
+        vettingCulturalReview: "pending",
+        vettingTrialSessions: "pending",
+      })
       .where(eq(therapistProfiles.id, existing.id));
   } else {
     await db.insert(therapistProfiles).values(values);

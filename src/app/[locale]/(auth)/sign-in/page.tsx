@@ -16,13 +16,19 @@ export default function SignInPage() {
     setError(null);
     setPending(true);
     const form = new FormData(e.currentTarget);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: String(form.get("email")),
       password: String(form.get("password")),
     });
     setPending(false);
     if (error) {
       setError(error.message ?? t("genericError"));
+      return;
+    }
+    // Accounts with 2FA enabled must verify a TOTP code before the session
+    // is fully signed in.
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      router.push("/two-factor");
       return;
     }
     router.push("/dashboard");

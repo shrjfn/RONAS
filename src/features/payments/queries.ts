@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, count } from "drizzle-orm";
+import { and, eq, gte, inArray, or, count } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, subscriptions } from "@/db/schema";
 
@@ -12,7 +12,8 @@ export type SubscriptionCredits = {
 /**
  * The client's active subscription with session credits for the current
  * billing period. Credits are consumed by non-cancelled covered bookings
- * created within the period; cancelling a covered booking frees its credit.
+ * created within the period; cancelling a covered booking frees its credit —
+ * unless the client cancelled late, which keeps the credit consumed.
  */
 export async function getSubscriptionCredits(
   clientId: string
@@ -28,7 +29,10 @@ export async function getSubscriptionCredits(
     .where(
       and(
         eq(bookings.subscriptionId, subscription.id),
-        inArray(bookings.status, ["pending", "confirmed", "completed"]),
+        or(
+          inArray(bookings.status, ["pending", "confirmed", "completed"]),
+          and(eq(bookings.status, "cancelled_by_client"), eq(bookings.lateCancelled, true))
+        ),
         gte(bookings.createdAt, subscription.currentPeriodStart)
       )
     );

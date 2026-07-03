@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
 export const auth = betterAuth({
+  appName: "Roshan Mind",
   database: drizzleAdapter(db, {
     provider: "sqlite",
     schema: {
@@ -12,6 +14,7 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.account,
       verification: schema.verification,
+      twoFactor: schema.twoFactor,
     },
   }),
   emailAndPassword: {
@@ -31,7 +34,9 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24,
   },
-  plugins: [nextCookies()],
+  // TOTP 2FA — mandatory for therapist accounts (CLAUDE.md); enforced by
+  // redirecting therapists without it to /security before dashboard use.
+  plugins: [twoFactor(), nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

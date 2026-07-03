@@ -95,6 +95,9 @@ export default async function BookPage({
         <p className="mt-3 max-w-prose text-mist">
           {rescheduleBookingId ? t("rescheduleSubheading") : t("subheading", { price })}
         </p>
+        <p className="mt-2 max-w-prose text-sm text-mist">
+          {t("cancellationPolicy", { hours: therapist.cancellationWindowHours })}
+        </p>
         <div className="mt-10">
           <SlotPicker
             therapistId={therapist.id}

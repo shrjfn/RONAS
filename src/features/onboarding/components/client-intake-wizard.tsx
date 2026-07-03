@@ -7,7 +7,7 @@ import { saveClientIntake } from "../actions";
 import { CONCERNS, DIALECTS, BUDGET_TIERS, type Concern, type Dialect, type BudgetTier } from "../constants";
 import { CrisisNotice } from "./crisis-notice";
 
-const STEPS = ["concerns", "dialect", "budget"] as const;
+const STEPS = ["concerns", "dialect", "budget", "note"] as const;
 type Step = (typeof STEPS)[number];
 
 export function ClientIntakeWizard() {
@@ -20,7 +20,9 @@ export function ClientIntakeWizard() {
   const [concerns, setConcerns] = useState<Concern[]>([]);
   const [dialect, setDialect] = useState<Dialect>("farsi");
   const [budget, setBudget] = useState<BudgetTier>("standard");
+  const [note, setNote] = useState("");
   const [error, setError] = useState(false);
+  const [crisisFlagged, setCrisisFlagged] = useState(false);
 
   const stepIndex = STEPS.indexOf(step);
   const stepNumber = new Intl.NumberFormat(locale);
@@ -38,13 +40,42 @@ export function ClientIntakeWizard() {
         budgetTier: budget,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         preferredLocale: locale,
+        note: note.trim() || undefined,
       });
-      if (result.ok) {
-        router.push("/matches");
-      } else {
+      if (!result.ok) {
         setError(true);
+        return;
       }
+      // Crisis language detected (fail-open): surface emergency resources
+      // immediately; the client continues when ready.
+      if (result.crisisFlagged) {
+        setCrisisFlagged(true);
+        return;
+      }
+      router.push("/matches");
     });
+  }
+
+  if (crisisFlagged) {
+    return (
+      <div className="w-full max-w-xl">
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-300 bg-red-50 p-5 text-sm text-red-900"
+        >
+          <p className="font-semibold">{t("crisisDetectedTitle")}</p>
+          <p className="mt-2">{t("crisisDetectedBody")}</p>
+        </div>
+        <CrisisNotice className="mt-6" />
+        <button
+          type="button"
+          onClick={() => router.push("/matches")}
+          className="mt-8 rounded-full bg-brand px-8 py-2.5 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+        >
+          {t("crisisContinue")}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -96,6 +127,18 @@ export function ClientIntakeWizard() {
               </button>
             ))}
           </div>
+        )}
+
+        {step === "note" && (
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={5}
+            maxLength={2000}
+            placeholder={t("steps.note.placeholder")}
+            aria-label={t("steps.note.title")}
+            className="w-full rounded-xl border border-line bg-surface p-4 text-sm outline-none focus:border-brand"
+          />
         )}
 
         {step === "budget" && (

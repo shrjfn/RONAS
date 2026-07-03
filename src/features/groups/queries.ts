@@ -17,6 +17,9 @@ export type GroupListItem = {
   description: string | null;
   descriptionFa: string | null;
   capacity: number;
+  priceCents: number;
+  currency: string;
+  curriculum: { title: string; titleFa: string | null }[];
   memberCount: number;
   facilitatorName: string;
   facilitatorNameFa: string | null;
@@ -49,7 +52,8 @@ export async function listOpenGroups(clientId: string | null): Promise<GroupList
             await db.query.groupMemberships.findFirst({
               where: and(
                 eq(groupMemberships.groupId, group.id),
-                eq(groupMemberships.clientId, clientId)
+                eq(groupMemberships.clientId, clientId),
+                eq(groupMemberships.status, "active")
               ),
             })
           )
@@ -70,6 +74,9 @@ export async function listOpenGroups(clientId: string | null): Promise<GroupList
         description: group.description,
         descriptionFa: group.descriptionFa,
         capacity: group.capacity,
+        priceCents: group.priceCents,
+        currency: group.currency,
+        curriculum: group.curriculum,
         memberCount,
         facilitatorName,
         facilitatorNameFa,
@@ -95,9 +102,14 @@ export async function getUpcomingGroupSessions(groupId: string, now = new Date()
   });
 }
 
+/** Active members only — pending (unpaid) enrollments don't grant access. */
 export async function isGroupMember(groupId: string, clientId: string) {
   const row = await db.query.groupMemberships.findFirst({
-    where: and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.clientId, clientId)),
+    where: and(
+      eq(groupMemberships.groupId, groupId),
+      eq(groupMemberships.clientId, clientId),
+      eq(groupMemberships.status, "active")
+    ),
   });
   return Boolean(row);
 }

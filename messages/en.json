@@ -63,7 +63,12 @@
     "noAccount": "New to Roshan Mind?",
     "signOut": "Sign out",
     "genericError": "Something went wrong. Please try again.",
-    "panelLine": "A calm space, in the language of your heart."
+    "panelLine": "A calm space, in the language of your heart.",
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorBody": "Enter the 6-digit code from your authenticator app.",
+    "twoFactorCode": "Verification code",
+    "twoFactorInvalid": "That code didn't work. Please try again.",
+    "twoFactorVerify": "Verify"
   },
   "Dashboard": {
     "welcome": "Welcome, {name}",
@@ -96,6 +101,11 @@
       "budget": {
         "title": "What works for your budget?",
         "body": "Reduced and sliding-scale rates are always available — care shouldn't wait on money."
+      },
+      "note": {
+        "title": "Anything else you'd like us to know?",
+        "body": "Optional — share anything that would help us find the right therapist for you. This stays private.",
+        "placeholder": "Write as much or as little as you like…"
       }
     },
     "concerns": {
@@ -143,7 +153,10 @@
       "price": "Session price (USD)",
       "submit": "Submit for review",
       "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching."
-    }
+    },
+    "crisisDetectedTitle": "Please pause for a moment",
+    "crisisDetectedBody": "Some of what you wrote suggests you may be going through a very hard time right now. If you are in danger or thinking about harming yourself, please contact local emergency services or a crisis line immediately — see the resources below. Roshan Mind is not a crisis service.",
+    "crisisContinue": "I understand — continue to matching"
   },
   "Matching": {
     "eyebrow": "Your matches",
@@ -181,7 +194,8 @@
       "audio": "Audio only",
       "chat": "Text chat"
     },
-    "rescheduleSubheading": "Pick a new time for your session. Your payment carries over."
+    "rescheduleSubheading": "Pick a new time for your session. Your payment carries over.",
+    "cancellationPolicy": "Free cancellation until {hours} hours before the session; after that the payment is not refunded."
   },
   "Sessions": {
     "upcoming": "Upcoming sessions",
@@ -236,7 +250,13 @@
     "save": "Save availability",
     "saving": "Saving…",
     "savedLabel": "Saved",
-    "saveError": "Couldn't save. Please try again."
+    "saveError": "Couldn't save. Please try again.",
+    "policyHeading": "Cancellation policy",
+    "policyHint": "Clients get a full refund when they cancel earlier than this many hours before the session. Later cancellations keep your payout.",
+    "policyHoursLabel": "hours before the session",
+    "policySave": "Save policy",
+    "policySaved": "Saved.",
+    "policyError": "Something went wrong. Please try again."
   },
   "Admin": {
     "heading": "Therapist vetting",
@@ -257,7 +277,20 @@
     "payoutsReady": "Payouts connected",
     "payoutsNotReady": "Payouts not set up",
     "empty": "No therapist applications yet.",
-    "careTeamInbox": "Care-team inbox"
+    "careTeamInbox": "Care-team inbox",
+    "step": {
+      "credentials": "Credential verification",
+      "culturalReview": "Cultural-competency review",
+      "trialSessions": "Supervised trial sessions"
+    },
+    "stepStatus": {
+      "pending": "pending",
+      "passed": "passed",
+      "failed": "failed"
+    },
+    "pass": "Pass",
+    "fail": "Fail",
+    "reopen": "Re-open"
   },
   "Progress": {
     "heading": "My progress",
@@ -325,7 +358,15 @@
     "upcomingHeading": "Upcoming sessions",
     "noSessions": "No sessions scheduled yet.",
     "durationMinutes": "{min} minutes",
-    "joinSession": "Join session"
+    "joinSession": "Join session",
+    "priceLabel": "Enrollment fee (USD, 0 = free)",
+    "curriculumLabel": "Program weeks (one per line, \"English | Persian\")",
+    "curriculumPlaceholder": "Understanding migration stress | شناخت استرس مهاجرت",
+    "free": "Free to join",
+    "enrollmentFee": "{price} enrollment",
+    "weeksCount": "{count}-week program",
+    "curriculumHeading": "Program outline",
+    "weekLabel": "Week {number}"
   },
   "Messaging": {
     "heading": "Messages",
@@ -341,6 +382,34 @@
     "composerPlaceholder": "Write a message…",
     "send": "Send",
     "sendError": "Your message could not be sent. Please try again.",
-    "crisisBanner": "If you are in crisis or thinking about harming yourself, please contact local emergency services or a crisis line right now — see the emergency resources below. Our care team is not a crisis service."
+    "crisisBanner": "If you are in crisis or thinking about harming yourself, please contact local emergency services or a crisis line right now — see the emergency resources below. Our care team is not a crisis service.",
+    "replyEmailSubject": "You have a new message on Roshan Mind",
+    "replyNotificationBody": "Our care team replied to you. Sign in to read the message:"
+  },
+  "Security": {
+    "heading": "Account security",
+    "backToDashboard": "Back to dashboard",
+    "therapistRequired": "Two-factor authentication is required for therapist accounts. Please set it up to continue.",
+    "enabledNotice": "Two-factor authentication is on for your account.",
+    "setupIntro": "Protect your account with an authenticator app (TOTP). Confirm your password to begin.",
+    "passwordLabel": "Password",
+    "genericError": "Something went wrong. Please check your password and try again.",
+    "startSetup": "Set up two-factor",
+    "step1Heading": "Step 1 — Add to your authenticator app",
+    "step1Body": "Open the link on this device, or enter the secret below manually in Google Authenticator, 1Password, or a similar app.",
+    "openAuthenticator": "Open in authenticator app",
+    "backupHeading": "Backup codes",
+    "backupBody": "Store these somewhere safe — each one signs you in once if you lose access to your app.",
+    "step2Heading": "Step 2 — Confirm a code",
+    "codeLabel": "6-digit code",
+    "invalidCode": "That code didn't work. Please try again.",
+    "activate": "Activate two-factor"
+  },
+  "CalendarSync": {
+    "label": "Calendar sync:",
+    "connect": "Connect {provider}",
+    "disconnect": "Disconnect {provider}",
+    "provider_google": "Google Calendar",
+    "provider_outlook": "Outlook"
   }
 }

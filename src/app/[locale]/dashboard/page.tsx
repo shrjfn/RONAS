@@ -18,6 +18,11 @@ import {
   ManageBillingButton,
   PayoutOnboardingButton,
 } from "@/features/payments/components/billing-buttons";
+import { CalendarConnections } from "@/features/calendar-sync/components/calendar-connections";
+import { isProviderConfigured } from "@/lib/calendar-sync";
+import { db } from "@/db";
+import { calendarConnections } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export default async function DashboardPage() {
   const locale = await getLocale();
@@ -30,6 +35,11 @@ export default async function DashboardPage() {
 
   // Route users without a profile into onboarding first.
   const isTherapist = session.user.role === "therapist";
+  // 2FA is mandatory for therapist accounts (CLAUDE.md).
+  if (isTherapist && !session.user.twoFactorEnabled) {
+    redirect({ href: "/security", locale });
+    return null;
+  }
   const profile = isTherapist
     ? await getTherapistProfile(session.user.id)
     : await getClientProfile(session.user.id);
@@ -205,6 +215,14 @@ export default async function DashboardPage() {
           </div>
           <CalendarFeedLink
             url={`${process.env.BETTER_AUTH_URL ?? "http://localhost:3000"}/api/calendar/${await ensureCalendarToken(session.user.id)}`}
+          />
+          <CalendarConnections
+            available={(["google", "outlook"] as const).filter(isProviderConfigured)}
+            connected={(
+              await db.query.calendarConnections.findMany({
+                where: eq(calendarConnections.userId, session.user.id),
+              })
+            ).map((c) => c.provider)}
           />
         </div>
       </section>

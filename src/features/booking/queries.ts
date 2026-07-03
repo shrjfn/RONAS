@@ -16,6 +16,7 @@ export async function getBookableTherapist(therapistId: string) {
       timezone: therapistProfiles.timezone,
       sessionPriceCents: therapistProfiles.sessionPriceCents,
       currency: therapistProfiles.currency,
+      cancellationWindowHours: therapistProfiles.cancellationWindowHours,
     })
     .from(therapistProfiles)
     .innerJoin(user, eq(user.id, therapistProfiles.userId))

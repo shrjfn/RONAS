@@ -6,8 +6,10 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { clientProfiles, messages, messageThreads } from "@/db/schema";
+import { getTranslations } from "next-intl/server";
+import { clientProfiles, messages, messageThreads, user } from "@/db/schema";
 import { encrypt } from "@/lib/crypto";
+import { sendEmail, sendSms } from "@/lib/notifications";
 import { detectCrisisLanguage } from "./crisis";
 import { getOrCreateThread } from "./queries";
 
@@ -80,7 +82,45 @@ export async function sendCareTeamReply(input: z.infer<typeof replySchema>) {
     .set({ lastMessageAt: new Date() })
     .where(eq(messageThreads.id, thread.id));
 
+  await notifyClientOfReply(thread.clientId);
+
   revalidatePath("/messages");
   revalidatePath(`/messages/${thread.id}`);
   return { ok: true as const };
+}
+
+/**
+ * Tell the client a care-team reply is waiting — email plus SMS when a phone
+ * is on file. Content-free (CLAUDE.md: no health context in notification
+ * bodies): just a localized nudge and a link. Best-effort, never throws.
+ */
+async function notifyClientOfReply(clientProfileId: string) {
+  try {
+    const row = await db
+      .select({
+        email: user.email,
+        phone: user.phone,
+        preferredLocale: clientProfiles.preferredLocale,
+      })
+      .from(clientProfiles)
+      .innerJoin(user, eq(user.id, clientProfiles.userId))
+      .where(eq(clientProfiles.id, clientProfileId))
+      .then((r) => r[0]);
+    if (!row) return;
+
+    const t = await getTranslations({ locale: row.preferredLocale, namespace: "Messaging" });
+    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const link = `${origin}/${row.preferredLocale}/messages`;
+
+    await sendEmail({
+      to: row.email,
+      subject: t("replyEmailSubject"),
+      text: `${t("replyNotificationBody")}\n\n${link}`,
+    });
+    if (row.phone) {
+      await sendSms({ to: row.phone, body: `${t("replyNotificationBody")} ${link}` });
+    }
+  } catch {
+    // Notification failures must not fail the reply. No details logged.
+  }
 }

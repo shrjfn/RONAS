@@ -16,6 +16,10 @@ export const user = sqliteTable("user", {
   phone: text("phone"),
   // opaque token for the personal ICS calendar feed; rotatable
   calendarToken: text("calendar_token").unique(),
+  // Better Auth twoFactor plugin; TOTP is mandatory for therapist accounts
+  twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .$defaultFn(() => new Date())
     .notNull(),
@@ -53,6 +57,17 @@ export const account = sqliteTable("account", {
   password: text("password"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+// Better Auth twoFactor plugin storage (TOTP secret + backup codes, both
+// encrypted by Better Auth itself).
+export const twoFactor = sqliteTable("two_factor", {
+  id: text("id").primaryKey(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
 });
 
 export const verification = sqliteTable("verification", {
@@ -99,11 +114,33 @@ export const therapistProfiles = sqliteTable(
     // platform fee withheld; null until the therapist starts onboarding
     stripeAccountId: text("stripe_account_id"),
     payoutsEnabled: integer("payouts_enabled", { mode: "boolean" }).notNull().default(false),
+    // Overall status, derived from the three step columns below — never set
+    // directly except through the vetting actions.
     vettingStatus: text("vetting_status", {
       enum: ["pending", "in_review", "approved", "rejected"],
     })
       .notNull()
       .default("pending"),
+    // Multi-step vetting workflow (PRD 4.5): each step is admin-reviewed in
+    // order; approval requires all three passed. Deterministic, never AI.
+    vettingCredentials: text("vetting_credentials", {
+      enum: ["pending", "passed", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    vettingCulturalReview: text("vetting_cultural_review", {
+      enum: ["pending", "passed", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    vettingTrialSessions: text("vetting_trial_sessions", {
+      enum: ["pending", "passed", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    // Client cancellation policy: full refund only up to this many hours
+    // before the session start; later cancels forfeit the payment/credit.
+    cancellationWindowHours: integer("cancellation_window_hours").notNull().default(24),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -137,6 +174,12 @@ export const clientProfiles = sqliteTable(
     stripeCustomerId: text("stripe_customer_id"),
     // therapist the client accepted from matching; null = not yet chosen
     selectedTherapistId: text("selected_therapist_id").references(() => therapistProfiles.id),
+    // optional free-text intake note — encrypted at rest, crisis-screened
+    // on save (fail open); never logged
+    intakeNoteEncrypted: text("intake_note_encrypted"),
+    intakeCrisisFlagged: integer("intake_crisis_flagged", { mode: "boolean" })
+      .notNull()
+      .default(false),
     // progress sharing is client-controlled and off by default (PRD 4.6)
     shareProgressWithTherapist: integer("share_progress_with_therapist", { mode: "boolean" })
       .notNull()
@@ -303,6 +346,14 @@ export const therapyGroups = sqliteTable(
     description: text("description"),
     descriptionFa: text("description_fa"),
     capacity: integer("capacity").notNull().default(8),
+    // one-time enrollment fee, minor units; 0 = free to join
+    priceCents: integer("price_cents").notNull().default(0),
+    currency: text("currency").notNull().default("USD"),
+    // structured multi-week program outline, in order; empty = open-ended group
+    curriculum: text("curriculum", { mode: "json" })
+      .$type<{ title: string; titleFa: string | null }[]>()
+      .notNull()
+      .default([]),
     isOpen: integer("is_open", { mode: "boolean" }).notNull().default(true),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
@@ -323,6 +374,10 @@ export const groupMemberships = sqliteTable(
     clientId: text("client_id")
       .notNull()
       .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    // paid groups: membership starts pending and activates via the Stripe
+    // webhook; free groups activate immediately
+    status: text("status", { enum: ["pending", "active"] }).notNull().default("active"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
     joinedAt: integer("joined_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -356,6 +411,31 @@ export const groupSessions = sqliteTable(
       .notNull(),
   },
   (t) => [index("group_sessions_group_idx").on(t.groupId, t.startsAt)]
+);
+
+// ---------- OAuth calendar sync (PRD 4.2) ----------
+
+// One row per connected external calendar. Tokens are encrypted at rest
+// (src/lib/crypto.ts) — they grant write access to the user's calendar.
+export const calendarConnections = sqliteTable(
+  "calendar_connections",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["google", "outlook"] }).notNull(),
+    accessTokenEncrypted: text("access_token_encrypted").notNull(),
+    refreshTokenEncrypted: text("refresh_token_encrypted"),
+    // access-token expiry, UTC
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [uniqueIndex("calendar_connections_user_provider_uq").on(t.userId, t.provider)]
 );
 
 // ---------- Supportive guidance messaging (PRD 4.8) ----------
@@ -448,6 +528,9 @@ export const bookings = sqliteTable(
     // payout split, minor units; platformFee + therapistPayout === price
     platformFeeCents: integer("platform_fee_cents").notNull().default(0),
     therapistPayoutCents: integer("therapist_payout_cents").notNull().default(0),
+    // set when the client cancelled inside the therapist's cancellation
+    // window: no refund, and a covered credit stays consumed
+    lateCancelled: integer("late_cancelled", { mode: "boolean" }).notNull().default(false),
     // reminder bookkeeping — set once per window so cron retries stay idempotent
     reminder24hSentAt: integer("reminder_24h_sent_at", { mode: "timestamp_ms" }),
     reminder1hSentAt: integer("reminder_1h_sent_at", { mode: "timestamp_ms" }),
@@ -463,4 +546,26 @@ export const bookings = sqliteTable(
     index("bookings_therapist_idx").on(t.therapistId),
     index("bookings_starts_at_idx").on(t.startsAt),
   ]
+);
+
+// External calendar events we created for a booking, so reschedule/cancel
+// can update or remove them.
+export const syncedCalendarEvents = sqliteTable(
+  "synced_calendar_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    bookingId: text("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => calendarConnections.id, { onDelete: "cascade" }),
+    externalEventId: text("external_event_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("synced_calendar_events_booking_idx").on(t.bookingId)]
 );

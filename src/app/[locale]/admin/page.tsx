@@ -25,6 +25,9 @@ export default async function AdminPage() {
       licenseRegion: therapistProfiles.licenseRegion,
       licenseNumber: therapistProfiles.licenseNumber,
       vettingStatus: therapistProfiles.vettingStatus,
+      vettingCredentials: therapistProfiles.vettingCredentials,
+      vettingCulturalReview: therapistProfiles.vettingCulturalReview,
+      vettingTrialSessions: therapistProfiles.vettingTrialSessions,
       payoutsEnabled: therapistProfiles.payoutsEnabled,
     })
     .from(therapistProfiles)
@@ -71,7 +74,14 @@ export default async function AdminPage() {
                 </div>
               </div>
               <div className="mt-4">
-                <VettingControls therapistId={th.id} status={th.vettingStatus} />
+                <VettingControls
+                  therapistId={th.id}
+                  steps={{
+                    credentials: th.vettingCredentials,
+                    culturalReview: th.vettingCulturalReview,
+                    trialSessions: th.vettingTrialSessions,
+                  }}
+                />
               </div>
             </li>
           ))}

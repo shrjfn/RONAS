@@ -74,6 +74,27 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ id
           </div>
         )}
 
+        {group.curriculum.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
+              {t("curriculumHeading")}
+            </h2>
+            <ol className="mt-3 space-y-2">
+              {group.curriculum.map((week, i) => (
+                <li
+                  key={i}
+                  className="flex items-baseline gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm"
+                >
+                  <span className="shrink-0 font-semibold text-brand">
+                    {t("weekLabel", { number: new Intl.NumberFormat(locale).format(i + 1) })}
+                  </span>
+                  <span>{isFa && week.titleFa ? week.titleFa : week.title}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
         <div className="mt-8">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
             {t("upcomingHeading")}

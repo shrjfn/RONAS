@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { availability } from "@/db/schema";
 import { getTherapistProfile } from "@/features/onboarding/queries";
 import { AvailabilityEditor } from "@/features/booking/components/availability-editor";
+import { CancellationPolicyForm } from "@/features/booking/components/cancellation-policy-form";
 
 export default async function AvailabilityPage() {
   const locale = await getLocale();
@@ -44,6 +45,9 @@ export default async function AvailabilityPage() {
             }))}
             timezone={profile.timezone}
           />
+        </div>
+        <div className="mt-8">
+          <CancellationPolicyForm initialWindowHours={profile.cancellationWindowHours} />
         </div>
       </section>
     </main>

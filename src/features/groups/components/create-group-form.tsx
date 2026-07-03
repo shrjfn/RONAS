@@ -16,6 +16,8 @@ export function CreateGroupForm() {
   const [description, setDescription] = useState("");
   const [descriptionFa, setDescriptionFa] = useState("");
   const [capacity, setCapacity] = useState(8);
+  const [priceUsd, setPriceUsd] = useState(0);
+  const [curriculumText, setCurriculumText] = useState("");
   const [error, setError] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -39,6 +41,16 @@ export function CreateGroupForm() {
         e.preventDefault();
         startTransition(async () => {
           setError(false);
+          // One curriculum week per line; "English | فارسی" splits the locales.
+          const curriculum = curriculumText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .slice(0, 16)
+            .map((line) => {
+              const [en, fa] = line.split("|").map((s) => s.trim());
+              return { title: en, titleFa: fa || null };
+            });
           const res = await createGroup({
             track,
             title,
@@ -46,6 +58,8 @@ export function CreateGroupForm() {
             description: description || undefined,
             descriptionFa: descriptionFa || undefined,
             capacity,
+            priceCents: Math.round(priceUsd * 100),
+            curriculum,
           });
           if (res.ok) {
             setOpen(false);
@@ -95,6 +109,28 @@ export function CreateGroupForm() {
           max={12}
           value={capacity}
           onChange={(e) => setCapacity(Number(e.target.value))}
+          className={input}
+        />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-mist">{t("priceLabel")}</span>
+        <input
+          type="number"
+          min={0}
+          max={500}
+          step={1}
+          value={priceUsd}
+          onChange={(e) => setPriceUsd(Number(e.target.value))}
+          className={input}
+        />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-mist">{t("curriculumLabel")}</span>
+        <textarea
+          rows={4}
+          value={curriculumText}
+          onChange={(e) => setCurriculumText(e.target.value)}
+          placeholder={t("curriculumPlaceholder")}
           className={input}
         />
       </label>

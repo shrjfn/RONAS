@@ -18,7 +18,7 @@ export default async function LandingPage({
       {/* Hero: full-bleed forest photograph, centered editorial headline */}
       <section className="on-photo relative flex min-h-dvh flex-col">
         <Image
-          src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=2400&auto=format&fit=crop"
+          src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=2400&auto=format&fit=crop"
           alt={t("heroImageAlt")}
           fill
           priority

@@ -35,7 +35,14 @@ export function GroupMembershipButton({
           startTransition(async () => {
             setError(null);
             const res = isMember ? await leaveGroup({ groupId }) : await joinGroup({ groupId });
-            if (!res.ok) setError(res.error === "full" ? t("groupFull") : t("actionError"));
+            if (!res.ok) {
+              setError(res.error === "full" ? t("groupFull") : t("actionError"));
+              return;
+            }
+            // Paid enrollment continues in Stripe Checkout.
+            if ("checkoutUrl" in res && typeof res.checkoutUrl === "string") {
+              window.location.href = res.checkoutUrl;
+            }
           })
         }
         className={`rounded-full px-6 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 ${

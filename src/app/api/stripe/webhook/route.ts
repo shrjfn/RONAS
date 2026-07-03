@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, subscriptions, therapistProfiles } from "@/db/schema";
+import { bookings, groupMemberships, subscriptions, therapistProfiles } from "@/db/schema";
 import { getStripe } from "@/lib/stripe";
 import { CARE_PLAN } from "@/features/payments/pricing";
 import { createSessionRoom } from "@/lib/daily";
+import { syncBookingToCalendars } from "@/lib/calendar-sync";
 
 /**
  * Stripe webhook: payment completion confirms the booking and provisions
@@ -33,6 +34,14 @@ export async function POST(req: Request) {
     const checkout = event.data.object;
     const bookingId = checkout.metadata?.bookingId;
     if (bookingId) await confirmPaidBooking(bookingId, checkout);
+    // Paid group enrollment: activate the pending membership (PRD 4.7).
+    const groupMembershipId = checkout.metadata?.groupMembershipId;
+    if (groupMembershipId) {
+      await db
+        .update(groupMemberships)
+        .set({ status: "active" })
+        .where(eq(groupMemberships.id, groupMembershipId));
+    }
     // Subscription checkout: provision the plan from the Stripe subscription.
     if (checkout.mode === "subscription" && checkout.subscription) {
       const subId =
@@ -57,6 +66,18 @@ export async function POST(req: Request) {
       .where(eq(therapistProfiles.stripeAccountId, account.id));
     if (enabled) await settleOwedPayouts(stripe, account.id);
   } else if (event.type === "checkout.session.expired") {
+    // Unpaid group enrollment: release the held seat.
+    const groupMembershipId = event.data.object.metadata?.groupMembershipId;
+    if (groupMembershipId) {
+      await db
+        .delete(groupMemberships)
+        .where(
+          and(
+            eq(groupMemberships.id, groupMembershipId),
+            eq(groupMemberships.status, "pending")
+          )
+        );
+    }
     const bookingId = event.data.object.metadata?.bookingId;
     if (bookingId) {
       // Only release if still awaiting payment — never touch a paid booking.
@@ -209,4 +230,6 @@ async function confirmPaidBooking(bookingId: string, checkout: Stripe.Checkout.S
       updatedAt: new Date(),
     })
     .where(eq(bookings.id, bookingId));
+
+  await syncBookingToCalendars(bookingId);
 }
