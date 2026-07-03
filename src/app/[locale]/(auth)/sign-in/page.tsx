@@ -77,8 +77,8 @@ export default function SignInPage() {
 
       <p className="mt-6 text-center text-sm text-mist">
         {t("noAccount")}{" "}
-        <Link href="/sign-up" className="font-semibold text-brand hover:underline">
-          {t("signUp")}
+        <Link href="/onboarding" className="font-semibold text-brand hover:underline">
+          {t("startIntake")}
         </Link>
       </p>
     </div>
