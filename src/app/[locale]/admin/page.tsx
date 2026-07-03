@@ -38,9 +38,14 @@ export default async function AdminPage() {
       <section className="mx-auto w-full max-w-4xl flex-1 px-5 py-14 sm:px-8">
         <div className="flex items-center justify-between">
           <h1 className="display text-3xl font-semibold">{t("heading")}</h1>
-          <Link href="/dashboard" className="text-sm font-medium text-brand hover:underline">
-            {t("backToDashboard")}
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/messages" className="text-sm font-medium text-brand hover:underline">
+              {t("careTeamInbox")}
+            </Link>
+            <Link href="/dashboard" className="text-sm font-medium text-brand hover:underline">
+              {t("backToDashboard")}
+            </Link>
+          </div>
         </div>
         <p className="mt-3 max-w-prose text-sm text-mist">{t("vettingNote")}</p>
         <ul className="mt-8 grid gap-4">

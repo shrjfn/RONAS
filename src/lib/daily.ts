@@ -67,6 +67,33 @@ export async function createSessionRoom(opts: {
   return { url: room.url as string, name: room.name as string };
 }
 
+/**
+ * Create a private, non-recorded multi-party room for a group session
+ * (PRD 4.7). Same privacy posture as 1:1 rooms; the facilitator joins as
+ * owner and admits knockers.
+ */
+export async function createGroupRoom(opts: {
+  startsAt: Date;
+  durationMin: number;
+}): Promise<{ url: string; name: string } | null> {
+  const nbf = Math.floor(opts.startsAt.getTime() / 1000) - 15 * 60;
+  const exp = Math.floor(opts.startsAt.getTime() / 1000) + (opts.durationMin + 30) * 60;
+  const room = await dailyFetch("/rooms", {
+    privacy: "private",
+    properties: {
+      nbf,
+      exp,
+      enable_prejoin_ui: true,
+      enable_screenshare: false,
+      enable_chat: true,
+      enable_knocking: true,
+      eject_at_room_exp: true,
+    },
+  });
+  if (!room) return null;
+  return { url: room.url as string, name: room.name as string };
+}
+
 /** Mint a short-lived meeting token for one participant of a private room. */
 export async function createMeetingToken(opts: {
   roomName: string;

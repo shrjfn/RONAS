@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { availability, bookings, clientProfiles, therapistProfiles, user } from "@/db/schema";
 import { computeOpenSlots } from "./slots";
@@ -126,6 +126,28 @@ export async function getTherapistEarnings(therapistProfileId: string, now = new
     }
   }
   return { deliveredCents, upcomingCents, currency: rows[0]?.currency ?? "USD" };
+}
+
+/** Past sessions for the client's progress page (PRD 4.6 session history). */
+export async function getBookingHistory(clientProfileId: string, now = new Date()) {
+  return db
+    .select({
+      id: bookings.id,
+      startsAt: bookings.startsAt,
+      therapistName: user.name,
+    })
+    .from(bookings)
+    .innerJoin(therapistProfiles, eq(therapistProfiles.id, bookings.therapistId))
+    .innerJoin(user, eq(user.id, therapistProfiles.userId))
+    .where(
+      and(
+        eq(bookings.clientId, clientProfileId),
+        inArray(bookings.status, ["confirmed", "completed"]),
+        lt(bookings.startsAt, now)
+      )
+    )
+    .orderBy(desc(bookings.startsAt))
+    .limit(20);
 }
 
 export async function getBookingById(bookingId: string) {

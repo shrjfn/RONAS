@@ -137,6 +137,10 @@ export const clientProfiles = sqliteTable(
     stripeCustomerId: text("stripe_customer_id"),
     // therapist the client accepted from matching; null = not yet chosen
     selectedTherapistId: text("selected_therapist_id").references(() => therapistProfiles.id),
+    // progress sharing is client-controlled and off by default (PRD 4.6)
+    shareProgressWithTherapist: integer("share_progress_with_therapist", { mode: "boolean" })
+      .notNull()
+      .default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -205,6 +209,201 @@ export const subscriptions = sqliteTable(
     uniqueIndex("subscriptions_stripe_id_uq").on(t.stripeSubscriptionId),
     index("subscriptions_client_idx").on(t.clientId),
   ]
+);
+
+// ---------- Progress tracking (PRD 4.6) ----------
+
+// Mood check-ins. The free-text note is sensitive client content and is
+// stored encrypted (see src/lib/crypto.ts); the numeric score stays plain
+// so trends can be aggregated.
+export const moodEntries = sqliteTable(
+  "mood_entries",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    // 1 (very low) … 5 (very good)
+    score: integer("score").notNull(),
+    // encrypted at rest; never logged
+    noteEncrypted: text("note_encrypted"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("mood_entries_client_idx").on(t.clientId, t.createdAt)]
+);
+
+// Personal goals the client sets for themselves. Titles are client content
+// and stored encrypted.
+export const goals = sqliteTable(
+  "goals",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    titleEncrypted: text("title_encrypted").notNull(),
+    status: text("status", { enum: ["active", "done"] }).notNull().default("active"),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("goals_client_idx").on(t.clientId)]
+);
+
+// Every access to a client's records by someone other than the client is
+// audit-logged (CLAUDE.md privacy rules). No content in here — refs only.
+export const auditLogs = sqliteTable(
+  "audit_logs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    // who accessed
+    actorUserId: text("actor_user_id")
+      .notNull()
+      .references(() => user.id),
+    // e.g. "progress.view", "messages.read"
+    action: text("action").notNull(),
+    // whose record was accessed
+    subjectClientId: text("subject_client_id")
+      .notNull()
+      .references(() => clientProfiles.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("audit_logs_subject_idx").on(t.subjectClientId, t.createdAt)]
+);
+
+// ---------- Group therapy & programs (PRD 4.7) ----------
+
+export const therapyGroups = sqliteTable(
+  "therapy_groups",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    // approved therapist who facilitates the group
+    facilitatorId: text("facilitator_id")
+      .notNull()
+      .references(() => therapistProfiles.id, { onDelete: "cascade" }),
+    // program track — same vocabulary as matching concerns
+    track: text("track", {
+      enum: ["anxiety", "depression", "relationships", "migration"],
+    }).notNull(),
+    title: text("title").notNull(),
+    titleFa: text("title_fa"),
+    description: text("description"),
+    descriptionFa: text("description_fa"),
+    capacity: integer("capacity").notNull().default(8),
+    isOpen: integer("is_open", { mode: "boolean" }).notNull().default(true),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("therapy_groups_facilitator_idx").on(t.facilitatorId)]
+);
+
+export const groupMemberships = sqliteTable(
+  "group_memberships",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => therapyGroups.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    joinedAt: integer("joined_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("group_memberships_uq").on(t.groupId, t.clientId),
+    index("group_memberships_client_idx").on(t.clientId),
+  ]
+);
+
+// Concrete scheduled occurrences of a group; the facilitator schedules each
+// one and a private multi-party Daily room is provisioned server-side.
+export const groupSessions = sqliteTable(
+  "group_sessions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => therapyGroups.id, { onDelete: "cascade" }),
+    // always UTC; render in each party's zone at the edge
+    startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(),
+    durationMin: integer("duration_min").notNull().default(60),
+    videoRoomUrl: text("video_room_url"),
+    status: text("status", { enum: ["scheduled", "cancelled"] })
+      .notNull()
+      .default("scheduled"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("group_sessions_group_idx").on(t.groupId, t.startsAt)]
+);
+
+// ---------- Supportive guidance messaging (PRD 4.8) ----------
+
+// One thread per client with the care team. Explicitly not therapy and not
+// crisis care — the UI states the scope and keeps emergency resources visible.
+export const messageThreads = sqliteTable(
+  "message_threads",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clientProfiles.id, { onDelete: "cascade" }),
+    // denormalized for the care-team inbox ordering
+    lastMessageAt: integer("last_message_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [uniqueIndex("message_threads_client_uq").on(t.clientId)]
+);
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => messageThreads.id, { onDelete: "cascade" }),
+    senderRole: text("sender_role", { enum: ["client", "care_team"] }).notNull(),
+    senderUserId: text("sender_user_id")
+      .notNull()
+      .references(() => user.id),
+    // encrypted at rest; never logged
+    bodyEncrypted: text("body_encrypted").notNull(),
+    // set when the crisis classifier flagged this message (fail-open: also
+    // set when classification was uncertain or errored)
+    crisisFlagged: integer("crisis_flagged", { mode: "boolean" }).notNull().default(false),
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (t) => [index("messages_thread_idx").on(t.threadId, t.createdAt)]
 );
 
 export const bookings = sqliteTable(

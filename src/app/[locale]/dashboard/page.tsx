@@ -83,6 +83,39 @@ export default async function DashboardPage() {
           </div>
         )}
 
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          {!isTherapist && (
+            <>
+              <Link
+                href="/progress"
+                className="inline-block rounded-full border border-line px-6 py-2 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
+              >
+                {t("viewProgress")}
+              </Link>
+              <Link
+                href="/messages"
+                className="inline-block rounded-full border border-line px-6 py-2 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
+              >
+                {t("viewMessages")}
+              </Link>
+            </>
+          )}
+          {isTherapist && (
+            <Link
+              href="/clients"
+              className="inline-block rounded-full border border-line px-6 py-2 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
+            >
+              {t("viewClients")}
+            </Link>
+          )}
+          <Link
+            href="/groups"
+            className="inline-block rounded-full border border-line px-6 py-2 text-sm font-medium transition hover:bg-surface active:scale-[0.98]"
+          >
+            {t("viewGroups")}
+          </Link>
+        </div>
+
         {!isTherapist && (
           <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-start">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
