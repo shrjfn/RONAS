@@ -78,25 +78,31 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* How it works: vertical numbered rows */}
+      {/* How it works: sticky heading beside a connected step path */}
       <section id="how" className="border-t border-line bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-          <span className="eyebrow">{t("stepsEyebrow")}</span>
-          <h2 className="display mt-3 text-3xl font-semibold sm:text-4xl">
-            {t("stepsHeading")}
-          </h2>
-          <ol className="mt-10 divide-y divide-line">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-24 sm:px-8 md:grid-cols-[2fr_3fr] md:gap-16">
+          <div className="md:sticky md:top-24 md:self-start">
+            <h2 className="display text-balance text-3xl font-semibold sm:text-4xl">
+              {t("stepsHeading")}
+            </h2>
+          </div>
+
+          <ol className="relative space-y-14 border-s-2 border-brand-soft ps-10 sm:ps-12">
             {steps.map((key, i) => (
-              <li key={key} className="grid gap-2 py-8 sm:grid-cols-[5rem_1fr] sm:gap-6">
-                <span className="display text-4xl font-semibold text-brand" aria-hidden>
+              <li key={key} className="relative">
+                <span
+                  className="display absolute -start-10 top-0 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-lg font-semibold text-on-brand rtl:translate-x-1/2 sm:-start-12"
+                  aria-hidden
+                >
                   {stepNumber.format(i + 1)}
                 </span>
-                <div>
-                  <h3 className="text-lg font-semibold">{t(`steps.${key}.title`)}</h3>
-                  <p className="mt-2 max-w-prose text-mist">{t(`steps.${key}.body`)}</p>
-                </div>
+                <h3 className="pt-2.5 text-xl font-semibold">{t(`steps.${key}.title`)}</h3>
+                <p className="mt-2 max-w-[46ch] text-mist">{t(`steps.${key}.body`)}</p>
               </li>
             ))}
+            <li className="relative list-none" aria-hidden>
+              <span className="absolute -start-10 top-1 size-3 -translate-x-1/2 rounded-full bg-brand-deep rtl:translate-x-1/2 sm:-start-12" />
+            </li>
           </ol>
         </div>
       </section>
@@ -104,40 +110,47 @@ export default async function LandingPage({
       {/* Features: asymmetric bento on warm paper */}
       <section className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-          <span className="eyebrow">{t("featuresEyebrow")}</span>
-          <h2 className="display mt-3 max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
+          <h2 className="display max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
             {t("featuresHeading")}
           </h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            <div className="grid overflow-hidden rounded-3xl bg-surface ring-1 ring-line sm:grid-cols-2 md:col-span-2">
-              <div className="p-8">
-                <h3 className="text-xl font-semibold">{t("features.therapists.title")}</h3>
-                <p className="mt-3 text-mist">{t("features.therapists.body")}</p>
-              </div>
+          <div className="mt-12 grid gap-4 md:grid-cols-12">
+            {/* Therapists: tall photo-led card */}
+            <div className="relative flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-3xl md:col-span-5 md:row-span-2">
               <Image
-                src="https://picsum.photos/seed/roshan-tea-warm/800/600"
+                src="https://picsum.photos/seed/roshan-tea-warm/800/1100"
                 alt={t("features.therapists.imageAlt")}
-                width={800}
-                height={600}
-                className="h-48 w-full object-cover sm:h-full"
+                fill
+                sizes="(min-width: 768px) 40vw, 100vw"
+                className="object-cover"
               />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"
+                aria-hidden
+              />
+              <div className="relative p-8 text-white">
+                <h3 className="text-xl font-semibold">{t("features.therapists.title")}</h3>
+                <p className="mt-3 max-w-[40ch] text-white/85">{t("features.therapists.body")}</p>
+              </div>
             </div>
 
-            <div className="rounded-3xl bg-brand-soft p-8">
+            {/* Timezone: wide, cities as the display moment */}
+            <div className="rounded-3xl bg-surface p-8 ring-1 ring-line md:col-span-7">
+              <h3 className="text-xl font-semibold">{t("features.timezone.title")}</h3>
+              <p className="display mt-4 text-balance text-3xl font-semibold text-brand sm:text-4xl">
+                {t("features.timezone.cities")}
+              </p>
+              <p className="mt-4 text-mist">{t("features.timezone.body")}</p>
+            </div>
+
+            {/* Culture: sage tint */}
+            <div className="rounded-3xl bg-brand-soft p-8 md:col-span-7">
               <h3 className="text-xl font-semibold">{t("features.culture.title")}</h3>
               <p className="mt-3 text-mist">{t("features.culture.body")}</p>
             </div>
 
-            <div className="rounded-3xl bg-surface p-8 ring-1 ring-line">
-              <h3 className="text-xl font-semibold">{t("features.timezone.title")}</h3>
-              <p className="display mt-3 text-2xl font-semibold text-brand">
-                {t("features.timezone.cities")}
-              </p>
-              <p className="mt-3 text-mist">{t("features.timezone.body")}</p>
-            </div>
-
-            <div className="rounded-3xl bg-band p-8 text-on-band md:col-span-2">
-              <h3 className="text-xl font-semibold">{t("features.privacy.title")}</h3>
+            {/* Privacy: full-width dark forest band */}
+            <div className="rounded-3xl bg-band px-8 py-10 text-on-band md:col-span-12">
+              <h3 className="display text-2xl font-semibold">{t("features.privacy.title")}</h3>
               <p className="mt-3 max-w-[52ch] opacity-80">{t("features.privacy.body")}</p>
             </div>
           </div>
