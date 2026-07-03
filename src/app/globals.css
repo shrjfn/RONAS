@@ -137,9 +137,11 @@ html[lang="fa"] .eyebrow {
   position: absolute;
   inset: 0;
   z-index: 0;
+  /* The hero photo ships pre-darkened, so the wash stays light — just
+     enough at the top and bottom edges for legible white text. */
   background:
-    linear-gradient(to bottom, rgba(28, 30, 18, 0.5), rgba(28, 28, 16, 0.3) 45%, rgba(22, 24, 14, 0.78)),
-    radial-gradient(60% 50% at 50% 40%, transparent, rgba(20, 22, 12, 0.35));
+    linear-gradient(to bottom, rgba(28, 30, 18, 0.28), rgba(28, 28, 16, 0.08) 45%, rgba(22, 24, 14, 0.55)),
+    radial-gradient(60% 50% at 50% 40%, transparent, rgba(20, 22, 12, 0.18));
 }
 
 /* Hero headline sizing — serif scales larger than the old sans */

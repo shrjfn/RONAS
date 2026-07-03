@@ -18,7 +18,7 @@ export default async function LandingPage({
       {/* Hero: full-bleed forest photograph, centered editorial headline */}
       <section className="on-photo relative flex min-h-dvh flex-col">
         <Image
-          src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=2400&auto=format&fit=crop"
+          src="/hero.jpg"
           alt={t("heroImageAlt")}
           fill
           priority
@@ -144,7 +144,7 @@ export default async function LandingPage({
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <div className="on-photo relative flex flex-col gap-8 overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-12 lg:py-20">
             <Image
-              src="https://picsum.photos/seed/roshan-forest-calm/1600/900"
+              src="/hero.jpg"
               alt=""
               fill
               sizes="(min-width: 1152px) 1088px, 100vw"
