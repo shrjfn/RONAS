@@ -48,6 +48,63 @@
         "body": "Video, audio, or chat. Your pace, your time zone."
       }
     },
+    "therapists": {
+      "eyebrow": "Our therapists",
+      "heading": "Licensed, Farsi-speaking, carefully vetted",
+      "body": "Every therapist passes credential verification, a cultural-competency review, and supervised trial sessions before meeting clients.",
+      "cta": "Meet your match",
+      "people": {
+        "one": {
+          "name": "Dr. Leila Ahmadi",
+          "role": "Clinical psychologist · anxiety & migration adjustment",
+          "meta": "Farsi · English — London",
+          "imageAlt": "Portrait of Dr. Leila Ahmadi"
+        },
+        "two": {
+          "name": "Dr. Kaveh Rostami",
+          "role": "Psychotherapist · relationships & family dynamics",
+          "meta": "Farsi · English — Los Angeles",
+          "imageAlt": "Portrait of Dr. Kaveh Rostami"
+        },
+        "three": {
+          "name": "Nasrin Sharifi, MSc",
+          "role": "Counselling psychologist · depression & identity",
+          "meta": "Farsi · Dari — Dubai",
+          "imageAlt": "Portrait of Nasrin Sharifi"
+        }
+      }
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "headingStart": "The cost of",
+      "headingAccent": "therapy",
+      "headingEnd": "for Iranians abroad",
+      "sessionLength": "45–50 minute sessions",
+      "packageDetail": "Package of {count} sessions",
+      "packagePerSession": "cost per session",
+      "wasPrice": "previous price {price}",
+      "guarantee": "Start risk-free — full refund available after your first session.",
+      "choose": "Choose a therapist",
+      "free": "Free",
+      "tiers": {
+        "intro": {
+          "title": "Intro session",
+          "detail": "15-minute session with a therapist"
+        },
+        "single": {
+          "title": "Single session",
+          "detail": "45–50 minute session"
+        },
+        "package": {
+          "title": "Professional start"
+        },
+        "student": {
+          "title": "For students",
+          "detail": "45–50 minute session",
+          "cta": "Learn more"
+        }
+      }
+    },
     "ctaBandHeading": "Care that speaks your language.",
     "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number."
   },
@@ -87,6 +144,9 @@
     "back": "Back",
     "next": "Continue",
     "findMatches": "Find my matches",
+    "createAccount": "Create my account & find matches",
+    "accountExists": "An account with this email already exists.",
+    "signInInstead": "Sign in instead",
     "genericError": "Something went wrong. Please try again.",
     "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number right away.",
     "steps": {
@@ -106,6 +166,10 @@
         "title": "Anything else you'd like us to know?",
         "body": "Optional — share anything that would help us find the right therapist for you. This stays private.",
         "placeholder": "Write as much or as little as you like…"
+      },
+      "account": {
+        "title": "Almost there — create your account",
+        "body": "Your answers stay on this device until your account is created. We only need a name, email, and password to show your matches."
       }
     },
     "concerns": {

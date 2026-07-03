@@ -10,6 +10,11 @@ export default async function LandingPage({
   setRequestLocale(locale);
   const t = await getTranslations("Landing");
   const stepNumber = new Intl.NumberFormat(locale);
+  const money = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
 
   const steps = ["one", "two", "three"] as const;
 
@@ -52,7 +57,7 @@ export default async function LandingPage({
           </p>
           <div className="rise rise-3 mt-2 flex flex-col items-center gap-3 sm:flex-row">
             <Link
-              href="/sign-up"
+              href="/onboarding"
               className="inline-block rounded-full bg-brand px-8 py-3.5 text-lg font-semibold text-on-brand shadow-lg shadow-black/20 transition hover:bg-brand-deep active:scale-[0.98]"
             >
               {t("ctaPrimary")}
@@ -70,6 +75,29 @@ export default async function LandingPage({
           <span className="eyebrow scroll-cue !text-xs !text-white/70">
             {t("scrollCue")}
           </span>
+        </div>
+      </section>
+
+      {/* How it works: vertical numbered rows */}
+      <section id="how" className="border-t border-line bg-surface">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+          <span className="eyebrow">{t("stepsEyebrow")}</span>
+          <h2 className="display mt-3 text-3xl font-semibold sm:text-4xl">
+            {t("stepsHeading")}
+          </h2>
+          <ol className="mt-10 divide-y divide-line">
+            {steps.map((key, i) => (
+              <li key={key} className="grid gap-2 py-8 sm:grid-cols-[5rem_1fr] sm:gap-6">
+                <span className="display text-4xl font-semibold text-brand" aria-hidden>
+                  {stepNumber.format(i + 1)}
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold">{t(`steps.${key}.title`)}</h3>
+                  <p className="mt-2 max-w-prose text-mist">{t(`steps.${key}.body`)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -116,26 +144,157 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* How it works: vertical numbered rows */}
-      <section id="how" className="border-t border-line bg-surface">
+      {/* Pricing: four tiers, package highlighted */}
+      <section id="pricing" className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-          <span className="eyebrow">{t("stepsEyebrow")}</span>
-          <h2 className="display mt-3 text-3xl font-semibold sm:text-4xl">
-            {t("stepsHeading")}
-          </h2>
-          <ol className="mt-10 divide-y divide-line">
-            {steps.map((key, i) => (
-              <li key={key} className="grid gap-2 py-8 sm:grid-cols-[5rem_1fr] sm:gap-6">
-                <span className="display text-4xl font-semibold text-brand" aria-hidden>
-                  {stepNumber.format(i + 1)}
+          <div className="text-center">
+            <span className="eyebrow">{t("pricing.eyebrow")}</span>
+            <h2 className="display mt-3 text-balance text-3xl font-semibold sm:text-4xl">
+              {t("pricing.headingStart")}{" "}
+              <span className="accent">{t("pricing.headingAccent")}</span>{" "}
+              {t("pricing.headingEnd")}
+            </h2>
+          </div>
+
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Intro: free 15-minute session */}
+            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+              <h3 className="text-xl font-semibold">{t("pricing.tiers.intro.title")}</h3>
+              <p className="mt-2 text-sm text-mist">{t("pricing.tiers.intro.detail")}</p>
+              <p className="display my-auto py-8 text-4xl font-semibold">
+                {t("pricing.free")}
+              </p>
+              <Link
+                href="/onboarding"
+                className="rounded-full border border-line px-6 py-3 font-medium transition hover:border-brand hover:text-brand active:scale-[0.98]"
+              >
+                {t("pricing.choose")}
+              </Link>
+            </div>
+
+            {/* Single session */}
+            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+              <h3 className="text-xl font-semibold">{t("pricing.tiers.single.title")}</h3>
+              <p className="mt-2 text-sm text-mist">{t("pricing.tiers.single.detail")}</p>
+              <p className="display my-auto py-8 text-4xl font-semibold">
+                {money.format(55)}
+              </p>
+              <Link
+                href="/onboarding"
+                className="rounded-full border border-line px-6 py-3 font-medium transition hover:border-brand hover:text-brand active:scale-[0.98]"
+              >
+                {t("pricing.choose")}
+              </Link>
+            </div>
+
+            {/* 5-session package — highlighted */}
+            <div className="flex flex-col rounded-3xl bg-band p-8 text-center text-on-band shadow-lg">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-xl font-semibold">{t("pricing.tiers.package.title")}</h3>
+                <span className="display text-2xl font-semibold">{money.format(245)}</span>
+              </div>
+              <p className="mt-2 text-start text-sm opacity-80">
+                {t("pricing.packageDetail", { count: stepNumber.format(5) })}
+              </p>
+              <p className="mt-4 flex items-baseline justify-between gap-2 text-start">
+                <span className="text-sm opacity-80">{t("pricing.packagePerSession")}</span>
+                <span>
+                  <s className="me-2 text-sm opacity-60" aria-label={t("pricing.wasPrice", { price: money.format(55) })}>
+                    {money.format(55)}
+                  </s>
+                  <span className="display text-xl font-semibold">{money.format(49)}</span>
                 </span>
-                <div>
-                  <h3 className="text-lg font-semibold">{t(`steps.${key}.title`)}</h3>
-                  <p className="mt-2 max-w-prose text-mist">{t(`steps.${key}.body`)}</p>
+              </p>
+              <p className="my-auto py-6 text-sm leading-relaxed opacity-90">
+                {t("pricing.guarantee")}
+              </p>
+              <Link
+                href="/onboarding"
+                className="rounded-full bg-surface px-6 py-3 font-semibold text-ink transition hover:opacity-90 active:scale-[0.98]"
+              >
+                {t("pricing.choose")}
+              </Link>
+            </div>
+
+            {/* Student rate */}
+            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+              <h3 className="text-xl font-semibold">{t("pricing.tiers.student.title")}</h3>
+              <p className="mt-2 text-sm text-mist">{t("pricing.tiers.student.detail")}</p>
+              <p className="display my-auto py-8 text-4xl font-semibold">
+                {money.format(40)}
+              </p>
+              <Link
+                href="/onboarding"
+                className="rounded-full border border-line px-6 py-3 font-medium transition hover:border-brand hover:text-brand active:scale-[0.98]"
+              >
+                {t("pricing.tiers.student.cta")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Therapists: small vetting-forward showcase */}
+      <section className="bg-canvas">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+          <div className="grid items-end gap-6 md:grid-cols-[1fr_auto]">
+            <div>
+              <span className="eyebrow">{t("therapists.eyebrow")}</span>
+              <h2 className="display mt-3 max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
+                {t("therapists.heading")}
+              </h2>
+              <p className="mt-4 max-w-[52ch] text-mist">{t("therapists.body")}</p>
+            </div>
+            <Link
+              href="/onboarding"
+              className="hidden rounded-full border border-line px-6 py-3 font-medium transition hover:border-brand hover:text-brand active:scale-[0.98] md:inline-block"
+            >
+              {t("therapists.cta")}
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            {(
+              [
+                {
+                  key: "one",
+                  src: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
+                },
+                {
+                  key: "two",
+                  src: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
+                },
+                {
+                  key: "three",
+                  src: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
+                },
+              ] as const
+            ).map(({ key, src }) => (
+              <div key={key} className="overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
+                <Image
+                  src={src}
+                  alt={t(`therapists.people.${key}.imageAlt`)}
+                  width={640}
+                  height={560}
+                  className="h-56 w-full object-cover"
+                />
+                <div className="p-6">
+                  <h3 className="text-lg font-semibold">{t(`therapists.people.${key}.name`)}</h3>
+                  <p className="mt-1 text-sm text-mist">{t(`therapists.people.${key}.role`)}</p>
+                  <p className="mt-3 text-sm font-medium text-brand">
+                    {t(`therapists.people.${key}.meta`)}
+                  </p>
                 </div>
-              </li>
+              </div>
             ))}
-          </ol>
+          </div>
+
+          <Link
+            href="/onboarding"
+            className="mt-8 inline-block rounded-full border border-line px-6 py-3 font-medium transition hover:border-brand hover:text-brand active:scale-[0.98] md:hidden"
+          >
+            {t("therapists.cta")}
+          </Link>
         </div>
       </section>
 
@@ -155,7 +314,7 @@ export default async function LandingPage({
               {t("ctaBandHeading")}
             </h2>
             <Link
-              href="/sign-up"
+              href="/onboarding"
               className="relative z-10 mx-auto inline-block rounded-full bg-brand px-8 py-3.5 text-lg font-semibold text-on-brand shadow-lg shadow-black/20 transition hover:bg-brand-deep active:scale-[0.98]"
             >
               {t("ctaPrimary")}

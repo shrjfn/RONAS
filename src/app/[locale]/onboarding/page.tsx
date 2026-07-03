@@ -12,17 +12,15 @@ export default async function OnboardingPage({
 }: Readonly<{ searchParams: Promise<{ edit?: string }> }>) {
   const { edit } = await searchParams;
   const locale = await getLocale();
+  // Anonymous visitors answer the intake first; the wizard asks for
+  // name/email and creates the account on its final step.
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
-    redirect({ href: "/sign-in", locale });
-    return null;
-  }
 
-  const isTherapist = session.user.role === "therapist";
+  const isTherapist = session?.user.role === "therapist";
 
   // Clients who already completed intake go straight to their matches
   // (unless they explicitly asked to edit their answers).
-  if (!isTherapist && edit !== "1") {
+  if (session && !isTherapist && edit !== "1") {
     const profile = await getClientProfile(session.user.id);
     if (profile) {
       redirect({ href: "/matches", locale });
@@ -41,7 +39,11 @@ export default async function OnboardingPage({
         </div>
       </header>
       <section className="mx-auto flex w-full max-w-6xl flex-1 justify-center px-5 py-14 sm:px-8">
-        {isTherapist ? <TherapistProfileForm /> : <ClientIntakeWizard />}
+        {isTherapist ? (
+          <TherapistProfileForm />
+        ) : (
+          <ClientIntakeWizard needsAccount={!session} />
+        )}
       </section>
     </main>
   );
