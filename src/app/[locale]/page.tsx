@@ -37,12 +37,6 @@ export default async function LandingPage({
           <div className="flex items-center gap-3">
             <LocaleSwitcher />
             <Link
-              href={{ pathname: "/sign-up", query: { role: "therapist" } }}
-              className="hidden text-sm font-medium text-white/80 transition hover:text-white sm:inline"
-            >
-              {t("forTherapists")}
-            </Link>
-            <Link
               href="/sign-in"
               className="rounded-full border border-white/40 px-5 py-2 text-sm font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/10 active:scale-[0.98]"
             >
@@ -75,6 +69,12 @@ export default async function LandingPage({
               {t("ctaExplore")}
             </Link>
           </div>
+          <Link
+            href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+            className="rise rise-3 text-sm font-medium text-white/75 underline-offset-4 transition hover:text-white hover:underline"
+          >
+            {t("forTherapists")}
+          </Link>
         </div>
 
         <div className="pointer-events-none relative z-10 pb-10 text-center">
