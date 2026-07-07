@@ -326,7 +326,7 @@ export default async function LandingPage({
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <div className="on-photo relative flex flex-col gap-8 overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-12 lg:py-20">
             <Image
-              src="/hero.png"
+              src="/hero.webp"
               alt=""
               fill
               sizes="(min-width: 1152px) 1088px, 100vw"
