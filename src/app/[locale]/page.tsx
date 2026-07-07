@@ -37,6 +37,12 @@ export default async function LandingPage({
           <div className="flex items-center gap-3">
             <LocaleSwitcher />
             <Link
+              href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+              className="hidden text-sm font-medium text-white/80 transition hover:text-white sm:inline"
+            >
+              {t("forTherapists")}
+            </Link>
+            <Link
               href="/sign-in"
               className="rounded-full border border-white/40 px-5 py-2 text-sm font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/10 active:scale-[0.98]"
             >
@@ -339,6 +345,12 @@ export default async function LandingPage({
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-12 sm:px-8">
           <span className="display text-lg font-semibold">{t("brand")}</span>
+          <Link
+            href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+            className="w-fit text-sm font-medium text-brand hover:underline"
+          >
+            {t("forTherapists")}
+          </Link>
           <p className="text-sm text-mist">{t("crisisNotice")}</p>
         </div>
       </footer>
