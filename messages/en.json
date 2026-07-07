@@ -107,6 +107,15 @@
     },
     "ctaBandHeading": "Care that speaks your language.",
     "forTherapists": "Are you a therapist? Join our network",
+    "footer": {
+      "mission": "Therapy in Farsi, wherever life has taken you.",
+      "navLabel": "Footer",
+      "explore": "Explore",
+      "account": "Account",
+      "therapistsCol": "For therapists",
+      "joinNetwork": "Join our network",
+      "rights": "© {year} Roshan Mind"
+    },
     "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number."
   },
   "Auth": {

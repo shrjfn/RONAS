@@ -9,6 +9,10 @@ export default async function LandingPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Landing");
+  const tAuth = await getTranslations("Auth");
+  const year = new Intl.NumberFormat(locale, { useGrouping: false }).format(
+    new Date().getFullYear()
+  );
   const stepNumber = new Intl.NumberFormat(locale);
   const money = new Intl.NumberFormat(locale, {
     style: "currency",
@@ -254,7 +258,7 @@ export default async function LandingPage({
       </section>
 
       {/* Therapists: small vetting-forward showcase */}
-      <section className="bg-canvas">
+      <section id="therapists" className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <div className="grid items-end gap-6 md:grid-cols-[1fr_auto]">
             <div>
@@ -342,16 +346,90 @@ export default async function LandingPage({
         </div>
       </section>
 
-      <footer className="border-t border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-12 sm:px-8">
-          <span className="display text-lg font-semibold">{t("brand")}</span>
-          <Link
-            href={{ pathname: "/sign-up", query: { role: "therapist" } }}
-            className="w-fit text-sm font-medium text-brand hover:underline"
+      {/* Footer: deep-forest band — brand, the hero CTA pair, and quiet navigation */}
+      <footer className="bg-band text-on-band">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-16 sm:px-8 sm:pt-20">
+          <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-md">
+              <span className="display text-2xl font-semibold">{t("brand")}</span>
+              <p className="mt-3 text-on-band/75">{t("footer.mission")}</p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/onboarding"
+                className="inline-block rounded-full bg-brand px-7 py-3 text-center font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+              >
+                {t("ctaPrimary")}
+              </Link>
+              <Link
+                href="#how"
+                className="inline-block rounded-full border border-on-band/30 px-7 py-3 text-center font-medium transition hover:bg-on-band/10 active:scale-[0.98]"
+              >
+                {t("ctaExplore")}
+              </Link>
+            </div>
+          </div>
+
+          <nav
+            aria-label={t("footer.navLabel")}
+            className="mt-14 grid gap-10 border-t border-on-band/15 pt-10 sm:grid-cols-3"
           >
-            {t("forTherapists")}
-          </Link>
-          <p className="text-sm text-mist">{t("crisisNotice")}</p>
+            <div>
+              <h2 className="text-sm font-semibold">{t("footer.explore")}</h2>
+              <ul className="mt-4 space-y-3 text-sm">
+                <li>
+                  <Link href="#how" className="text-on-band/70 transition hover:text-on-band">
+                    {t("ctaExplore")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="#therapists" className="text-on-band/70 transition hover:text-on-band">
+                    {t("therapists.eyebrow")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="#pricing" className="text-on-band/70 transition hover:text-on-band">
+                    {t("pricing.eyebrow")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold">{t("footer.account")}</h2>
+              <ul className="mt-4 space-y-3 text-sm">
+                <li>
+                  <Link href="/sign-in" className="text-on-band/70 transition hover:text-on-band">
+                    {t("ctaSecondary")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sign-up" className="text-on-band/70 transition hover:text-on-band">
+                    {tAuth("signUp")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold">{t("footer.therapistsCol")}</h2>
+              <ul className="mt-4 space-y-3 text-sm">
+                <li>
+                  <Link
+                    href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+                    className="text-on-band/70 transition hover:text-on-band"
+                  >
+                    {t("footer.joinNetwork")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </nav>
+
+          <div className="mt-14 flex flex-col gap-4 border-t border-on-band/15 pt-6 md:flex-row md:items-start md:justify-between">
+            <p className="max-w-[70ch] text-sm text-on-band/75">{t("crisisNotice")}</p>
+            <p className="shrink-0 text-sm text-on-band/60">
+              {t("footer.rights", { year })}
+            </p>
+          </div>
         </div>
       </footer>
     </main>
