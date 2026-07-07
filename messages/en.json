@@ -116,7 +116,7 @@
       "joinNetwork": "Join our network",
       "rights": "© {year} Roshan Mind"
     },
-    "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number."
+    "crisisNotice": "Roshan Mind is not a crisis service. In immediate danger, call your local emergency number."
   },
   "Auth": {
     "signIn": "Sign in",
