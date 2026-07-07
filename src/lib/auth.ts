@@ -5,8 +5,20 @@ import { twoFactor } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
+// On Vercel, BETTER_AUTH_URL is often unset — fall back to the deployment URL
+// so the origin check matches where the app is actually served.
+const baseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+
 export const auth = betterAuth({
   appName: "Roshan Mind",
+  baseURL,
+  trustedOrigins: [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://*.vercel.app", // preview deployments
+  ],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     schema: {
