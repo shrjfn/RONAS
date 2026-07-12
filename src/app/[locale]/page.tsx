@@ -285,11 +285,11 @@ export default async function LandingPage({
                 },
                 {
                   key: "two",
-                  src: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
+                  src: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
                 },
                 {
                   key: "three",
-                  src: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
+                  src: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=640&h=560&auto=format&fit=crop&crop=faces",
                 },
               ] as const
             ).map(({ key, src }) => (

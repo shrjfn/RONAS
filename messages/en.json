@@ -1,6 +1,6 @@
 {
   "Landing": {
-    "brand": "Roshan Mind",
+    "brand": "RONAS",
     "heroEyebrow": "Farsi-speaking therapy · worldwide",
     "tagline": "Therapy in the language of",
     "taglineAccent": "your heart.",
@@ -10,7 +10,7 @@
     "ctaSecondary": "Sign in",
     "scrollCue": "Discover more",
     "heroImageAlt": "Mist drifting over a forested valley at sunrise",
-    "featuresEyebrow": "Why Roshan",
+    "featuresEyebrow": "Why RONAS",
     "featuresHeading": "Built for life between two homes",
     "features": {
       "therapists": {
@@ -33,7 +33,7 @@
       }
     },
     "stepsEyebrow": "The path",
-    "stepsHeading": "How Roshan works",
+    "stepsHeading": "How RONAS works",
     "steps": {
       "one": {
         "title": "Share what you need",
@@ -114,9 +114,9 @@
       "account": "Account",
       "therapistsCol": "For therapists",
       "joinNetwork": "Join our network",
-      "rights": "© {year} Roshan Mind"
+      "rights": "© {year} RONAS"
     },
-    "crisisNotice": "Roshan Mind is not a crisis service. In immediate danger, call your local emergency number."
+    "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number."
   },
   "Auth": {
     "signIn": "Sign in",
@@ -127,7 +127,7 @@
     "iAmClient": "I'm looking for therapy",
     "iAmTherapist": "I'm a therapist",
     "haveAccount": "Already have an account?",
-    "noAccount": "New to Roshan Mind?",
+    "noAccount": "New to RONAS?",
     "startIntake": "Answer a few questions to get matched",
     "signOut": "Sign out",
     "genericError": "Something went wrong. Please try again.",
@@ -159,7 +159,7 @@
     "accountExists": "An account with this email already exists.",
     "signInInstead": "Sign in instead",
     "genericError": "Something went wrong. Please try again.",
-    "crisisNotice": "Roshan Mind is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number right away.",
+    "crisisNotice": "RONAS is not a crisis service. If you or someone you know is in immediate danger, contact your local emergency number right away.",
     "steps": {
       "concerns": {
         "title": "What brings you here?",
@@ -230,7 +230,7 @@
       "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching."
     },
     "crisisDetectedTitle": "Please pause for a moment",
-    "crisisDetectedBody": "Some of what you wrote suggests you may be going through a very hard time right now. If you are in danger or thinking about harming yourself, please contact local emergency services or a crisis line immediately — see the resources below. Roshan Mind is not a crisis service.",
+    "crisisDetectedBody": "Some of what you wrote suggests you may be going through a very hard time right now. If you are in danger or thinking about harming yourself, please contact local emergency services or a crisis line immediately — see the resources below. RONAS is not a crisis service.",
     "crisisContinue": "I understand — continue to matching"
   },
   "Matching": {
@@ -291,7 +291,7 @@
   },
   "Payments": {
     "plansEyebrow": "Plans",
-    "carePlanName": "Roshan Care",
+    "carePlanName": "RONAS Care",
     "pricePerMonth": "{price}/month",
     "slidingScaleApplied": "Your sliding-scale rate is applied.",
     "careFeatureSessions": "{count} therapy sessions every month",
@@ -458,7 +458,7 @@
     "send": "Send",
     "sendError": "Your message could not be sent. Please try again.",
     "crisisBanner": "If you are in crisis or thinking about harming yourself, please contact local emergency services or a crisis line right now — see the emergency resources below. Our care team is not a crisis service.",
-    "replyEmailSubject": "You have a new message on Roshan Mind",
+    "replyEmailSubject": "You have a new message on RONAS",
     "replyNotificationBody": "Our care team replied to you. Sign in to read the message:"
   },
   "Security": {

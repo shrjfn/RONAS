@@ -21,7 +21,7 @@ type ProviderConfig = {
   scope: string;
 };
 
-const EVENT_SUMMARY = "Roshan Mind session";
+const EVENT_SUMMARY = "RONAS session";
 
 function config(provider: CalendarProvider): ProviderConfig {
   if (provider === "google") {

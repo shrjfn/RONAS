@@ -21,13 +21,13 @@ const WINDOWS = [
 // catalogs are keyed by request locale, so the two templates live here.
 const TEMPLATES = {
   fa: {
-    subject: "یادآوری جلسه روشن مایند",
+    subject: "یادآوری جلسه روناس",
     body: (time: string, url: string) =>
-      `جلسه شما در روشن مایند در ${time} برگزار می‌شود.\n${url}`,
+      `جلسه شما در روناس در ${time} برگزار می‌شود.\n${url}`,
   },
   en: {
-    subject: "Roshan Mind session reminder",
-    body: (time: string, url: string) => `Your Roshan Mind session starts at ${time}.\n${url}`,
+    subject: "RONAS session reminder",
+    body: (time: string, url: string) => `Your RONAS session starts at ${time}.\n${url}`,
   },
 } as const;
 

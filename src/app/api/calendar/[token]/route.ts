@@ -20,7 +20,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   return new NextResponse(buildIcsFeed(items), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="roshan-mind.ics"',
+      "Content-Disposition": 'attachment; filename="ronas.ics"',
       "Cache-Control": "private, max-age=300",
     },
   });

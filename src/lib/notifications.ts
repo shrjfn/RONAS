@@ -13,7 +13,7 @@ export async function sendEmail(opts: {
   text: string;
 }): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM ?? "Roshan Mind <no-reply@roshanmind.com>";
+  const from = process.env.RESEND_FROM ?? "RONAS <no-reply@ronas.com>";
   if (!key) return false;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",

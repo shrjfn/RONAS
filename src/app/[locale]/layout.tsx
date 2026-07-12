@@ -25,7 +25,7 @@ const epilogue = Epilogue({
 });
 
 export const metadata: Metadata = {
-  title: "Roshan Mind",
+  title: "RONAS",
   description:
     "Culturally grounded online therapy for the Persian-speaking diaspora. Licensed Farsi-speaking therapists, any time zone.",
 };

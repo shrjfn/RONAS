@@ -1,6 +1,6 @@
-# PRD — Roshan Mind
+# PRD — RONAS
 
-**Product:** Roshan Mind — a culturally grounded online mental-health therapy platform for the Persian-speaking diaspora.
+**Product:** RONAS — a culturally grounded online mental-health therapy platform for the Persian-speaking diaspora.
 **Source:** Business Plan 2026 ("Online therapy.pdf")
 **Status:** Draft v1 · MVP scoping
 
@@ -10,7 +10,7 @@
 
 The Persian diaspora (8M+ across the US, UK, Germany, and Canada) faces elevated mental-health risk — migration stress, identity conflict, loneliness, and strained family relationships — yet **72% report unmet mental-health needs**. Existing platforms (BetterHelp, Talkspace, local providers) offer neither native Persian-language support nor cultural fluency around family dynamics, مهاجرت (migration), and identity navigation.
 
-**Roshan Mind bridges the gap between where diaspora members live and who they are**: licensed, Farsi-speaking therapists with lived cultural context, available across every time zone, in a private and secure environment.
+**RONAS bridges the gap between where diaspora members live and who they are**: licensed, Farsi-speaking therapists with lived cultural context, available across every time zone, in a private and secure environment.
 
 ## 2. Goals & Success Metrics
 

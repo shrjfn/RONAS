@@ -6,7 +6,7 @@ import { bookings, clientProfiles, therapistProfiles, user } from "@/db/schema";
 
 /**
  * Personal ICS feed (PRD 4.2 calendar sync). The event summary is a neutral
- * "Roshan Mind session" — never the counterpart's name or any health
+ * "RONAS session" — never the counterpart's name or any health
  * context, since calendar backends (Google/Outlook) are third parties.
  */
 
@@ -20,20 +20,20 @@ export function buildIcsFeed(items: { id: string; startsAt: Date; durationMin: n
     const end = new Date(b.startsAt.getTime() + b.durationMin * 60_000);
     return [
       "BEGIN:VEVENT",
-      `UID:${b.id}@roshanmind`,
+      `UID:${b.id}@ronas`,
       `DTSTAMP:${now}`,
       `DTSTART:${icsDate(b.startsAt)}`,
       `DTEND:${icsDate(end)}`,
-      "SUMMARY:Roshan Mind session",
+      "SUMMARY:RONAS session",
       "END:VEVENT",
     ].join("\r\n");
   });
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Roshan Mind//Sessions//EN",
+    "PRODID:-//RONAS//Sessions//EN",
     "CALSCALE:GREGORIAN",
-    "X-WR-CALNAME:Roshan Mind",
+    "X-WR-CALNAME:RONAS",
     ...events,
     "END:VCALENDAR",
     "",

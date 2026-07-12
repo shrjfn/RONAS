@@ -12,7 +12,7 @@ const baseURL =
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
 
 export const auth = betterAuth({
-  appName: "Roshan Mind",
+  appName: "RONAS",
   baseURL,
   trustedOrigins: [
     "http://localhost:3000",

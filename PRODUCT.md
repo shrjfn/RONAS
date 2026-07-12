@@ -14,11 +14,11 @@ product
 
 ## Product Purpose
 
-Roshan Mind connects the Persian-speaking diaspora with licensed, Farsi-speaking therapists who share cultural context — timezone-native scheduling, E2EE video sessions, GDPR-aligned privacy. Success = a hesitant first-time visitor completes intake, books a session, and returns; therapists trust the platform with their practice.
+RONAS connects the Persian-speaking diaspora with licensed, Farsi-speaking therapists who share cultural context — timezone-native scheduling, E2EE video sessions, GDPR-aligned privacy. Success = a hesitant first-time visitor completes intake, books a session, and returns; therapists trust the platform with their practice.
 
 ## Brand Personality
 
-Calm, trustworthy, culturally rooted. "روشن" means light/bright: warmth and hope without toothy wellness-brand cheer. Editorial serif + misty-forest photography + sage greens (existing tokens in `globals.css`). Persian is a first-class voice, not a translation — the fa locale must feel native (Vazirmatn, RTL, Persian digits).
+Calm, trustworthy, culturally rooted. Warmth and hope without toothy wellness-brand cheer. Editorial serif + misty-forest photography + sage greens (existing tokens in `globals.css`). Persian is a first-class voice, not a translation — the fa locale must feel native (Vazirmatn, RTL, Persian digits).
 
 ## Anti-references
 

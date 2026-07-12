@@ -68,7 +68,7 @@ export async function startSubscriptionCheckout() {
           unit_amount: subscriptionPriceForTier(client.budgetTier),
           recurring: { interval: "month" },
           product_data: {
-            name: `Roshan Care — ${CARE_PLAN.sessionsPerPeriod} sessions / month`,
+            name: `RONAS Care — ${CARE_PLAN.sessionsPerPeriod} sessions / month`,
           },
         },
       },
