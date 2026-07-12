@@ -1,46 +1,50 @@
 @import "tailwindcss";
 
 /*
-  Roshan Mind design tokens.
-  Brand direction: forest calm + editorial serif + photographic warmth.
-  (Inspired by camy-coaching.eu — misty-forest hero, sage accents, serif display.)
-  Radius system: buttons = pill, cards = rounded-3xl, inputs = rounded-xl.
-  Theme: auto (prefers-color-scheme), tokens swap below.
+  Roshan Mind — "First Light" design system.
+  روشن means light. The brand motif is warm dawn light rising on a calm plum ground:
+  warm porcelain surfaces, a deep aubergine-plum ink, one confident terracotta-coral
+  accent, and a soft saffron dawn-glow. Humanist sans display (Epilogue) — no serif.
+  Radius: pill buttons, 2rem cards, xl inputs. Theme: auto (prefers-color-scheme), light default.
 */
 
 :root {
   color-scheme: light dark;
 
-  --canvas: #f6f4ec;
-  --surface: #fbf9f2;
-  --ink: #26312a;
-  --mist: #64705f;
-  --line: #e2dccb;
-  --brand: #7d9a6d;
-  --brand-deep: #5c7b52;
-  --brand-soft: #e6ebda;
-  --on-brand: #fbf9f2;
-  --band: #1c2a1c;
-  --on-band: #eef0e2;
-  --stain-gold: rgba(191, 168, 105, 0.14);
-  --stain-sage: rgba(116, 146, 110, 0.12);
+  --canvas: #f9f1ea;
+  --surface: #fef9f4;
+  --ink: #2c2230;
+  --mist: #6d6070;
+  --line: #ead9cc;
+  --brand: #c6503c;
+  --brand-deep: #a63d2b;
+  --brand-soft: #f6e2d6;
+  --on-brand: #fff9f5;
+  --band: #241a2a;
+  --on-band: #f2e8df;
+  --glow-warm: rgba(233, 160, 92, 0.5);
+  --glow-coral: rgba(198, 80, 60, 0.3);
+  --stain-1: rgba(198, 80, 60, 0.06);
+  --stain-2: rgba(233, 160, 92, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #171b15;
-    --surface: #20261e;
-    --ink: #e8e8d9;
-    --mist: #a7ac98;
-    --line: #333a2c;
-    --brand: #a6c493;
-    --brand-deep: #c2d9af;
-    --brand-soft: #283023;
-    --on-brand: #141d12;
-    --band: #10160f;
-    --on-band: #e6e8d9;
-    --stain-gold: rgba(191, 168, 105, 0.05);
-    --stain-sage: rgba(116, 146, 110, 0.06);
+    --canvas: #191319;
+    --surface: #221a23;
+    --ink: #f0e6dd;
+    --mist: #b09fa8;
+    --line: #3a2f3c;
+    --brand: #e57a5f;
+    --brand-deep: #f0916f;
+    --brand-soft: #33232e;
+    --on-brand: #1a1016;
+    --band: #120d13;
+    --on-band: #f0e6dd;
+    --glow-warm: rgba(233, 160, 92, 0.22);
+    --glow-coral: rgba(229, 122, 95, 0.2);
+    --stain-1: rgba(229, 122, 95, 0.05);
+    --stain-2: rgba(233, 160, 92, 0.05);
   }
 }
 
@@ -57,7 +61,7 @@
   --color-band: var(--band);
   --color-on-band: var(--on-band);
   --font-sans: var(--font-geist-sans);
-  --font-serif: var(--font-serif);
+  --font-display: var(--font-display);
   --font-fa: var(--font-vazirmatn);
 }
 
@@ -66,48 +70,42 @@ body {
   color: var(--ink);
 }
 
-/* Watercolor paper stains: fixed, non-interactive, GPU-cheap (see layout.tsx) */
+/* Soft dawn washes fixed behind the whole page: non-interactive, GPU-cheap */
 .stains {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
   background-image:
-    radial-gradient(55rem 38rem at 82% 8%, var(--stain-gold), transparent 62%),
-    radial-gradient(48rem 34rem at 8% 72%, var(--stain-sage), transparent 62%),
-    radial-gradient(30rem 22rem at 55% 45%, var(--stain-gold), transparent 65%);
+    radial-gradient(52rem 36rem at 88% 4%, var(--stain-2), transparent 60%),
+    radial-gradient(46rem 32rem at 4% 78%, var(--stain-1), transparent 62%);
 }
 
 /*
-  Display headings: editorial serif, title-case, deep forest ink.
-  Persian keeps Vazirmatn (no serif) but shares weight + accent treatment.
+  Display headings: humanist sans (Epilogue), tightened tracking, plum ink.
+  Persian keeps Vazirmatn and shares the weight + accent treatment.
 */
 .display {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-display), "Segoe UI", sans-serif;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 html[lang="fa"] .display {
   font-family: var(--font-vazirmatn), sans-serif;
   letter-spacing: 0;
 }
 
-/* The second-voice word in a heading: sage, italic (Latin) — a soft emphasis */
+/* The emphasised word in a heading: the coral accent (same family, colour only) */
 .display .accent {
   color: var(--brand);
-  font-style: italic;
-}
-html[lang="fa"] .display .accent {
-  font-style: normal;
 }
 
-/* Headings inside the dark band keep the band's light ink */
-.bg-band .display,
-.on-photo .display {
+/* Headings sitting on the deep plum band keep the band's light ink */
+.bg-band .display {
   color: var(--on-band);
 }
-.on-photo .display .accent {
-  color: #cddbc0;
+.bg-band .display .accent {
+  color: #f0a58c;
 }
 
 /* Small letterspaced label above a heading */
@@ -115,43 +113,66 @@ html[lang="fa"] .display .accent {
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--brand);
 }
 html[lang="fa"] .eyebrow {
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
-/* Full-bleed hero photograph with a warm dusk wash for legible white text */
-.on-photo {
-  isolation: isolate;
-}
-.hero-photo {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  object-fit: cover;
-}
-.hero-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  /* The hero photo ships pre-darkened, so the wash stays light — just
-     enough at the top and bottom edges for legible white text. */
-  background:
-    linear-gradient(to bottom, rgba(28, 30, 18, 0.28), rgba(28, 28, 16, 0.08) 45%, rgba(22, 24, 14, 0.55)),
-    radial-gradient(60% 50% at 50% 40%, transparent, rgba(20, 22, 12, 0.18));
-}
-
-/* Hero headline sizing — serif scales larger than the old sans */
+/* Hero headline sizing — sans scales large, stays within 2-3 lines at half width */
 .hero-title {
-  font-size: clamp(2.75rem, 7vw, 5rem);
+  font-size: clamp(2.5rem, 4.4vw + 1rem, 4.25rem);
   line-height: 1.05;
 }
 html[lang="fa"] .hero-title {
-  font-size: clamp(2.25rem, 6vw, 4rem);
-  line-height: 1.18;
+  font-size: clamp(2.15rem, 3.6vw + 1rem, 3.5rem);
+  line-height: 1.22;
+}
+
+/* Warm dawn glow behind the hero visual — the brand's light motif */
+.hero-glow {
+  position: absolute;
+  inset-block-start: -14%;
+  inset-inline-end: -10%;
+  z-index: 0;
+  width: min(46rem, 82vw);
+  height: min(46rem, 82vw);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 58% 42%, var(--glow-warm), transparent 60%),
+    radial-gradient(circle at 42% 60%, var(--glow-coral), transparent 62%);
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+/* The hero photo panel — tall editorial frame with a warm base scrim */
+.hero-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2rem;
+  box-shadow: 0 32px 64px -28px rgba(44, 20, 26, 0.55);
+  outline: 1px solid var(--line);
+}
+.hero-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(36, 22, 34, 0.4), transparent 46%);
+  pointer-events: none;
+}
+
+/* Dawn glow inside the deep-plum CTA band */
+.cta-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 82% at 50% 122%, var(--glow-coral), transparent 60%),
+    radial-gradient(50% 60% at 82% -12%, var(--glow-warm), transparent 55%);
+  opacity: 0.6;
 }
 
 ::selection {
@@ -164,19 +185,19 @@ html[lang="fa"] .hero-title {
   outline-offset: 2px;
 }
 
-/* Entrance motion, gated for reduced-motion users */
+/* Entrance motion for above-the-fold hero content, gated for reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
     animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .rise-1 {
-    animation-delay: 0.1s;
+    animation-delay: 0.08s;
   }
   .rise-2 {
-    animation-delay: 0.2s;
+    animation-delay: 0.16s;
   }
   .rise-3 {
-    animation-delay: 0.3s;
+    animation-delay: 0.24s;
   }
   @keyframes rise {
     from {
@@ -188,15 +209,38 @@ html[lang="fa"] .hero-title {
       transform: none;
     }
   }
-  .scroll-cue {
-    animation: nudge 1.8s ease-in-out infinite;
+
+  .hero-glow {
+    animation: breathe 9s ease-in-out infinite;
   }
-  @keyframes nudge {
+  @keyframes breathe {
     0%, 100% {
-      transform: translateY(0);
+      transform: scale(1);
+      opacity: 0.92;
     }
     50% {
-      transform: translateY(6px);
+      transform: scale(1.05);
+      opacity: 1;
+    }
+  }
+
+  /* Scroll-reveal for below-fold sections — progressive enhancement only.
+     Base state is fully visible, so unsupported browsers lose nothing. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 2% cover 26%;
+    }
+    @keyframes reveal-up {
+      from {
+        opacity: 0;
+        transform: translateY(26px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
     }
   }
 }

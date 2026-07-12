@@ -23,68 +23,67 @@ export default async function LandingPage({
   const steps = ["one", "two", "three"] as const;
 
   return (
-    <main className="min-h-dvh text-ink">
-      {/* Hero: full-bleed forest photograph, centered editorial headline */}
-      <section className="on-photo relative flex min-h-dvh flex-col">
-        <Image
-          src="https://images.unsplash.com/photo-1768215719940-4382cd867dbf?q=80&w=2400&auto=format&fit=crop"
-          alt={t("heroImageAlt")}
-          fill
-          priority
-          sizes="100vw"
-          className="hero-photo"
-        />
-        <div className="hero-veil" aria-hidden />
-
-        <header className="relative z-10 mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-          <span className="display text-xl font-semibold">{t("brand")}</span>
-          <div className="flex items-center gap-3">
-            <LocaleSwitcher />
-            <Link
-              href="/sign-in"
-              className="rounded-full border border-white/40 px-5 py-2 text-sm font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              {t("ctaSecondary")}
-            </Link>
-          </div>
-        </header>
-
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-7 px-5 py-16 text-center sm:px-8">
-          <span className="rise eyebrow rounded-full border border-white/35 bg-white/5 px-4 py-1.5 !text-white/80 backdrop-blur-sm">
-            {t("heroEyebrow")}
-          </span>
-          <h1 className="display hero-title rise rise-1 text-balance font-semibold text-white">
-            {t("tagline")} <span className="accent">{t("taglineAccent")}</span>
-          </h1>
-          <p className="rise rise-2 max-w-[46ch] text-lg text-white/85">
-            {t("subtitle")}
-          </p>
-          <div className="rise rise-3 mt-2 flex flex-col items-center gap-3 sm:flex-row">
-            <Link
-              href="/onboarding"
-              className="inline-block rounded-full bg-brand px-8 py-3.5 text-lg font-semibold text-on-brand shadow-lg shadow-black/20 transition hover:bg-brand-deep active:scale-[0.98]"
-            >
-              {t("ctaPrimary")}
-            </Link>
-            <Link
-              href="#how"
-              className="inline-block rounded-full border border-white/45 px-8 py-3.5 text-lg font-medium text-white backdrop-blur-sm transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              {t("ctaExplore")}
-            </Link>
-          </div>
+    <main className="text-ink">
+      {/* Top navigation — single line, on the warm canvas (no longer over a photo) */}
+      <header className="relative z-20 mx-auto flex h-18 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+        <span className="display text-xl font-semibold tracking-tight">{t("brand")}</span>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LocaleSwitcher />
           <Link
             href={{ pathname: "/sign-up", query: { role: "therapist" } }}
-            className="rise rise-3 text-sm font-medium text-white/75 underline-offset-4 transition hover:text-white hover:underline"
+            className="hidden text-sm font-medium text-mist transition hover:text-ink sm:inline-block"
           >
-            {t("forTherapists")}
+            {t("footer.therapistsCol")}
+          </Link>
+          <Link
+            href="/sign-in"
+            className="rounded-full border border-line px-5 py-2 text-sm font-medium transition hover:border-brand hover:text-brand active:scale-[0.98]"
+          >
+            {t("ctaSecondary")}
           </Link>
         </div>
+      </header>
 
-        <div className="pointer-events-none relative z-10 pb-10 text-center">
-          <span className="eyebrow scroll-cue !text-xs !text-white/70">
-            {t("scrollCue")}
-          </span>
+      {/* Hero: asymmetric split — editorial headline beside a dawn-lit photo panel */}
+      <section className="relative overflow-hidden">
+        <div className="hero-glow" aria-hidden />
+        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pb-24 lg:pt-4">
+          <div className="flex flex-col items-start gap-6">
+            <span className="rise eyebrow">{t("heroEyebrow")}</span>
+            <h1 className="display hero-title rise rise-1 text-balance font-semibold text-ink">
+              {t("tagline")} <span className="accent">{t("taglineAccent")}</span>
+            </h1>
+            <p className="rise rise-2 max-w-[44ch] text-lg leading-relaxed text-mist">
+              {t("subtitle")}
+            </p>
+            <div className="rise rise-3 mt-1 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link
+                href="/onboarding"
+                className="inline-block rounded-full bg-brand px-8 py-3.5 text-lg font-semibold text-on-brand shadow-lg shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.98]"
+              >
+                {t("ctaPrimary")}
+              </Link>
+              <Link
+                href="#how"
+                className="inline-block rounded-full border border-line px-8 py-3.5 text-lg font-medium text-ink transition hover:border-brand hover:text-brand active:scale-[0.98]"
+              >
+                {t("ctaExplore")}
+              </Link>
+            </div>
+          </div>
+
+          <div className="rise rise-2 relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="hero-frame aspect-[4/5]">
+              <Image
+                src="/hero.webp"
+                alt={t("heroImageAlt")}
+                fill
+                priority
+                sizes="(min-width: 1024px) 46vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -97,7 +96,7 @@ export default async function LandingPage({
             </h2>
           </div>
 
-          <ol className="relative space-y-14 border-s-2 border-brand-soft ps-10 sm:ps-12">
+          <ol className="reveal relative space-y-14 border-s-2 border-brand-soft ps-10 sm:ps-12">
             {steps.map((key, i) => (
               <li key={key} className="relative">
                 <span
@@ -117,17 +116,17 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* Features: asymmetric bento on warm paper */}
+      {/* Features: asymmetric bento on warm canvas */}
       <section className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <h2 className="display max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
             {t("featuresHeading")}
           </h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-12">
+          <div className="reveal mt-12 grid gap-4 md:grid-cols-12">
             {/* Therapists: tall photo-led card */}
-            <div className="relative flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-3xl md:col-span-5 md:row-span-2">
+            <div className="relative flex min-h-[22rem] flex-col justify-end overflow-hidden rounded-[2rem] md:col-span-5 md:row-span-2">
               <Image
-                src="https://picsum.photos/seed/roshan-tea-warm/800/1100"
+                src="https://picsum.photos/seed/roshan-warm-portrait/800/1100"
                 alt={t("features.therapists.imageAlt")}
                 fill
                 sizes="(min-width: 768px) 40vw, 100vw"
@@ -144,7 +143,7 @@ export default async function LandingPage({
             </div>
 
             {/* Timezone: wide, cities as the display moment */}
-            <div className="rounded-3xl bg-surface p-8 ring-1 ring-line md:col-span-7">
+            <div className="rounded-[2rem] bg-surface p-8 ring-1 ring-line md:col-span-7">
               <h3 className="text-xl font-semibold">{t("features.timezone.title")}</h3>
               <p className="display mt-4 text-balance text-3xl font-semibold text-brand sm:text-4xl">
                 {t("features.timezone.cities")}
@@ -152,16 +151,17 @@ export default async function LandingPage({
               <p className="mt-4 text-mist">{t("features.timezone.body")}</p>
             </div>
 
-            {/* Culture: sage tint */}
-            <div className="rounded-3xl bg-brand-soft p-8 md:col-span-7">
+            {/* Culture: soft blush tint */}
+            <div className="rounded-[2rem] bg-brand-soft p-8 md:col-span-7">
               <h3 className="text-xl font-semibold">{t("features.culture.title")}</h3>
               <p className="mt-3 text-mist">{t("features.culture.body")}</p>
             </div>
 
-            {/* Privacy: full-width dark forest band */}
-            <div className="rounded-3xl bg-band px-8 py-10 text-on-band md:col-span-12">
-              <h3 className="display text-2xl font-semibold">{t("features.privacy.title")}</h3>
-              <p className="mt-3 max-w-[52ch] opacity-80">{t("features.privacy.body")}</p>
+            {/* Privacy: full-width deep plum band */}
+            <div className="relative overflow-hidden rounded-[2rem] bg-band px-8 py-10 text-on-band md:col-span-12">
+              <div className="cta-glow" aria-hidden />
+              <h3 className="display relative z-10 text-2xl font-semibold">{t("features.privacy.title")}</h3>
+              <p className="relative z-10 mt-3 max-w-[52ch] opacity-80">{t("features.privacy.body")}</p>
             </div>
           </div>
         </div>
@@ -179,9 +179,9 @@ export default async function LandingPage({
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="reveal mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Intro: free 15-minute session */}
-            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+            <div className="flex flex-col rounded-[2rem] bg-surface p-8 text-center ring-1 ring-line">
               <h3 className="text-xl font-semibold">{t("pricing.tiers.intro.title")}</h3>
               <p className="mt-2 text-sm text-mist">{t("pricing.tiers.intro.detail")}</p>
               <p className="display my-auto py-8 text-4xl font-semibold">
@@ -196,7 +196,7 @@ export default async function LandingPage({
             </div>
 
             {/* Single session */}
-            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+            <div className="flex flex-col rounded-[2rem] bg-surface p-8 text-center ring-1 ring-line">
               <h3 className="text-xl font-semibold">{t("pricing.tiers.single.title")}</h3>
               <p className="mt-2 text-sm text-mist">{t("pricing.tiers.single.detail")}</p>
               <p className="display my-auto py-8 text-4xl font-semibold">
@@ -211,15 +211,16 @@ export default async function LandingPage({
             </div>
 
             {/* 5-session package — highlighted */}
-            <div className="flex flex-col rounded-3xl bg-band p-8 text-center text-on-band shadow-lg">
-              <div className="flex items-baseline justify-between gap-2">
+            <div className="relative flex flex-col overflow-hidden rounded-[2rem] bg-band p-8 text-center text-on-band shadow-lg">
+              <div className="cta-glow" aria-hidden />
+              <div className="relative z-10 flex items-baseline justify-between gap-2">
                 <h3 className="text-xl font-semibold">{t("pricing.tiers.package.title")}</h3>
                 <span className="display text-2xl font-semibold">{money.format(245)}</span>
               </div>
-              <p className="mt-2 text-start text-sm opacity-80">
+              <p className="relative z-10 mt-2 text-start text-sm opacity-80">
                 {t("pricing.packageDetail", { count: stepNumber.format(5) })}
               </p>
-              <p className="mt-4 flex items-baseline justify-between gap-2 text-start">
+              <p className="relative z-10 mt-4 flex items-baseline justify-between gap-2 text-start">
                 <span className="text-sm opacity-80">{t("pricing.packagePerSession")}</span>
                 <span>
                   <s className="me-2 text-sm opacity-60" aria-label={t("pricing.wasPrice", { price: money.format(55) })}>
@@ -228,19 +229,19 @@ export default async function LandingPage({
                   <span className="display text-xl font-semibold">{money.format(49)}</span>
                 </span>
               </p>
-              <p className="my-auto py-6 text-sm leading-relaxed opacity-90">
+              <p className="relative z-10 my-auto py-6 text-sm leading-relaxed opacity-90">
                 {t("pricing.guarantee")}
               </p>
               <Link
                 href="/onboarding"
-                className="rounded-full bg-surface px-6 py-3 font-semibold text-ink transition hover:opacity-90 active:scale-[0.98]"
+                className="relative z-10 rounded-full bg-surface px-6 py-3 font-semibold text-ink transition hover:opacity-90 active:scale-[0.98]"
               >
                 {t("pricing.choose")}
               </Link>
             </div>
 
             {/* Student rate */}
-            <div className="flex flex-col rounded-3xl bg-surface p-8 text-center ring-1 ring-line">
+            <div className="flex flex-col rounded-[2rem] bg-surface p-8 text-center ring-1 ring-line">
               <h3 className="text-xl font-semibold">{t("pricing.tiers.student.title")}</h3>
               <p className="mt-2 text-sm text-mist">{t("pricing.tiers.student.detail")}</p>
               <p className="display my-auto py-8 text-4xl font-semibold">
@@ -257,13 +258,12 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* Therapists: small vetting-forward showcase */}
+      {/* Therapists: vetting-forward showcase */}
       <section id="therapists" className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <div className="grid items-end gap-6 md:grid-cols-[1fr_auto]">
             <div>
-              <span className="eyebrow">{t("therapists.eyebrow")}</span>
-              <h2 className="display mt-3 max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
+              <h2 className="display max-w-2xl text-balance text-3xl font-semibold sm:text-4xl">
                 {t("therapists.heading")}
               </h2>
               <p className="mt-4 max-w-[52ch] text-mist">{t("therapists.body")}</p>
@@ -276,7 +276,7 @@ export default async function LandingPage({
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          <div className="reveal mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [
                 {
@@ -293,7 +293,7 @@ export default async function LandingPage({
                 },
               ] as const
             ).map(({ key, src }) => (
-              <div key={key} className="overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
+              <div key={key} className="overflow-hidden rounded-[2rem] bg-surface ring-1 ring-line">
                 <Image
                   src={src}
                   alt={t(`therapists.people.${key}.imageAlt`)}
@@ -321,19 +321,12 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* CTA band */}
+      {/* CTA band: solid deep-plum with a dawn glow */}
       <section className="bg-canvas">
-        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-          <div className="on-photo relative flex flex-col gap-8 overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-12 lg:py-20">
-            <Image
-              src="/hero.webp"
-              alt=""
-              fill
-              sizes="(min-width: 1152px) 1088px, 100vw"
-              className="hero-photo"
-            />
-            <div className="hero-veil" aria-hidden />
-            <h2 className="display relative z-10 mx-auto max-w-2xl text-balance text-3xl font-semibold text-white sm:text-4xl">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8">
+          <div className="reveal relative flex flex-col gap-8 overflow-hidden rounded-[2rem] bg-band px-8 py-16 text-center sm:px-12 lg:py-20">
+            <div className="cta-glow" aria-hidden />
+            <h2 className="display relative z-10 mx-auto max-w-2xl text-balance text-3xl font-semibold text-on-band sm:text-4xl">
               {t("ctaBandHeading")}
             </h2>
             <Link
@@ -346,7 +339,7 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* Footer: deep-forest band — brand, the hero CTA pair, and quiet navigation */}
+      {/* Footer: deep-plum band — brand, the hero CTA pair, and quiet navigation */}
       <footer className="bg-band text-on-band">
         <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-16 sm:px-8 sm:pt-20">
           <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">

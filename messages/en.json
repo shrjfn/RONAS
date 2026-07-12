@@ -57,19 +57,19 @@
         "one": {
           "name": "Dr. Leila Ahmadi",
           "role": "Clinical psychologist · anxiety & migration adjustment",
-          "meta": "Farsi · English — London",
+          "meta": "Farsi · English · London",
           "imageAlt": "Portrait of Dr. Leila Ahmadi"
         },
         "two": {
           "name": "Dr. Kaveh Rostami",
           "role": "Psychotherapist · relationships & family dynamics",
-          "meta": "Farsi · English — Los Angeles",
+          "meta": "Farsi · English · Los Angeles",
           "imageAlt": "Portrait of Dr. Kaveh Rostami"
         },
         "three": {
           "name": "Nasrin Sharifi, MSc",
           "role": "Counselling psychologist · depression & identity",
-          "meta": "Farsi · Dari — Dubai",
+          "meta": "Farsi · Dari · Dubai",
           "imageAlt": "Portrait of Nasrin Sharifi"
         }
       }
@@ -83,7 +83,7 @@
       "packageDetail": "Package of {count} sessions",
       "packagePerSession": "cost per session",
       "wasPrice": "previous price {price}",
-      "guarantee": "Start risk-free — full refund available after your first session.",
+      "guarantee": "Start risk-free. Full refund available after your first session.",
       "choose": "Choose a therapist",
       "free": "Free",
       "tiers": {

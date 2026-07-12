@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Vazirmatn, Playfair_Display } from "next/font/google";
+import { Geist, Vazirmatn, Epilogue } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -16,18 +16,18 @@ const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
 });
 
-// Editorial serif for display headings (Latin) — the calm, high-contrast voice
-// echoing the brand reference. Persian headings stay in Vazirmatn.
-const playfair = Playfair_Display({
-  variable: "--font-serif",
+// Humanist sans display (Latin) for headings — the warm, confident voice of the
+// "First Light" system. Persian headings stay in Vazirmatn.
+const epilogue = Epilogue({
+  variable: "--font-display",
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: "Roshan Mind",
   description:
-    "Culturally grounded online therapy for the Persian-speaking diaspora — licensed Farsi-speaking therapists, any time zone.",
+    "Culturally grounded online therapy for the Persian-speaking diaspora. Licensed Farsi-speaking therapists, any time zone.",
 };
 
 export function generateStaticParams() {
@@ -54,7 +54,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={dir}
-      className={`${geistSans.variable} ${vazirmatn.variable} ${playfair.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${vazirmatn.variable} ${epilogue.variable} h-full antialiased`}
     >
       <body className={`min-h-full flex flex-col ${fontClass}`}>
         <div className="stains" aria-hidden />
