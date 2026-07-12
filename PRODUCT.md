@@ -8,13 +8,13 @@ product
 
 ## Users
 
-- **Clients:** first- and second-generation Persian speakers in the US, UK, Germany, Canada. Bilingual to Farsi-dominant; high privacy sensitivity; mental-health stigma is a real adoption barrier. They arrive anxious, often at night, often on a phone, deciding whether to trust a therapy platform with the most sensitive part of their life.
+- **Clients:** first- and second-generation Persian speakers in the US, UK, Germany, Canada. Bilingual to Persian-dominant; high privacy sensitivity; mental-health stigma is a real adoption barrier. They arrive anxious, often at night, often on a phone, deciding whether to trust a therapy platform with the most sensitive part of their life.
 - **Therapists:** licensed professionals with Persian fluency managing availability, clients, and earnings across timezones.
 - (Post-MVP) corporate partners buying seats.
 
 ## Product Purpose
 
-RONAS connects the Persian-speaking diaspora with licensed, Farsi-speaking therapists who share cultural context — timezone-native scheduling, E2EE video sessions, GDPR-aligned privacy. Success = a hesitant first-time visitor completes intake, books a session, and returns; therapists trust the platform with their practice.
+RONAS connects the Persian-speaking diaspora with licensed, Persian-speaking therapists who share cultural context — timezone-native scheduling, E2EE video sessions, GDPR-aligned privacy. Success = a hesitant first-time visitor completes intake, books a session, and returns; therapists trust the platform with their practice.
 
 ## Brand Personality
 

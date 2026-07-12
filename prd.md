@@ -10,7 +10,7 @@
 
 The Persian diaspora (8M+ across the US, UK, Germany, and Canada) faces elevated mental-health risk — migration stress, identity conflict, loneliness, and strained family relationships — yet **72% report unmet mental-health needs**. Existing platforms (BetterHelp, Talkspace, local providers) offer neither native Persian-language support nor cultural fluency around family dynamics, مهاجرت (migration), and identity navigation.
 
-**RONAS bridges the gap between where diaspora members live and who they are**: licensed, Farsi-speaking therapists with lived cultural context, available across every time zone, in a private and secure environment.
+**RONAS bridges the gap between where diaspora members live and who they are**: licensed, Persian-speaking therapists with lived cultural context, available across every time zone, in a private and secure environment.
 
 ## 2. Goals & Success Metrics
 
@@ -27,7 +27,7 @@ The Persian diaspora (8M+ across the US, UK, Germany, and Canada) faces elevated
 
 ## 3. Target Users
 
-1. **Clients** — first- and second-generation Persian speakers in the US, UK, Germany, Canada (later 10+ countries). Bilingual to Farsi-dominant; high privacy sensitivity; mental-health stigma is a real adoption barrier.
+1. **Clients** — first- and second-generation Persian speakers in the US, UK, Germany, Canada (later 10+ countries). Bilingual to Persian-dominant; high privacy sensitivity; mental-health stigma is a real adoption barrier.
 2. **Therapists** — licensed professionals with Persian fluency, licensed in their country of practice, holding professional indemnity insurance.
 3. **Corporate partners (B2B, post-MVP)** — expat-focused employers buying seats for employees.
 
@@ -114,5 +114,5 @@ The Persian diaspora (8M+ across the US, UK, Germany, and Canada) faces elevated
 
 - Legal entity + regulatory review per market (US state licensing, UK/Germany telehealth rules) — needs counsel before launch.
 - Sliding-scale verification: self-attested vs. documented income?
-- Dialect taxonomy for matching (Farsi, Dari, Tajik?) — validate with the first 20 therapists.
+- Dialect taxonomy for matching (Persian, Dari, Tajik?) — validate with the first 20 therapists.
 - Corporate pilot criteria for Phase 3.

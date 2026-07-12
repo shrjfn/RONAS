@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { redirect } from "@/i18n/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ClientIntakeWizard } from "@/features/onboarding/components/client-intake-wizard";
 import { TherapistProfileForm } from "@/features/onboarding/components/therapist-profile-form";
@@ -34,7 +35,7 @@ export default async function OnboardingPage({
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-          <span className="display text-lg font-semibold">{tLanding("brand")}</span>
+          <BrandLogo locale={locale} alt={tLanding("brand")} className="h-12 w-auto shrink-0" />
           <LocaleSwitcher />
         </div>
       </header>

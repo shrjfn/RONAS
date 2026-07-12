@@ -1,10 +1,9 @@
 {
   "Landing": {
     "brand": "RONAS",
-    "heroEyebrow": "Farsi-speaking therapy · worldwide",
     "tagline": "Therapy in the language of",
     "taglineAccent": "your heart.",
-    "subtitle": "Licensed Farsi-speaking therapists who understand your roots, wherever in the world you live.",
+    "subtitle": "Licensed Persian-speaking therapists who understand your roots, wherever in the world you live.",
     "ctaPrimary": "Find your therapist",
     "ctaExplore": "How it works",
     "ctaSecondary": "Sign in",
@@ -15,7 +14,7 @@
     "features": {
       "therapists": {
         "title": "Native Persian therapists",
-        "body": "Farsi-speaking, licensed professionals who share your cultural context.",
+        "body": "Persian-speaking, licensed professionals who share your cultural context.",
         "imageAlt": "A calla lily against deep green"
       },
       "culture": {
@@ -30,6 +29,12 @@
       "privacy": {
         "title": "Safe & confidential",
         "body": "End-to-end encrypted sessions with GDPR-aligned privacy. What you share stays between you and your therapist."
+      },
+      "panel": {
+        "label": "In your language",
+        "quoteStart": "Therapy that speaks your",
+        "quoteAccent": "mother tongue",
+        "quoteEnd": "."
       }
     },
     "stepsEyebrow": "The path",
@@ -50,26 +55,38 @@
     },
     "therapists": {
       "eyebrow": "Our therapists",
-      "heading": "Licensed, Farsi-speaking, carefully vetted",
-      "body": "Every therapist passes credential verification, a cultural-competency review, and supervised trial sessions before meeting clients.",
+      "heading": "Licensed, Persian-speaking, chosen with care",
+      "body": "Every therapist is credential-verified, culturally fluent, and trusted in practice before meeting clients.",
       "cta": "Meet your match",
       "people": {
         "one": {
           "name": "Dr. Leila Ahmadi",
-          "role": "Clinical psychologist · anxiety & migration adjustment",
-          "meta": "Farsi · English · London",
+          "initials": "LA",
+          "title": "Clinical psychologist",
+          "focus": "Anxiety & migration adjustment",
+          "quote": "Homesickness isn't weakness. It's love that hasn't found the ground yet.",
+          "languages": "Persian, English",
+          "location": "London",
           "imageAlt": "Portrait of Dr. Leila Ahmadi"
         },
         "two": {
           "name": "Dr. Kaveh Rostami",
-          "role": "Psychotherapist · relationships & family dynamics",
-          "meta": "Farsi · English · Los Angeles",
+          "initials": "KR",
+          "title": "Psychotherapist",
+          "focus": "Relationships & family dynamics",
+          "quote": "Every family speaks a language of its own. We learn to translate it together.",
+          "languages": "Persian, English",
+          "location": "Los Angeles",
           "imageAlt": "Portrait of Dr. Kaveh Rostami"
         },
         "three": {
           "name": "Nasrin Sharifi, MSc",
-          "role": "Counselling psychologist · depression & identity",
-          "meta": "Farsi · Dari · Dubai",
+          "initials": "NS",
+          "title": "Counselling psychologist",
+          "focus": "Depression & identity",
+          "quote": "You are allowed to be more than one thing, in more than one place.",
+          "languages": "Persian, Dari",
+          "location": "Dubai",
           "imageAlt": "Portrait of Nasrin Sharifi"
         }
       }
@@ -106,9 +123,15 @@
       }
     },
     "ctaBandHeading": "Care that speaks your language.",
+    "ctaBandSub": "Match with a licensed Persian-speaking therapist and book your first session this week, in your timezone.",
+    "ctaBandTrust": {
+      "language": "Persian-speaking therapists",
+      "intro": "Free 15-minute intro",
+      "privacy": "Private and encrypted"
+    },
     "forTherapists": "Are you a therapist? Join our network",
     "footer": {
-      "mission": "Therapy in Farsi, wherever life has taken you.",
+      "mission": "Therapy in Persian, wherever life has taken you.",
       "navLabel": "Footer",
       "explore": "Explore",
       "account": "Account",
@@ -194,7 +217,7 @@
       "stress": "Stress & burnout"
     },
     "dialects": {
-      "farsi": "Farsi",
+      "farsi": "Persian",
       "dari": "Dari",
       "english": "English"
     },

@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { redirect, Link } from "@/i18n/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getClientProfile } from "@/features/onboarding/queries";
 import { findMatches } from "@/features/matching/engine";
@@ -41,7 +42,7 @@ export default async function MatchesPage() {
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-          <span className="display text-lg font-semibold">{tLanding("brand")}</span>
+          <BrandLogo locale={locale} alt={tLanding("brand")} className="h-12 w-auto shrink-0" />
           <div className="flex items-center gap-3">
             <LocaleSwitcher />
             <Link

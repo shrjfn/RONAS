@@ -1,6 +1,6 @@
 # CLAUDE.md — RONAS
 
-RONAS is an online mental-health therapy platform for the Persian-speaking diaspora: licensed Farsi-speaking therapists, timezone-native scheduling, E2EE video sessions, and GDPR-aligned privacy. Product requirements live in `prd.md` — read it before building any feature; the business plan source is `Online therapy.pdf`.
+RONAS is an online mental-health therapy platform for the Persian-speaking diaspora: licensed Persian-speaking therapists, timezone-native scheduling, E2EE video sessions, and GDPR-aligned privacy. Product requirements live in `prd.md` — read it before building any feature; the business plan source is `Online therapy.pdf`.
 
 ## Stack
 
