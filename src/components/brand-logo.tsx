@@ -16,17 +16,42 @@ export function BrandLogo({
   tone = "default",
 }: BrandLogoProps) {
   const isPersian = locale === "fa";
-  const toneClass = tone === "onDark" ? "brightness-0 invert" : "";
+  const src = isPersian ? "/logo-fa.svg" : "/logo-en.svg";
+  const width = 1672;
+  const height = 833;
+
+  if (tone === "default") {
+    // The source SVGs are multi-color, so tint them via a mask — the fill
+    // tracks the theme's --brand token instead of a baked-in color.
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className={`inline-block bg-brand ${className}`.trim()}
+        style={{
+          aspectRatio: `${width} / ${height}`,
+          maskImage: `url(${src})`,
+          maskSize: "contain",
+          maskRepeat: "no-repeat",
+          maskPosition: "center",
+          WebkitMaskImage: `url(${src})`,
+          WebkitMaskSize: "contain",
+          WebkitMaskRepeat: "no-repeat",
+          WebkitMaskPosition: "center",
+        }}
+      />
+    );
+  }
 
   return (
     <Image
-      src={isPersian ? "/logo-fa.svg" : "/logo-en.svg"}
+      src={src}
       alt={alt}
-      width={isPersian ? 539 : 612}
-      height={isPersian ? 262 : 218}
+      width={width}
+      height={height}
       priority={priority}
       unoptimized
-      className={`${toneClass} ${className}`.trim()}
+      className={`brightness-0 invert ${className}`.trim()}
     />
   );
 }

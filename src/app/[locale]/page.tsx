@@ -146,16 +146,16 @@ export default async function LandingPage({
           </h2>
 
           <div className="reveal mt-12 grid gap-4 sm:gap-5 lg:grid-cols-5 lg:grid-rows-[auto_auto]">
-            {/* Native Persian therapists — the tall mahogany anchor, the calm
-                lamp-lit room cropped to its tea-and-journal corner beneath a
-                bordeaux scrim, content settled to the base */}
+            {/* Native Persian therapists — the tall mahogany anchor, the brick
+                vaults and carpets of a Tabriz shabestan beneath a bordeaux
+                scrim, content settled to the base */}
             <article className="group relative flex min-h-[20rem] flex-col justify-end overflow-hidden rounded-[1.75rem] bg-band p-8 text-on-band shadow-[0_30px_60px_-30px_rgba(58,20,24,0.5)] sm:p-10 lg:col-span-2 lg:row-span-2 lg:min-h-0">
               <Image
-                src="/hero.webp"
+                src="/feature-shabestan.webp"
                 alt=""
                 fill
                 sizes="(min-width: 1024px) 40vw, 100vw"
-                className="object-cover object-[18%_58%] transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
+                className="object-cover object-[50%_40%] transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
               />
               <div className="card-photo-scrim" aria-hidden />
               <div className="warm-glow" aria-hidden />
@@ -368,17 +368,17 @@ export default async function LandingPage({
         </div>
       </section>
 
-      {/* CTA band: sunrise-over-hills photograph under a dark veil — the closing
-          invitation, restored to the earlier photo treatment */}
+      {/* CTA band: Damavand at dawn under a dark veil — the closing invitation,
+          hopeful and open where the interior shots are intimate */}
       <section className="bg-canvas">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-28">
           <div className="reveal relative flex flex-col items-center gap-8 overflow-hidden rounded-[2rem] px-8 py-20 text-center sm:px-12 lg:py-24">
             <Image
-              src="/hero.webp"
+              src="/cta-damavand.webp"
               alt=""
               fill
               sizes="(min-width: 1152px) 1088px, 100vw"
-              className="object-cover"
+              className="object-cover object-[50%_58%]"
             />
             <div className="hero-scrim" aria-hidden />
             <h2 className="display relative z-10 mx-auto max-w-2xl text-balance text-4xl font-medium leading-[1.12] text-on-band sm:text-5xl">
