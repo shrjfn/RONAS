@@ -1,0 +1,21 @@
+Your place in the group is booked
+
+Your place is booked
+
+First session: Tuesday 4 August at 22:30 GST
+Schedule: Weekly, 6 sessions
+
+Times are shown in your own timezone. We'll remind you before each session.
+
+Group page: http://localhost:3000/en/groups/preview
+
+—
+
+Inside a group, other participants' names are visible only in the room itself and are never recorded outside RONAS.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

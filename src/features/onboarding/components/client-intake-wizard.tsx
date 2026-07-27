@@ -1,15 +1,43 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
+import { IconCheck } from "@/components/icons";
 import { saveClientIntake } from "../actions";
 import { CONCERNS, DIALECTS, BUDGET_TIERS, type Concern, type Dialect, type BudgetTier } from "../constants";
 import { CrisisNotice } from "./crisis-notice";
 
 const INTAKE_STEPS = ["concerns", "dialect", "budget", "note"] as const;
 type Step = (typeof INTAKE_STEPS)[number] | "account";
+
+/*
+  Option tiles share the landing page's card language: a hairline sage border
+  that warms on hover, and a filled sage tick once chosen. Selection is never
+  colour-only — the tick carries it too.
+*/
+const OPTION_BASE =
+  "group flex w-full items-start gap-3 rounded-card border p-4 text-start transition duration-200 active:scale-[0.99]";
+const OPTION_ON = "border-brand bg-brand-wash";
+const OPTION_OFF = "border-line hover:border-line-strong hover:bg-canvas";
+
+const FIELD =
+  "mt-1.5 w-full rounded-btn border border-line bg-canvas px-3.5 py-2.5 text-ink outline-none transition-colors focus:border-brand";
+
+function Marker({ on, round }: Readonly<{ on: boolean; round?: boolean }>) {
+  return (
+    <span
+      aria-hidden
+      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition-colors ${
+        round ? "rounded-full" : "rounded-[6px]"
+      } ${on ? "border-brand bg-brand text-on-brand" : "border-line-strong bg-surface text-transparent"}`}
+    >
+      <IconCheck size={11} />
+    </span>
+  );
+}
 
 export function ClientIntakeWizard({
   needsAccount = false,
@@ -18,6 +46,7 @@ export function ClientIntakeWizard({
   const tAuth = useTranslations("Auth");
   const locale = useLocale() as "fa" | "en";
   const router = useRouter();
+  const reduce = useReducedMotion();
   const [pending, startTransition] = useTransition();
 
   // Anonymous visitors answer the intake first; the account step comes last,
@@ -83,10 +112,10 @@ export function ClientIntakeWizard({
 
   if (crisisFlagged) {
     return (
-      <div className="w-full max-w-xl">
+      <div className="w-full">
         <div
           role="alert"
-          className="rounded-2xl border border-red-300 bg-red-50 p-5 text-sm text-red-900"
+          className="rounded-card border border-red-300 bg-red-50 p-5 text-sm text-red-900"
         >
           <p className="font-semibold">{t("crisisDetectedTitle")}</p>
           <p className="mt-2">{t("crisisDetectedBody")}</p>
@@ -95,7 +124,7 @@ export function ClientIntakeWizard({
         <button
           type="button"
           onClick={() => router.push("/matches")}
-          className="mt-8 rounded-full bg-brand px-8 py-2.5 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+          className="btn btn-primary mt-8 px-8 py-3 text-sm"
         >
           {t("crisisContinue")}
         </button>
@@ -104,134 +133,185 @@ export function ClientIntakeWizard({
   }
 
   return (
-    <div className="w-full max-w-xl">
-      <p className="eyebrow">
-        {t("stepLabel", {
-          current: stepNumber.format(stepIndex + 1),
-          total: stepNumber.format(steps.length),
-        })}
-      </p>
-      <h1 className="display mt-3 text-3xl font-semibold">{t(`steps.${step}.title`)}</h1>
-      <p className="mt-3 text-mist">{t(`steps.${step}.body`)}</p>
-
-      <div className="mt-8">
-        {step === "concerns" && (
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("steps.concerns.title")}>
-            {CONCERNS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={concerns.includes(c)}
-                onClick={() => toggleConcern(c)}
-                className={`rounded-xl border px-4 py-3 text-start text-sm font-medium transition active:scale-[0.98] ${
-                  concerns.includes(c)
-                    ? "border-brand bg-brand-soft"
-                    : "border-line text-mist hover:bg-surface"
-                }`}
-              >
-                {t(`concerns.${c}`)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {step === "dialect" && (
-          <div className="grid gap-2" role="radiogroup" aria-label={t("steps.dialect.title")}>
-            {DIALECTS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                role="radio"
-                aria-checked={dialect === d}
-                onClick={() => setDialect(d)}
-                className={`rounded-xl border px-4 py-3 text-start text-sm font-medium transition active:scale-[0.98] ${
-                  dialect === d ? "border-brand bg-brand-soft" : "border-line text-mist hover:bg-surface"
-                }`}
-              >
-                {t(`dialects.${d}`)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {step === "note" && (
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={5}
-            maxLength={2000}
-            placeholder={t("steps.note.placeholder")}
-            aria-label={t("steps.note.title")}
-            className="w-full rounded-xl border border-line bg-surface p-4 text-sm outline-none focus:border-brand"
-          />
-        )}
-
-        {step === "account" && (
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <label className="block text-sm">
-              <span className="font-medium">{tAuth("name")}</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                autoComplete="name"
-                className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="font-medium">{tAuth("email")}</span>
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                required
-                dir="ltr"
-                autoComplete="email"
-                className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="font-medium">{tAuth("password")}</span>
-              <input
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                type="password"
-                required
-                minLength={8}
-                dir="ltr"
-                autoComplete="new-password"
-                className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5"
-              />
-            </label>
-          </form>
-        )}
-
-        {step === "budget" && (
-          <div className="grid gap-2" role="radiogroup" aria-label={t("steps.budget.title")}>
-            {BUDGET_TIERS.map((b) => (
-              <button
-                key={b}
-                type="button"
-                role="radio"
-                aria-checked={budget === b}
-                onClick={() => setBudget(b)}
-                className={`rounded-xl border px-4 py-3 text-start transition active:scale-[0.98] ${
-                  budget === b ? "border-brand bg-brand-soft" : "border-line hover:bg-surface"
-                }`}
-              >
-                <span className="block text-sm font-semibold">{t(`budget.${b}.label`)}</span>
-                <span className="mt-1 block text-sm text-mist">{t(`budget.${b}.detail`)}</span>
-              </button>
-            ))}
-          </div>
-        )}
+    <div className="w-full">
+      <div className="flex items-center justify-between gap-4">
+        <span className="eyebrow">
+          {t("stepLabel", {
+            current: stepNumber.format(stepIndex + 1),
+            total: stepNumber.format(steps.length),
+          })}
+        </span>
       </div>
+
+      {/* Segmented rule, one segment per step — the landing page's hairlines
+          in a progress indicator rather than a filled bar */}
+      <div
+        className="mt-4 flex gap-1.5"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={steps.length}
+        aria-valuenow={stepIndex + 1}
+        aria-label={t("progressLabel")}
+      >
+        {steps.map((s, i) => (
+          <span
+            key={s}
+            className={`h-1 flex-1 rounded-full transition-colors duration-500 ${
+              i <= stepIndex ? "bg-brand" : "bg-brand-tint"
+            }`}
+          />
+        ))}
+      </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={step}
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduce ? { opacity: 1 } : { opacity: 0, y: -6 }}
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <h2 className="display mt-8 text-3xl text-balance">{t(`steps.${step}.title`)}</h2>
+          <p className="mt-3 leading-relaxed text-mist">{t(`steps.${step}.body`)}</p>
+
+          <div className="mt-8">
+            {step === "concerns" && (
+              <div
+                className="grid gap-2.5 sm:grid-cols-2"
+                role="group"
+                aria-label={t("steps.concerns.title")}
+              >
+                {CONCERNS.map((c) => {
+                  const on = concerns.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleConcern(c)}
+                      className={`${OPTION_BASE} items-center ${on ? OPTION_ON : OPTION_OFF}`}
+                    >
+                      <Marker on={on} />
+                      <span className={`text-sm font-medium ${on ? "text-ink" : "text-mist"}`}>
+                        {t(`concerns.${c}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {step === "dialect" && (
+              <div className="grid gap-2.5" role="radiogroup" aria-label={t("steps.dialect.title")}>
+                {DIALECTS.map((d) => {
+                  const on = dialect === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setDialect(d)}
+                      className={`${OPTION_BASE} items-center ${on ? OPTION_ON : OPTION_OFF}`}
+                    >
+                      <Marker on={on} round />
+                      <span className={`text-sm font-medium ${on ? "text-ink" : "text-mist"}`}>
+                        {t(`dialects.${d}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {step === "budget" && (
+              <div className="grid gap-2.5" role="radiogroup" aria-label={t("steps.budget.title")}>
+                {BUDGET_TIERS.map((b) => {
+                  const on = budget === b;
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setBudget(b)}
+                      className={`${OPTION_BASE} ${on ? OPTION_ON : OPTION_OFF}`}
+                    >
+                      <Marker on={on} round />
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">
+                          {t(`budget.${b}.label`)}
+                        </span>
+                        <span className="mt-1 block text-sm text-mist">
+                          {t(`budget.${b}.detail`)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {step === "note" && (
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={6}
+                maxLength={2000}
+                placeholder={t("steps.note.placeholder")}
+                aria-label={t("steps.note.title")}
+                className="w-full rounded-card border border-line bg-canvas p-4 text-sm leading-relaxed outline-none transition-colors focus:border-brand"
+              />
+            )}
+
+            {step === "account" && (
+              <form
+                className="space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
+              >
+                <label className="block text-sm">
+                  <span className="font-medium">{tAuth("name")}</span>
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    autoComplete="name"
+                    className={FIELD}
+                  />
+                </label>
+                <label className="block text-sm">
+                  <span className="font-medium">{tAuth("email")}</span>
+                  <input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    type="email"
+                    required
+                    dir="ltr"
+                    autoComplete="email"
+                    className={FIELD}
+                  />
+                </label>
+                <label className="block text-sm">
+                  <span className="font-medium">{tAuth("password")}</span>
+                  <input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    type="password"
+                    required
+                    minLength={8}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    className={FIELD}
+                  />
+                </label>
+              </form>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       {error && (
         <p role="alert" className="mt-4 text-sm font-medium text-red-700 dark:text-red-400">
@@ -248,12 +328,12 @@ export function ClientIntakeWizard({
         </p>
       )}
 
-      <div className="mt-8 flex items-center justify-between gap-3">
+      <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
         <button
           type="button"
           onClick={() => setStep(steps[stepIndex - 1])}
           disabled={stepIndex === 0 || pending}
-          className="rounded-full border border-line px-6 py-2.5 text-sm font-medium transition hover:bg-surface active:scale-[0.98] disabled:invisible"
+          className="btn btn-outline px-6 py-3 text-sm disabled:invisible"
         >
           {t("back")}
         </button>
@@ -262,7 +342,7 @@ export function ClientIntakeWizard({
             type="button"
             onClick={() => setStep(steps[stepIndex + 1])}
             disabled={step === "concerns" && concerns.length === 0}
-            className="rounded-full bg-brand px-8 py-2.5 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+            className="btn btn-primary px-8 py-3 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
           >
             {t("next")}
           </button>
@@ -274,14 +354,14 @@ export function ClientIntakeWizard({
               pending ||
               (step === "account" && (!name.trim() || !email.trim() || password.length < 8))
             }
-            className="rounded-full bg-brand px-8 py-2.5 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+            className="btn btn-primary px-8 py-3 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
           >
             {step === "account" ? t("createAccount") : t("findMatches")}
           </button>
         )}
       </div>
 
-      <CrisisNotice className="mt-10" />
+      <CrisisNotice className="mt-8" />
     </div>
   );
 }

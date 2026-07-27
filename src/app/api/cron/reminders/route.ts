@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { and, eq, gt, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, clientProfiles, therapistProfiles, user } from "@/db/schema";
+import { appUrl, formatWhen, renderEmail } from "@/lib/email";
 import { sendEmail, sendSms } from "@/lib/notifications";
+import { sweepAutoSubscriptions } from "@/features/payments/auto-subscription";
 
 /**
  * Session reminders (PRD 4.2): email to both parties, SMS to anyone with a
@@ -10,38 +12,15 @@ import { sendEmail, sendSms } from "@/lib/notifications";
  * (Vercel cron etc.) every few minutes; the per-booking sent-at columns make
  * retries idempotent. Bodies contain the time and a link only — no names,
  * no health context.
+ *
+ * Copy lives in the email template registry rather than next-intl: this route
+ * has no request locale, and the catalogs are keyed by one.
  */
 
 const WINDOWS = [
-  { column: "reminder24hSentAt", horizonMs: 24 * 60 * 60 * 1000 },
-  { column: "reminder1hSentAt", horizonMs: 60 * 60 * 1000 },
+  { column: "reminder24hSentAt", horizonMs: 24 * 60 * 60 * 1000, horizon: "24h" },
+  { column: "reminder1hSentAt", horizonMs: 60 * 60 * 1000, horizon: "1h" },
 ] as const;
-
-// Localized outside next-intl: this route has no locale context and
-// catalogs are keyed by request locale, so the two templates live here.
-const TEMPLATES = {
-  fa: {
-    subject: "یادآوری جلسه روناس",
-    body: (time: string, url: string) =>
-      `جلسه شما در روناس در ${time} برگزار می‌شود.\n${url}`,
-  },
-  en: {
-    subject: "RONAS session reminder",
-    body: (time: string, url: string) => `Your RONAS session starts at ${time}.\n${url}`,
-  },
-} as const;
-
-function formatInZone(date: Date, timezone: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "fa" ? "fa" : "en", {
-    timeZone: timezone,
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(date);
-}
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -49,7 +28,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
   const now = new Date();
   let sent = 0;
 
@@ -89,25 +67,34 @@ export async function GET(req: Request) {
         .innerJoin(user, eq(user.id, therapistProfiles.userId))
         .where(eq(therapistProfiles.id, b.therapistId));
 
-      const url = `${origin}/fa/sessions/${b.id}`;
       const jobs: Promise<boolean>[] = [];
       if (client) {
-        const tpl = TEMPLATES[client.locale];
-        const time = formatInZone(b.startsAt, client.timezone, client.locale);
-        jobs.push(sendEmail({ to: client.email, subject: tpl.subject, text: tpl.body(time, url) }));
-        if (client.phone) jobs.push(sendSms({ to: client.phone, body: tpl.body(time, url) }));
+        const sessionUrl = appUrl(client.locale, `/sessions/${b.id}`);
+        const email = renderEmail("session-reminder", {
+          locale: client.locale,
+          whenLabel: formatWhen(b.startsAt, client.timezone, client.locale),
+          horizon: window.horizon,
+          sessionUrl,
+        });
+        jobs.push(
+          sendEmail({ to: client.email, subject: email.subject, text: email.text, html: email.html })
+        );
+        // SMS stays a single line — the rendered text part is built for email.
+        if (client.phone) jobs.push(sendSms({ to: client.phone, body: `${email.subject}: ${sessionUrl}` }));
       }
       if (therapist) {
-        const time = formatInZone(b.startsAt, therapist.timezone, "en");
+        const sessionUrl = appUrl("en", `/sessions/${b.id}`);
+        const email = renderEmail("session-reminder", {
+          locale: "en",
+          whenLabel: formatWhen(b.startsAt, therapist.timezone, "en"),
+          horizon: window.horizon,
+          sessionUrl,
+        });
         jobs.push(
-          sendEmail({
-            to: therapist.email,
-            subject: TEMPLATES.en.subject,
-            text: TEMPLATES.en.body(time, url),
-          })
+          sendEmail({ to: therapist.email, subject: email.subject, text: email.text, html: email.html })
         );
         if (therapist.phone) {
-          jobs.push(sendSms({ to: therapist.phone, body: TEMPLATES.en.body(time, url) }));
+          jobs.push(sendSms({ to: therapist.phone, body: `${email.subject}: ${sessionUrl}` }));
         }
       }
       await Promise.allSettled(jobs);
@@ -126,5 +113,10 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ processed: sent });
+  // Clients who finished a full package and asked to continue on a monthly
+  // plan are stepped up here, so the plan starts within minutes of that
+  // fourth session ending rather than at their next visit.
+  const autoSubscriptions = await sweepAutoSubscriptions(now);
+
+  return NextResponse.json({ processed: sent, autoSubscriptions });
 }

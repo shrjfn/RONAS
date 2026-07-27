@@ -1,0 +1,25 @@
+Your session is booked
+
+Your session is booked
+
+The time below is shown in your own timezone.
+
+When: Tuesday 4 August at 22:30 GST
+Length: 50 minutes
+
+Join from the same link a few minutes before it starts. There's nothing to install.
+
+View session: http://localhost:3000/en/sessions/preview
+
+Add to calendar: http://localhost:3000/en/sessions/preview/calendar.ics
+
+—
+
+Plans change — you can cancel or move the session free of charge up to 24 hours beforehand.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

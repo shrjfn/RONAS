@@ -1,12 +1,14 @@
 import { headers } from "next/headers";
-import { eq } from "drizzle-orm";
 import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { redirect, Link } from "@/i18n/navigation";
-import { db } from "@/db";
-import { availability } from "@/db/schema";
 import { getTherapistProfile } from "@/features/onboarding/queries";
+import { getTherapistAvailability } from "@/features/booking/queries";
+import { todayInZone } from "@/features/booking/slots";
 import { AvailabilityEditor } from "@/features/booking/components/availability-editor";
+import { TimeOffManager } from "@/features/booking/components/time-off-manager";
+import { BusyBlockManager } from "@/features/booking/components/busy-block-manager";
+import { TimezoneForm } from "@/features/booking/components/timezone-form";
 import { CancellationPolicyForm } from "@/features/booking/components/cancellation-policy-form";
 
 export default async function AvailabilityPage() {
@@ -27,31 +29,30 @@ export default async function AvailabilityPage() {
     return null;
   }
 
-  const rules = await db.query.availability.findMany({
-    where: eq(availability.therapistId, profile.id),
-  });
+  const { windows, timeOff, busyBlocks } = await getTherapistAvailability(
+    profile.id,
+    profile.timezone
+  );
+  const today = todayInZone(profile.timezone);
   const t = await getTranslations("Availability");
 
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
       <section className="mx-auto w-full max-w-3xl flex-1 px-5 py-14 sm:px-8">
-        <div className="flex items-center justify-between">
-          <h1 className="display text-3xl font-semibold">{t("heading")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="display text-3xl font-semibold">{t("heading")}</h1>
+            <p className="mt-2 max-w-prose text-sm text-mist">{t("intro")}</p>
+          </div>
           <Link href="/dashboard" className="text-sm font-medium text-brand hover:underline">
             {t("backToDashboard")}
           </Link>
         </div>
-        <div className="mt-8">
-          <AvailabilityEditor
-            initial={rules.map(({ weekday, startMinute, endMinute }) => ({
-              weekday,
-              startMinute,
-              endMinute,
-            }))}
-            timezone={profile.timezone}
-          />
-        </div>
-        <div className="mt-8">
+        <div className="mt-8 grid gap-6">
+          <TimezoneForm current={profile.timezone} />
+          <AvailabilityEditor initial={windows} timezone={profile.timezone} />
+          <BusyBlockManager blocks={busyBlocks} today={today} timezone={profile.timezone} />
+          <TimeOffManager ranges={timeOff} today={today} />
           <CancellationPolicyForm initialWindowHours={profile.cancellationWindowHours} />
         </div>
       </section>

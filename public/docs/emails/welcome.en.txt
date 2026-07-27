@@ -1,0 +1,20 @@
+Welcome to RONAS
+
+Welcome, Nazanin
+
+RONAS is a place to talk in your own language, with therapists who already know the context you're coming from — nothing to translate first.
+
+Three steps to your first session: a short set of questions, a look at the therapists we suggest, and a time that works in your own timezone.
+
+Continue setting up: http://localhost:3000/en/onboarding
+
+—
+
+If anything is unclear along the way, just reply to this email.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

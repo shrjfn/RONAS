@@ -1,0 +1,18 @@
+You have a new message on RONAS
+
+You have a new message
+
+your care team has left you a message. Messages are encrypted and only readable inside RONAS — none of the content travels by email.
+
+Read message: http://localhost:3000/en/messages
+
+—
+
+Messages are for support between sessions, not emergencies. If you or someone else is in danger, contact your local emergency number.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

@@ -1,0 +1,18 @@
+Your RONAS application
+
+About your application
+
+Thank you for the time you put into applying. We're not able to move forward at this stage.
+
+Reason: Licence could not be verified
+
+If that changes, you're welcome to apply again from 11 August 2026.
+
+Ask about this decision: http://localhost:3000/en/support
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

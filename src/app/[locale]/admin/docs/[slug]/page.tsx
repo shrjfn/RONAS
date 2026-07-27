@@ -1,0 +1,23 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { DocViewer } from "@/features/admin/components/doc-viewer";
+
+const DOCS: Record<string, { file: string; titleKey: "emails" | "userJourneys" | "productDiagram" | "implementationReport" }> = {
+  emails: { file: "/docs/emails/index.html", titleKey: "emails" },
+  "user-journeys": { file: "/docs/user-journeys.html", titleKey: "userJourneys" },
+  "product-diagram": { file: "/docs/product-diagram.html", titleKey: "productDiagram" },
+  "implementation-report": { file: "/docs/implementation-report.html", titleKey: "implementationReport" },
+};
+
+export default async function AdminDocPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const doc = DOCS[slug];
+  if (!doc) notFound();
+
+  const t = await getTranslations("Admin.docs");
+  return <DocViewer title={t(doc.titleKey)} src={doc.file} />;
+}

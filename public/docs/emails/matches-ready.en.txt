@@ -1,0 +1,18 @@
+Your therapist matches are ready
+
+Your matches are ready
+
+Based on your answers, we found 3 therapists who are licensed where you live and have availability.
+
+You can read each of their introductions before booking anything. If none of them feel right, edit your answers and we'll put together a new list.
+
+See your matches: http://localhost:3000/en/matches
+
+We'll keep this list for you — there's no rush.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

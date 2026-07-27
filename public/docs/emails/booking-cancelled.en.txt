@@ -1,0 +1,18 @@
+Your session was cancelled
+
+Session cancelled
+
+Your session on Tuesday 4 August at 22:30 GST was cancelled by your therapist. We're sorry for the change.
+
+You'll be refunded in full — expect it back on your card within 5–10 working days.
+
+You can book another time whenever you're ready — your history and messages stay exactly where they are.
+
+Book another time: http://localhost:3000/en/book
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

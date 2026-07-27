@@ -1,0 +1,20 @@
+Your application is approved
+
+Welcome to RONAS
+
+We've finished checking your credentials and licence, and your application is approved.
+
+Three things before you appear in matches: complete your profile, set your available hours, and turn on two-factor authentication — required for every therapist account.
+
+Complete your profile: http://localhost:3000/en/dashboard
+
+—
+
+Your licence determines which countries you're matched in; that filter runs before any suggestion is made.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

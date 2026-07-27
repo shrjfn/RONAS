@@ -1,0 +1,16 @@
+Your payment didn't go through
+
+Your payment didn't go through
+
+We couldn't take €65.00 from your card. Banks usually decline for an expired card or a block on cross-border payments.
+
+Update payment method: http://localhost:3000/en/plans
+
+We'll try once more on 11 August 2026. Your booked sessions stay in place until then.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

@@ -1,0 +1,363 @@
+/*
+  RONAS — social brand book, shared styles.
+
+  Chrome follows the product design system (globals.css): cream canvas, one
+  sage accent, moss night bands, Playfair Display over Inter, Markazi Text
+  and Vazirmatn for Persian. The post artwork adds the "first light" device
+  set: a gold horizon line, a carpet guard-border with corner ticks, an
+  arch-masked photograph, and a woven band. One device per post, never two.
+
+  Mockup type scales with its frame via container-query units (cqw), so a
+  1080-wide design previews faithfully at any card width. Artwork colors are
+  fixed in both themes; only the page chrome adapts to dark mode.
+*/
+
+:root {
+  color-scheme: light dark;
+  --canvas: #fafaf8; --surface: #ffffff; --ink: #203621; --mist: #6b816b;
+  --line: #e4ede4; --line-strong: #a3c3a3;
+  --brand: #6b9b6b; --brand-deep: #578257; --brand-wash: #f3f7f3;
+  --band: #111d12; --band-2: #1f3520;
+  --highlight: #b8d4b4; --highlight-deep: #7dad7d;
+  --gold: #d4b85a; --gold-soft: #e2ce82; --gold-ink: #8a6f1e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #111d12; --surface: #172618; --ink: #e8efe7; --mist: #9db09c;
+    --line: #253a26; --line-strong: #3d5c3f;
+    --brand: #8dbb8d; --brand-deep: #a8cfa8; --brand-wash: #182a19;
+    --gold-ink: #e2ce82;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font: 15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+h1, h2, h3 { font-family: "Playfair Display", "Iowan Old Style", Georgia, serif; }
+.fa, [dir="rtl"] { font-family: Vazirmatn, Tahoma, sans-serif; }
+a { color: var(--brand-deep); }
+img { max-width: 100%; }
+
+/* ---- Masthead: the dawn band ---------------------------------------- */
+.masthead {
+  position: relative; color: #fff; padding: 42px 24px 0;
+  background:
+    radial-gradient(120% 100% at 50% 108%, rgba(212, 184, 90, 0.22), rgba(212, 184, 90, 0) 58%),
+    linear-gradient(180deg, #0b140c 0%, #131f14 62%, #182a19 100%);
+}
+.masthead::after {
+  content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(212,184,90,0) 0%, #d4b85a 30%, #e9d98f 50%, #d4b85a 70%, rgba(212,184,90,0) 100%);
+}
+.masthead-inner, .page { max-width: 1120px; margin: 0 auto; }
+.masthead img.mark { height: 40px; width: auto; display: block; }
+.masthead h1 {
+  margin: 26px 0 4px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 600;
+  letter-spacing: -0.015em; line-height: 1.12;
+}
+.masthead h1 em { font-style: italic; color: var(--gold-soft); }
+.masthead .fa-sub {
+  margin: 0 0 10px; font-family: "Markazi Text", Vazirmatn, serif;
+  font-size: 21px; color: rgba(232, 239, 231, 0.72);
+}
+.masthead .intro { margin: 0; max-width: 64ch; color: rgba(255, 255, 255, 0.6); font-size: 14.5px; }
+.crumbs {
+  margin-top: 30px; display: flex; gap: 2px; overflow-x: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.crumbs a {
+  color: rgba(255, 255, 255, 0.62); text-decoration: none; white-space: nowrap;
+  font-size: 13px; font-weight: 600; padding: 13px 15px 15px;
+  border-bottom: 2px solid transparent;
+}
+.crumbs a:hover { color: #fff; }
+.crumbs a.here { color: #fff; border-bottom-color: var(--gold); }
+
+/* ---- Page & sections ------------------------------------------------- */
+.page { padding: 12px 24px 80px; }
+section { margin-top: 64px; }
+section > header::before {
+  content: ""; display: block; width: 36px; height: 2px; margin-bottom: 16px;
+  background: linear-gradient(90deg, var(--gold), rgba(212, 184, 90, 0));
+}
+[dir="rtl"] section > header::before {
+  background: linear-gradient(-90deg, var(--gold), rgba(212, 184, 90, 0));
+}
+h2 { margin: 0 0 6px; font-size: 31px; font-weight: 600; letter-spacing: -0.01em; }
+h2 .gloss {
+  font-family: "Markazi Text", Vazirmatn, serif; font-weight: 400;
+  font-size: 24px; color: var(--mist); margin-inline-start: 14px;
+}
+h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.lede { margin: 0 0 26px; max-width: 68ch; color: var(--mist); }
+
+/* Pillar rows: hairline columns, no boxes */
+.pillars {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  border-block: 1px solid var(--line); margin-top: 26px;
+}
+.pillars > div { padding: 22px 24px; border-inline-start: 1px solid var(--line); }
+.pillars > div:first-child { border-inline-start: 0; }
+.pillars h3 { color: var(--brand-deep); font-size: 17px; }
+.pillars p { margin: 8px 0 0; font-size: 13.5px; color: var(--mist); }
+.pillars code { font-size: 12px; color: var(--ink); }
+@media (max-width: 640px) {
+  .pillars > div { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .pillars > div:first-child { border-top: 0; }
+}
+
+/* Swatch strip */
+.swatches { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 22px; }
+.swatches figure { margin: 0; display: flex; align-items: center; gap: 9px; }
+.swatches i {
+  width: 30px; height: 30px; border-radius: 6px; display: block;
+  border: 1px solid rgba(32, 54, 33, 0.14);
+}
+.swatches figcaption { font-size: 12px; color: var(--mist); line-height: 1.35; }
+.swatches b { display: block; color: var(--ink); font-weight: 600; }
+
+.grid { display: grid; gap: 26px; }
+.g2 { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+
+/* ---- Post mockup frames --------------------------------------------- */
+.tpl { min-width: 0; }
+.frame {
+  container-type: inline-size; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(17, 29, 18, 0.07), 0 12px 32px -18px rgba(17, 29, 18, 0.25);
+  border: 1px solid var(--line); background: #fff;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tpl:hover .frame { transform: translateY(-2px); }
+.art { position: relative; width: 100%; display: flex; flex-direction: column; padding: 8cqw; }
+.sq   { aspect-ratio: 1 / 1; }
+.p45  { aspect-ratio: 4 / 5; }
+.story{ aspect-ratio: 9 / 16; }
+.wide { aspect-ratio: 16 / 9; }
+.link-card { aspect-ratio: 1200 / 627; }
+.spec { margin: 12px 2px 0; font-size: 12.5px; color: var(--mist); }
+.spec b { color: var(--ink); font-weight: 600; }
+
+/* Art surfaces: fixed colors, these ARE the artwork ------------------- */
+.art-dawn {
+  --hz: 84%;
+  background:
+    radial-gradient(130% 58% at 50% var(--hz), rgba(212, 184, 90, 0.32), rgba(212, 184, 90, 0) 62%),
+    linear-gradient(180deg, #0a130b 0%, #111d12 46%, #1c3020 76%, #2e4a2f 100%);
+  color: #fff;
+}
+.art-moss  { background: #111d12; color: #fff; }
+.art-moss2 { background: linear-gradient(160deg, #1f3520 0%, #111d12 78%); color: #fff; }
+.art-cream { background: #fafaf8; color: #203621; }
+.art-white { background: #ffffff; color: #203621; }
+.art-wash  { background: #f3f7f3; color: #203621; }
+.art-photo { color: #fff; justify-content: flex-end; }
+.art-photo > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art-photo .veil {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(12, 20, 12, 0.88) 14%, rgba(12, 20, 12, 0.3) 55%, rgba(12, 20, 12, 0.06));
+}
+.art-photo > * { position: relative; }
+
+/* Device 1: the gold horizon line */
+.horizon {
+  position: absolute; inset-inline: 8cqw; top: var(--hz, 84%); height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(212,184,90,0) 0%, #d4b85a 20%, #efdf9b 50%, #d4b85a 80%, rgba(212,184,90,0) 100%);
+}
+
+/* Device 2: carpet guard-border with corner ticks */
+.art-framed::before {
+  content: ""; position: absolute; inset: 3.6cqw; pointer-events: none;
+  border: 1px solid rgba(250, 250, 248, 0.55);
+}
+.art-framed::after {
+  content: ""; position: absolute; inset: 2.5cqw; pointer-events: none;
+  background:
+    linear-gradient(#d4b85a, #d4b85a) left top / 2.2cqw 2.2cqw no-repeat,
+    linear-gradient(#d4b85a, #d4b85a) right top / 2.2cqw 2.2cqw no-repeat,
+    linear-gradient(#d4b85a, #d4b85a) left bottom / 2.2cqw 2.2cqw no-repeat,
+    linear-gradient(#d4b85a, #d4b85a) right bottom / 2.2cqw 2.2cqw no-repeat;
+}
+.art-cream.art-framed::before, .art-wash.art-framed::before { border-color: rgba(32, 54, 33, 0.3); }
+.art-framed > * { position: relative; z-index: 1; }
+
+/* Device 3: arch-masked image (tile-niche echo via outline) */
+.m-arch {
+  width: 100%; object-fit: cover;
+  border-radius: 50cqw 50cqw 1.4cqw 1.4cqw;
+  outline: 1px solid rgba(87, 130, 87, 0.5); outline-offset: 1.8cqw;
+}
+
+/* Device 4: woven band (textile lattice) */
+.weave {
+  position: absolute; inset-inline: 0; bottom: 0; height: 7.5cqw; pointer-events: none;
+  border-top: 1px solid rgba(107, 155, 107, 0.55); opacity: 0.6;
+  background:
+    repeating-linear-gradient(45deg, rgba(107, 155, 107, 0.55) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(107, 155, 107, 0.55) 0 1px, transparent 1px 6px);
+}
+
+/* Mockup internals, all cqw ------------------------------------------- */
+.m-logo { height: 7cqw; width: auto; align-self: flex-start; }
+.m-logo-c { height: 7cqw; width: auto; align-self: center; }
+.m-eyebrow {
+  font-size: 3cqw; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+  margin: 0 0 3cqw;
+}
+[dir="rtl"] .m-eyebrow { letter-spacing: 0; font-size: 3.3cqw; }
+.art-dawn .m-eyebrow, .art-moss .m-eyebrow, .art-moss2 .m-eyebrow, .art-photo .m-eyebrow { color: #b8d4b4; }
+.art-cream .m-eyebrow, .art-white .m-eyebrow, .art-wash .m-eyebrow { color: #578257; }
+.m-h {
+  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-size: 8.4cqw; line-height: 1.18; letter-spacing: -0.01em; margin: 0;
+}
+.fa .m-h, [dir="rtl"] .m-h { font-family: "Markazi Text", Vazirmatn, serif; font-size: 9.8cqw; line-height: 1.32; letter-spacing: 0; }
+.m-h.xl { font-size: 10.4cqw; }
+.fa .m-h.xl, [dir="rtl"] .m-h.xl { font-size: 12cqw; }
+.m-h em { font-style: italic; }
+.art-dawn .m-h em, .art-moss .m-h em, .art-moss2 .m-h em, .art-photo .m-h em { color: #b8d4b4; }
+.art-cream .m-h em, .art-white .m-h em, .art-wash .m-h em { color: #578257; }
+.m-body { font-size: 3.7cqw; line-height: 1.6; margin: 3cqw 0 0; }
+.art-dawn .m-body, .art-moss .m-body, .art-moss2 .m-body { color: rgba(255, 255, 255, 0.68); }
+.art-photo .m-body { color: rgba(255, 255, 255, 0.82); }
+.art-cream .m-body, .art-white .m-body, .art-wash .m-body { color: #6b816b; }
+.m-rule { border: 0; border-top: 1px solid currentColor; opacity: 0.22; margin: 4.5cqw 0; width: 100%; }
+.m-rule-gold { border: 0; width: 15cqw; height: 0.55cqw; background: #d4b85a; margin: 3.6cqw 0; }
+[dir="rtl"] .m-rule-gold { margin-inline: 0; }
+.m-grow { flex: 1; }
+.m-foot { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; font-size: 3.1cqw; }
+.art-dawn .m-foot, .art-moss .m-foot, .art-moss2 .m-foot, .art-photo .m-foot { color: rgba(255, 255, 255, 0.62); }
+.art-cream .m-foot, .art-white .m-foot, .art-wash .m-foot { color: #6b816b; }
+.m-btn {
+  align-self: flex-start; margin-top: 4.5cqw; border-radius: 99cqw;
+  padding: 2.4cqw 5cqw; font-size: 3.4cqw; font-weight: 600;
+  background: #6b9b6b; color: #fff;
+}
+[dir="rtl"] .m-btn { align-self: flex-end; }
+.m-btn.ghost { background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.35); }
+
+/* Giant opening quote mark (T1) */
+.m-gmark {
+  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-size: 22cqw; line-height: 0.55; margin: 0 0 2cqw; color: #7dad7d;
+}
+[dir="rtl"] .m-gmark { font-family: "Markazi Text", Vazirmatn, serif; line-height: 0.8; margin-bottom: 0; }
+
+/* Split composition (T2): copy beside an arch window */
+.art.split {
+  display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr auto;
+  column-gap: 6cqw; row-gap: 5cqw; align-items: center;
+}
+.art.split .m-foot { grid-column: 1 / -1; }
+.art.split .m-btn { margin-top: 5cqw; }
+.art.wide.split { grid-template-columns: 1.7fr 1fr; }
+
+/* Duo composition (T5): arch portrait beside credentials */
+.art.duo {
+  display: grid; grid-template-columns: 34cqw 1fr; grid-template-rows: 1fr auto;
+  column-gap: 6.5cqw; row-gap: 5cqw; align-items: center;
+}
+.art.duo .m-foot { grid-column: 1 / -1; }
+.m-name { font-family: "Playfair Display", Georgia, serif; font-size: 6.6cqw; font-weight: 600; margin: 0 0 1cqw; }
+.fa .m-name, [dir="rtl"] .m-name { font-family: "Markazi Text", Vazirmatn, serif; font-size: 7.6cqw; }
+.m-role { font-size: 3.3cqw; color: #6b816b; margin: 0; }
+.m-quote { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-size: 4.4cqw; line-height: 1.45; margin: 4cqw 0 0; color: #203621; }
+.fa .m-quote, [dir="rtl"] .m-quote { font-family: "Markazi Text", Vazirmatn, serif; font-style: normal; font-size: 5.2cqw; }
+
+/* Stat (T4): numeral bleeding toward the start edge */
+.m-statx {
+  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-size: 30cqw; line-height: 0.84; letter-spacing: -0.02em;
+  color: #578257; margin: 0; margin-inline-start: -1.2cqw;
+}
+.m-src { font-size: 3cqw; color: #6b816b; margin: 3cqw 0 0; }
+
+/* Carousel cover (T6): oversized numeral behind the promise */
+.m-bignum {
+  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-size: 30cqw; line-height: 0.8; margin: 0 0 2cqw; color: rgba(184, 212, 180, 0.3);
+}
+[dir="rtl"] .m-bignum { font-family: "Markazi Text", Vazirmatn, serif; }
+.m-count { font-size: 3.1cqw; font-weight: 700; letter-spacing: 0.14em; }
+.art-moss2 .m-count { color: #b8d4b4; }
+
+/* Numbered steps (explainers) */
+.m-steps { display: grid; gap: 3.4cqw; margin-top: 5cqw; }
+.m-step { display: grid; grid-template-columns: 9cqw 1fr; column-gap: 3cqw; align-items: baseline; }
+.m-step b {
+  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-size: 7cqw; color: #578257; line-height: 1;
+}
+[dir="rtl"] .m-step b { font-family: "Markazi Text", Vazirmatn, serif; }
+.m-step span { font-size: 3.7cqw; color: #203621; line-height: 1.55; }
+
+/* Hairline list (recruit cards) */
+.m-list { margin-top: 4.6cqw; }
+.m-list > div { border-top: 1px solid rgba(32, 54, 33, 0.14); padding: 2.6cqw 0; font-size: 3.6cqw; color: #203621; }
+
+/* Poetry (T9) */
+.m-verse {
+  font-family: "Markazi Text", Vazirmatn, serif; font-size: 7.8cqw;
+  line-height: 1.6; margin: 0; color: #203621;
+}
+.m-poet { font-size: 3.6cqw; color: #578257; margin: 4cqw 0 0; font-weight: 600; }
+
+/* Story-frame helper */
+.frame.narrow { max-width: 62%; margin-inline: auto; }
+
+/* ---- Captions, tables, guardrails ----------------------------------- */
+.cap {
+  position: relative; margin-top: 12px; background: var(--surface);
+  border: 1px solid var(--line); border-inline-start: 2px solid var(--line-strong);
+  border-radius: 8px; padding: 14px 15px 12px;
+  font-size: 13px; line-height: 1.65; white-space: pre-wrap; color: var(--ink);
+  unicode-bidi: plaintext;
+}
+.cap .lbl {
+  display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mist); margin-bottom: 7px; white-space: normal;
+}
+[dir="rtl"].cap .lbl, [dir="rtl"] .cap .lbl { letter-spacing: 0; }
+.copy {
+  position: absolute; inset-block-start: 10px; inset-inline-end: 10px;
+  border: 1px solid var(--line); background: var(--canvas); color: var(--brand-deep);
+  font: 600 11px/1 Inter, sans-serif; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+}
+.copy:hover { border-color: var(--line-strong); }
+
+.cal { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: start; padding: 14px 16px; vertical-align: top; }
+th {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--mist); border-bottom: 1px solid var(--line-strong);
+}
+tr + tr td { border-top: 1px solid var(--line); }
+td b { font-weight: 600; }
+td.day { white-space: nowrap; }
+td.day b {
+  display: block; font-family: "Playfair Display", Georgia, serif;
+  font-size: 27px; font-weight: 600; color: var(--brand-deep); line-height: 1;
+}
+td.day span { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px;
+}
+.guard { border-inline-start: 3px solid var(--gold); }
+.guard h3 { color: var(--gold-ink); }
+.guard ul { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13.5px; color: var(--mist); }
+.guard li { margin: 6px 0; }
+.guard li b { color: var(--ink); font-weight: 600; }
+
+footer.colophon {
+  margin-top: 76px; padding-top: 18px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--mist);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame { transition: none; }
+  .tpl:hover .frame { transform: none; }
+}
+.embedded .crumbs { display: none; }

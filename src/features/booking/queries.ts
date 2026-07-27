@@ -1,8 +1,21 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
-import { availability, bookings, clientProfiles, therapistProfiles, user } from "@/db/schema";
-import { computeOpenSlots } from "./slots";
+import {
+  availability,
+  bookings,
+  busyBlocks,
+  clientProfiles,
+  therapistProfiles,
+  timeOff,
+  user,
+} from "@/db/schema";
+import {
+  computeOpenSlots,
+  computeRecurringSeries,
+  RECURRING_WEEKS,
+  todayInZone,
+} from "./slots";
 
 const ACTIVE_STATUSES = ["pending", "confirmed"] as const;
 
@@ -27,9 +40,14 @@ export async function getBookableTherapist(therapistId: string) {
   return rows[0] ?? null;
 }
 
-/** Open UTC slots for a therapist over the booking horizon. */
-export async function getOpenSlots(therapistId: string, therapistTimezone: string, now = new Date()) {
-  const [rules, busy] = await Promise.all([
+/**
+ * Everything that shapes a therapist's open time: weekly windows, existing
+ * bookings, time off and hand-entered busy blocks. Shared by the horizon view
+ * and the recurring series, so both judge availability by the same facts.
+ */
+async function loadScheduling(therapistId: string, therapistTimezone: string, now: Date) {
+  const today = todayInZone(therapistTimezone, now);
+  const [rules, busy, off, blocks] = await Promise.all([
     db.query.availability.findMany({ where: eq(availability.therapistId, therapistId) }),
     db
       .select({ startsAt: bookings.startsAt, durationMin: bookings.durationMin })
@@ -41,8 +59,92 @@ export async function getOpenSlots(therapistId: string, therapistTimezone: strin
           gte(bookings.startsAt, new Date(now.getTime() - 24 * 60 * 60 * 1000))
         )
       ),
+    db
+      .select({ startDate: timeOff.startDate, endDate: timeOff.endDate })
+      .from(timeOff)
+      .where(eq(timeOff.therapistId, therapistId)),
+    // Past blocks can't shadow a bookable slot, so only load from today on.
+    db
+      .select({
+        date: busyBlocks.date,
+        startMinute: busyBlocks.startMinute,
+        endMinute: busyBlocks.endMinute,
+      })
+      .from(busyBlocks)
+      .where(and(eq(busyBlocks.therapistId, therapistId), gte(busyBlocks.date, today))),
   ]);
-  return computeOpenSlots({ rules, therapistTimezone, busy, now });
+  return { rules, therapistTimezone, busy, timeOff: off, busyBlocks: blocks, now };
+}
+
+/** Open UTC slots for a therapist over the booking horizon. */
+export async function getOpenSlots(
+  therapistId: string,
+  therapistTimezone: string,
+  now = new Date()
+) {
+  return computeOpenSlots(await loadScheduling(therapistId, therapistTimezone, now));
+}
+
+/**
+ * The weekly series a monthly plan would reserve from `firstStartsAt`, each
+ * occurrence flagged with whether it is still bookable. Reaches past the
+ * 14-day browsing horizon — week 3 and 4 are three weeks out by definition.
+ */
+export async function getRecurringSeries(
+  therapistId: string,
+  therapistTimezone: string,
+  firstStartsAt: Date,
+  now = new Date(),
+  weeks = RECURRING_WEEKS
+) {
+  const context = await loadScheduling(therapistId, therapistTimezone, now);
+  return computeRecurringSeries({ ...context, firstStartsAt, weeks });
+}
+
+/**
+ * A therapist's own availability windows, time off and hand-entered busy
+ * blocks, for the editor. Blocks are listed from today on — past ones are
+ * history the therapist can't act on.
+ */
+export async function getTherapistAvailability(
+  therapistProfileId: string,
+  timezone: string,
+  now = new Date()
+) {
+  const today = todayInZone(timezone, now);
+  const [windows, off, blocks] = await Promise.all([
+    db
+      .select({
+        weekday: availability.weekday,
+        startMinute: availability.startMinute,
+        endMinute: availability.endMinute,
+      })
+      .from(availability)
+      .where(eq(availability.therapistId, therapistProfileId)),
+    db
+      .select({
+        id: timeOff.id,
+        startDate: timeOff.startDate,
+        endDate: timeOff.endDate,
+        note: timeOff.note,
+      })
+      .from(timeOff)
+      .where(eq(timeOff.therapistId, therapistProfileId))
+      .orderBy(asc(timeOff.startDate)),
+    db
+      .select({
+        id: busyBlocks.id,
+        date: busyBlocks.date,
+        startMinute: busyBlocks.startMinute,
+        endMinute: busyBlocks.endMinute,
+        reason: busyBlocks.reason,
+        note: busyBlocks.note,
+      })
+      .from(busyBlocks)
+      .where(and(eq(busyBlocks.therapistId, therapistProfileId), gte(busyBlocks.date, today)))
+      .orderBy(asc(busyBlocks.date), asc(busyBlocks.startMinute)),
+  ]);
+  return { windows, timeOff: off, busyBlocks: blocks };
 }
 
 /** Upcoming active sessions for a client, with therapist display name. */
@@ -55,6 +157,8 @@ export async function getUpcomingClientBookings(clientProfileId: string, now = n
       status: bookings.status,
       priceCents: bookings.priceCents,
       currency: bookings.currency,
+      // drives the "pay by transfer" affordance on a still-unpaid booking
+      paymentStatus: bookings.paymentStatus,
       counterpartName: user.name,
       counterpartNameFa: therapistProfiles.nameFa,
     })

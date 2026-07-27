@@ -1,55 +1,83 @@
 @import "tailwindcss";
 
 /*
-  RONAS — calm, warm, editorial design system for online therapy.
+  RONAS — a calm, clinical-warm design system for online therapy.
 
-  A quiet coaching-studio feeling: a warm ivory ground, one deep bordeaux
-  (dark-red) accent carried consistently across the whole page, a mahogany
-  night band for the closing invitation and footer, and soft arched imagery.
-  Ornament is minimal on purpose — space, type, and one accent do the work,
-  the way a good therapist's room is uncluttered.
+  The mood is a quiet practice room rather than a tech product: a soft cream
+  ground, white cards that barely lift off it, one sage green carried through
+  every accent, and a deep moss night used for the two dark bands (the voices
+  section and the footer). Gold appears once, as a small badge tint.
 
-  Type: Newsreader for the editorial serif display (warm, low-drama, with a
-  real italic for the emphasised word), Figtree for humanist body; Markazi
-  Text for Persian display, Vazirmatn for Persian body. Radius: pill buttons,
-  soft 1.75rem cards, arch-top images. Theme: auto (prefers-color-scheme).
+  Ornament is deliberately restrained. Corners stay tight — 10px on
+  buttons, 8px on cards — so the page reads as printed matter, not as a UI
+  kit. Space, a bold editorial serif, and a single accent do the work.
+
+  Type: Playfair Display for headings (with its true italic for the emphasised
+  phrase) over Inter for everything else; Markazi Text and Vazirmatn carry the
+  same roles in Persian. Theme follows prefers-color-scheme.
 */
 
 :root {
   color-scheme: light dark;
 
-  --canvas: #f7f2ef;
-  --surface: #fffdfc;
-  --ink: #2b2122;
-  --mist: #6d615e;
-  --line: #e9ded9;
-  --brand: #8c2333;
-  --brand-deep: #6d1526;
-  --brand-soft: #f4e2df;
-  --on-brand: #fdf3f0;
-  --band: #3a1418;
-  --on-band: #f2e5df;
-  --tile: #a8574f;
-  --glow: rgba(140, 35, 51, 0.14);
-  --glow-warm: rgba(196, 112, 88, 0.16);
+  /* --- Ground and ink ------------------------------------------------ */
+  --canvas: #fafaf8; /* cream — the alternating section ground */
+  --surface: #ffffff; /* cards and the white sections */
+  --ink: #203621; /* headings */
+  --mist: #6b816b; /* body copy — moss softened into the cream */
+  --line: #e4ede4; /* hairlines and card borders */
+  --line-strong: #a3c3a3; /* the same border on hover */
+
+  /* --- Sage: the single accent --------------------------------------- */
+  --brand: #6b9b6b;
+  --brand-deep: #578257;
+  --brand-wash: #f3f7f3; /* faintest sage, for icon tiles */
+  --brand-tint: #e4ede4;
+  --brand-tint-deep: #c9dcc9;
+  --on-brand: #ffffff;
+
+  /* --- Moss: the dark bands ------------------------------------------ */
+  --band: #111d12;
+  --band-2: #1f3520;
+  --on-band: #ffffff;
+
+  /* --- Highlights ----------------------------------------------------- */
+  --highlight: #b8d4b4; /* emphasised word on a dark band */
+  --highlight-deep: #7dad7d; /* emphasised word on a light ground */
+  --gold: #d4b85a;
+  --gold-soft: #e2ce82;
+  --gold-ink: #8a6f1e;
+
+  /* --- Geometry ------------------------------------------------------- */
+  --radius-btn: 10px;
+  --radius-card: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #191211;
-    --surface: #221918;
-    --ink: #f1e7e2;
-    --mist: #ab9d98;
-    --line: #352927;
-    --brand: #d97a6f;
-    --brand-deep: #e59084;
-    --brand-soft: #35211f;
-    --on-brand: #24100e;
-    --band: #120b0b;
-    --on-band: #eaddd6;
-    --tile: #d18a80;
-    --glow: rgba(217, 122, 111, 0.12);
-    --glow-warm: rgba(217, 122, 111, 0.1);
+    --canvas: #111d12;
+    --surface: #172618;
+    --ink: #e8efe7;
+    --mist: #9db09c;
+    --line: #253a26;
+    --line-strong: #3d5c3f;
+
+    --brand: #8dbb8d;
+    --brand-deep: #a8cfa8;
+    --brand-wash: #182a19;
+    --brand-tint: #1e3320;
+    --brand-tint-deep: #27422a;
+    --on-brand: #0c160c;
+
+    --band: #0b140c;
+    --band-2: #142314;
+    --on-band: #ffffff;
+
+    --highlight: #b8d4b4;
+    --highlight-deep: #a3c3a3;
+    --gold: #d4b85a;
+    --gold-soft: #e2ce82;
+    --gold-ink: #e2ce82;
   }
 }
 
@@ -59,16 +87,35 @@
   --color-ink: var(--ink);
   --color-mist: var(--mist);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
-  --color-brand-soft: var(--brand-soft);
+  --color-brand-wash: var(--brand-wash);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-deep: var(--brand-tint-deep);
+  /* Kept as an alias — the rest of the app still styles tinted panels with it */
+  --color-brand-soft: var(--brand-tint);
   --color-on-brand: var(--on-brand);
   --color-band: var(--band);
+  --color-band-2: var(--band-2);
   --color-on-band: var(--on-band);
-  --color-tile: var(--tile);
+  --color-highlight: var(--highlight);
+  --color-highlight-deep: var(--highlight-deep);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-ink: var(--gold-ink);
+
+  --radius-btn: var(--radius-btn);
+  --radius-card: var(--radius-card);
+
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-fa: var(--font-vazirmatn);
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--canvas);
 }
 
 body {
@@ -76,172 +123,277 @@ body {
   color: var(--ink);
 }
 
-/* A barely-there warm wash behind the page, like late daylight on a wall */
-.stains {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  pointer-events: none;
-  background-image:
-    radial-gradient(48rem 34rem at 92% -6%, var(--glow-warm), transparent 62%),
-    radial-gradient(42rem 30rem at -4% 82%, var(--glow), transparent 64%);
+/* Anchored sections clear the fixed masthead when jumped to */
+[id] {
+  scroll-margin-top: 7rem;
 }
 
 /*
-  Display headings: Newsreader for Latin — a warm editorial serif. Persian
-  glyphs fall through to Markazi Text, then Vazirmatn.
+  Component classes live in Tailwind's `components` layer so plain utilities
+  (hidden, w-full, block) still win where a page needs to override them.
 */
-.display {
-  font-family: var(--font-display), var(--font-markazi), var(--font-vazirmatn), serif;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-}
-html[lang="fa"] .display {
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.35;
-}
+@layer components {
+  /*
+    Display headings: Playfair Display for Latin — a high-contrast editorial
+    serif set bold. Persian glyphs fall through to Markazi Text, then Vazirmatn.
+  */
+  .display {
+    font-family: var(--font-display), var(--font-markazi), var(--font-vazirmatn), Georgia, serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  html[lang="fa"] .display {
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
 
-/* The emphasised word in a heading: bordeaux, in the serif's true italic */
-.display .accent {
-  color: var(--brand);
-  font-style: italic;
-}
-/* No italic tradition in Persian type — synthesised oblique looks broken */
-html[lang="fa"] .display .accent {
-  font-style: normal;
-}
+  /* The emphasised phrase in a heading: sage, in the serif's true italic */
+  .display .accent {
+    color: var(--highlight-deep);
+    font-style: italic;
+    font-weight: 500;
+  }
+  /* Persian has no italic tradition — a synthesised oblique looks broken */
+  html[lang="fa"] .display .accent {
+    font-style: normal;
+    font-weight: 700;
+  }
 
-/* Headings sitting on the mahogany band keep the band's ivory ink */
-.bg-band .display {
-  color: var(--on-band);
-}
-.bg-band .display .accent {
-  color: color-mix(in srgb, var(--tile) 62%, #fff);
-}
+  /* Headings on a moss band take the band's ink and its lighter accent */
+  .on-band-type .display,
+  .bg-band .display,
+  .bg-band-2 .display {
+    color: var(--on-band);
+  }
+  .on-band-type .display .accent,
+  .bg-band .display .accent,
+  .bg-band-2 .display .accent {
+    color: var(--highlight);
+  }
 
-/* Small letterspaced label above a heading — rationed to a couple per page */
-.eyebrow {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--brand);
-}
-html[lang="fa"] .eyebrow {
-  letter-spacing: 0.05em;
-}
+  /* Small letterspaced label above every section heading */
+  .eyebrow {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brand-deep);
+  }
+  .eyebrow-on-band {
+    color: var(--highlight);
+  }
+  html[lang="fa"] .eyebrow {
+    letter-spacing: 0.05em;
+    text-transform: none;
+    font-weight: 600;
+  }
 
-/* Kicker label inside the mahogany feature panel — eyebrow tuned for the band */
-.panel-kicker {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--on-band) 66%, transparent);
-}
-html[lang="fa"] .panel-kicker {
-  letter-spacing: 0.05em;
-  text-transform: none;
-}
+  /* Hero headline — Playfair set large and tight, the one loud moment */
+  .hero-title {
+    font-size: clamp(2.75rem, 5.4vw + 1rem, 4.75rem);
+    line-height: 1.08;
+  }
+  html[lang="fa"] .hero-title {
+    font-size: clamp(2.5rem, 4.6vw + 1rem, 4.25rem);
+    line-height: 1.45;
+  }
 
-/* Hero headline sizing — Newsreader sets full-bodied and calm */
-.hero-title {
-  font-size: clamp(2.5rem, 4.4vw + 1rem, 4.5rem);
-  line-height: 1.06;
-}
-html[lang="fa"] .hero-title {
-  font-size: clamp(2.4rem, 4vw + 1rem, 4rem);
-  line-height: 1.4;
-}
+  /* Section headline — one step down from the hero */
+  .section-title {
+    font-size: clamp(2rem, 2.2vw + 1.25rem, 3rem);
+    line-height: 1.15;
+  }
+  html[lang="fa"] .section-title {
+    line-height: 1.45;
+  }
 
-/* Soft arch: the calm rounded top of a doorway, for photo frames */
-.arch {
-  overflow: hidden;
-  border-radius: 999px 999px 1.5rem 1.5rem / 14rem 14rem 1.5rem 1.5rem;
-}
+  /*
+    Buttons: near-square, letterspaced, and they lift a hair on hover. The lift
+    is the only motion in the resting page, so it has to be small.
+  */
+  .btn {
+    display: inline-block;
+    border-radius: var(--radius-btn);
+    font-weight: 600;
+    letter-spacing: 0.75px;
+    text-align: center;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+  html[lang="fa"] .btn {
+    letter-spacing: 0;
+  }
+  .btn:active {
+    transform: translateY(0);
+  }
 
-/* Therapist pull-quote: the editorial serif in its true italic, brand-warm.
-   Persian has no italic tradition, so it falls back to upright Markazi. */
-.therapist-quote {
-  font-family: var(--font-display), var(--font-markazi), var(--font-vazirmatn), serif;
-  font-style: italic;
-  letter-spacing: -0.01em;
-}
-html[lang="fa"] .therapist-quote {
-  font-style: normal;
-  letter-spacing: 0;
-  line-height: 1.85;
-}
+  .btn-primary {
+    background: var(--brand);
+    color: var(--on-brand);
+    box-shadow: 0 10px 15px -3px rgba(17, 29, 18, 0.12), 0 4px 6px -4px rgba(17, 29, 18, 0.1);
+  }
+  .btn-primary:hover {
+    background: var(--brand-deep);
+    box-shadow: 0 20px 25px -5px rgba(17, 29, 18, 0.16), 0 8px 10px -6px rgba(17, 29, 18, 0.12);
+  }
 
-/* A soft warm veil rising from the base of each portrait, so the arch reads
-   as lamplit rather than a flat cut-out */
-.portrait-veil {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 42%;
-  background: linear-gradient(to top, rgba(30, 10, 13, 0.28), transparent);
-  pointer-events: none;
-}
+  /* On the moss rate card and the dark bands: white fill, sage ink */
+  .btn-light {
+    background: var(--surface);
+    color: var(--brand-deep);
+  }
+  .btn-light:hover {
+    background: var(--canvas);
+    box-shadow: 0 10px 15px -3px rgba(17, 29, 18, 0.2);
+  }
 
-/* Mahogany scrim over a photo set into a feature card — keeps ivory text
-   legible at the base while the portrait breathes through toward the top */
-.card-photo-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgba(58, 20, 24, 0.94) 0%,
-    rgba(58, 20, 24, 0.72) 34%,
-    rgba(58, 20, 24, 0.4) 68%,
-    rgba(58, 20, 24, 0.28) 100%
-  );
-}
+  /* Outlined, for the secondary action over a photograph */
+  .btn-outline-band {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+  }
+  .btn-outline-band:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.7);
+  }
 
-/* Warm bordeaux scrim over the full-bleed hero photo — readable at top and base */
-.hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(38, 14, 17, 0.62) 0%,
-    rgba(38, 14, 17, 0.34) 42%,
-    rgba(30, 10, 13, 0.78) 100%
-  );
-}
+  .btn-outline {
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .btn-outline:hover {
+    border-color: var(--brand);
+    color: var(--brand-deep);
+  }
 
-/* Pill badge above the hero headline, outlined in ivory */
-.hero-badge {
-  display: inline-block;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--on-band) 42%, transparent);
-  background: rgba(30, 10, 13, 0.3);
-  padding: 0.45rem 1.15rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--on-band) 94%, transparent);
-}
-html[lang="fa"] .hero-badge {
-  letter-spacing: 0.05em;
-}
+  @media (prefers-reduced-motion: no-preference) {
+    .btn-primary:hover,
+    .btn-light:hover,
+    .btn-outline:hover {
+      transform: translateY(-2px);
+    }
+  }
 
-/* Warm glow behind the closing band, like a lamp in the mahogany room */
-.warm-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(58% 78% at 50% 118%, color-mix(in srgb, var(--tile) 30%, transparent), transparent 60%),
-    radial-gradient(46% 56% at 84% -14%, color-mix(in srgb, var(--tile) 20%, transparent), transparent 58%);
-  opacity: 0.5;
+  /*
+    Cards: white on cream, an almost-invisible sage border that warms on hover,
+    and a wide soft shadow rather than a dark one.
+  */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    transition:
+      border-color 0.3s ease,
+      box-shadow 0.3s ease,
+      transform 0.3s ease;
+  }
+  .card-hover:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 20px 25px -5px rgba(17, 29, 18, 0.06), 0 8px 10px -6px rgba(17, 29, 18, 0.05);
+  }
+
+  /* Small tinted square holding a section icon */
+  .icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    background: var(--brand-wash);
+    color: var(--brand-deep);
+    transition: background-color 0.2s ease;
+  }
+  .group:hover .icon-tile {
+    background: var(--brand-tint);
+  }
+
+  /* Gold is rationed to a single pill badge on a feature card */
+  .badge-gold {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+    background: color-mix(in srgb, var(--gold-soft) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold-soft) 45%, transparent);
+    border-radius: 999px;
+    padding: 0.25rem 0.6rem;
+  }
+  html[lang="fa"] .badge-gold {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /*
+    Hero veils: a moss-to-sage diagonal that grounds the type, plus a second
+    darkening from the top so the transparent masthead stays legible.
+  */
+  .hero-veil {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 45%),
+      linear-gradient(
+        to bottom right,
+        rgba(17, 29, 18, 0.82) 0%,
+        rgba(31, 53, 32, 0.55) 50%,
+        rgba(107, 155, 107, 0.32) 100%
+      );
+  }
+
+  /*
+    The closing band: a lighter scrim than the hero's, dark enough at the
+    centre to hold white type over the sunrise, light at the edges so the
+    photograph still reads as a photograph.
+  */
+  .cta-veil {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(17, 29, 18, 0.2), rgba(17, 29, 18, 0.34)),
+      radial-gradient(ellipse 65% 75% at 50% 50%, rgba(17, 29, 18, 0.3), transparent 78%);
+  }
+
+  /* A softer version for a photo used as texture behind a dark band */
+  .band-veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom right, rgba(17, 29, 18, 0.94), rgba(31, 53, 32, 0.9));
+  }
+
+  /* The oversized decorative quotation mark behind the voices carousel */
+  .quote-glyph {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: 10rem;
+    line-height: 1;
+    color: rgba(163, 195, 163, 0.22);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  /*
+    Therapist portraits: an arch — a full elliptical sweep across the top,
+    barely-rounded corners at the foot. Symmetric, so it needs no RTL mirror.
+  */
+  .portrait-arch {
+    border-radius: 50% 50% var(--radius-card) var(--radius-card) /
+      34% 34% var(--radius-card) var(--radius-card);
+  }
+
+  /* Therapist and client quotes: the serif in its true italic */
+  .pull-quote {
+    font-family: var(--font-display), var(--font-markazi), var(--font-vazirmatn), Georgia, serif;
+    font-style: italic;
+  }
+  html[lang="fa"] .pull-quote {
+    font-style: normal;
+    line-height: 1.9;
+  }
 }
 
 ::selection {
@@ -254,30 +406,25 @@ html[lang="fa"] .hero-badge {
   outline-offset: 2px;
 }
 
-/* Entrance + scroll motion, gated for reduced-motion (MOTION_INTENSITY 4) */
+/* Hero entrance, gated for reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
     animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .rise-1 { animation-delay: 0.08s; }
-  .rise-2 { animation-delay: 0.16s; }
-  .rise-3 { animation-delay: 0.24s; }
+  .rise-1 { animation-delay: 0.1s; }
+  .rise-2 { animation-delay: 0.2s; }
+  .rise-3 { animation-delay: 0.3s; }
+  .rise-4 { animation-delay: 0.4s; }
   @keyframes rise {
     from { opacity: 0; transform: translateY(18px); }
     to { opacity: 1; transform: none; }
   }
 
-  /* Scroll-reveal for below-fold sections — progressive enhancement only.
-     Base state is fully visible, so unsupported browsers lose nothing. */
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-up linear both;
-      animation-timeline: view();
-      animation-range: entry 2% cover 24%;
-    }
-    @keyframes reveal-up {
-      from { opacity: 0; transform: translateY(24px); }
-      to { opacity: 1; transform: none; }
-    }
+  .scroll-cue {
+    animation: scroll-cue 1.8s ease-in-out infinite;
+  }
+  @keyframes scroll-cue {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
   }
 }

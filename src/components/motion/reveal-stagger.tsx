@@ -40,16 +40,12 @@ export function RevealStagger({
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.12 }}
-      variants={
-        reduce
-          ? undefined
-          : {
-              hidden: {},
-              show: {
-                transition: { staggerChildren: stagger },
-              },
-            }
-      }
+      variants={{
+        hidden: {},
+        show: {
+          transition: { staggerChildren: reduce ? 0 : stagger },
+        },
+      }}
     >
       {children}
     </Component>
@@ -73,18 +69,17 @@ export function RevealStaggerItem({
   return (
     <Component
       className={className}
-      variants={
-        reduce
-          ? undefined
-          : {
-              hidden: { opacity: 0, y: 22 },
-              show: {
-                opacity: 1,
-                y: 0,
-                transition: { duration: 0.55, ease },
-              },
-            }
-      }
+      // The `hidden` variant is serialized into SSR markup, so it must not
+      // depend on `reduce` (null on the server) — reduced motion is expressed
+      // via a zero-duration transition instead, which never reaches the HTML.
+      variants={{
+        hidden: { opacity: 0, y: 22 },
+        show: {
+          opacity: 1,
+          y: 0,
+          transition: reduce ? { duration: 0 } : { duration: 0.55, ease },
+        },
+      }}
     >
       {children}
     </Component>

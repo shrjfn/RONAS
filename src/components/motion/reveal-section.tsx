@@ -7,7 +7,7 @@ type RevealSectionProps = {
   children: ReactNode;
   className?: string;
   delay?: number;
-  as?: "div" | "section" | "article" | "footer";
+  as?: "div" | "section" | "article" | "aside" | "footer";
 };
 
 export function RevealSection({
@@ -22,14 +22,17 @@ export function RevealSection({
   return (
     <Component
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
+      // `initial` is serialized into SSR markup, so it must not depend on
+      // `reduce` (null on the server) — reduced motion is expressed via a
+      // zero-duration transition instead, which never reaches the HTML.
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.18 }}
-      transition={{
-        duration: 0.65,
-        delay,
-        ease: [0.16, 1, 0.3, 1],
-      }}
+      transition={
+        reduce
+          ? { duration: 0 }
+          : { duration: 0.65, delay, ease: [0.16, 1, 0.3, 1] }
+      }
     >
       {children}
     </Component>

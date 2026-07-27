@@ -8,6 +8,7 @@ import { CONCERNS, DIALECTS, type Concern, type Dialect } from "../constants";
 
 export function TherapistProfileForm() {
   const t = useTranslations("Onboarding");
+  const tLanding = useTranslations("Landing");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [specialties, setSpecialties] = useState<Concern[]>([]);
@@ -45,13 +46,17 @@ export function TherapistProfileForm() {
     });
   }
 
-  const inputClass = "mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5";
+  // Same field and chip language as the client intake, so a therapist and a
+  // client are demonstrably filling in forms on the same site.
+  const inputClass =
+    "mt-1.5 w-full rounded-btn border border-line bg-canvas px-3.5 py-2.5 text-ink outline-none transition-colors focus:border-brand";
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-xl space-y-5">
+    <form onSubmit={handleSubmit} className="w-full space-y-5">
       <div>
-        <h1 className="display text-3xl font-semibold">{t("therapist.title")}</h1>
-        <p className="mt-3 text-mist">{t("therapist.body")}</p>
+        <span className="eyebrow">{tLanding("footer.joinNetwork")}</span>
+        <h2 className="display mt-3 text-3xl text-balance">{t("therapist.title")}</h2>
+        <p className="mt-3 leading-relaxed text-mist">{t("therapist.body")}</p>
       </div>
 
       <label className="block text-sm">
@@ -90,8 +95,8 @@ export function TherapistProfileForm() {
               onClick={() => toggle(specialties, setSpecialties, c)}
               className={`rounded-full border px-4 py-1.5 text-sm transition active:scale-[0.98] ${
                 specialties.includes(c)
-                  ? "border-brand bg-brand-soft font-medium"
-                  : "border-line text-mist hover:bg-surface"
+                  ? "border-brand bg-brand-wash font-medium text-ink"
+                  : "border-line text-mist hover:border-line-strong hover:bg-canvas"
               }`}
             >
               {t(`concerns.${c}`)}
@@ -111,8 +116,8 @@ export function TherapistProfileForm() {
               onClick={() => toggle(dialects, setDialects, d)}
               className={`rounded-full border px-4 py-1.5 text-sm transition active:scale-[0.98] ${
                 dialects.includes(d)
-                  ? "border-brand bg-brand-soft font-medium"
-                  : "border-line text-mist hover:bg-surface"
+                  ? "border-brand bg-brand-wash font-medium text-ink"
+                  : "border-line text-mist hover:border-line-strong hover:bg-canvas"
               }`}
             >
               {t(`dialects.${d}`)}
@@ -159,11 +164,11 @@ export function TherapistProfileForm() {
       <button
         type="submit"
         disabled={pending || specialties.length === 0 || dialects.length === 0}
-        className="w-full rounded-full bg-brand py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+        className="btn btn-primary w-full py-3.5 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
       >
         {t("therapist.submit")}
       </button>
-      <p className="text-sm text-mist">{t("therapist.vettingNote")}</p>
+      <p className="text-sm leading-relaxed text-mist">{t("therapist.vettingNote")}</p>
     </form>
   );
 }

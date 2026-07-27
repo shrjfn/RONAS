@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Figtree, Vazirmatn, Markazi_Text, Newsreader } from "next/font/google";
+import { Inter, Vazirmatn, Markazi_Text, Playfair_Display } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
-// Latin body face: Figtree — a warm humanist sans that reads friendly and calm.
-const figtree = Figtree({
+// Latin body face: Inter — a neutral grotesque that stays out of the serif's
+// way and holds up at the small letterspaced sizes used for labels.
+const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],
 });
@@ -17,15 +18,15 @@ const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
 });
 
-// Latin display face: Newsreader — a warm, low-drama editorial serif with a
-// true italic used for the emphasised word in headlines.
-const newsreader = Newsreader({
+// Latin display face: Playfair Display — a high-contrast editorial serif set
+// bold for headlines, with a true italic for the emphasised phrase.
+const playfair = Playfair_Display({
   variable: "--font-display",
   subsets: ["latin"],
   style: ["normal", "italic"],
 });
 
-// Persian display fallback — Newsreader has no Arabic script, so fa headlines
+// Persian display fallback — Playfair has no Arabic script, so fa headlines
 // fall through to Markazi Text (Persian letterform heritage, designed by
 // Borna Izadpanah), then Vazirmatn.
 const markazi = Markazi_Text({
@@ -64,10 +65,9 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={dir}
-      className={`${figtree.variable} ${newsreader.variable} ${vazirmatn.variable} ${markazi.variable} h-full antialiased`}
+      className={`${inter.variable} ${playfair.variable} ${vazirmatn.variable} ${markazi.variable} h-full antialiased`}
     >
       <body className={`min-h-full flex flex-col ${fontClass}`}>
-        <div className="stains" aria-hidden />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RONAS — User journeys · مسیرهای کاربری</title>
+
+<style>
+  :root {
+    color-scheme: light dark;
+    --canvas: #fafaf8;
+    --surface: #ffffff;
+    --ink: #203621;
+    --mist: #6b816b;
+    --line: #e4ede4;
+    --line-strong: #a3c3a3;
+    --brand: #6b9b6b;
+    --brand-deep: #578257;
+    --brand-wash: #f3f7f3;
+    --brand-tint: #e4ede4;
+    --on-brand: #ffffff;
+    --band: #111d12;
+    --band-2: #1f3520;
+    --on-band: #ffffff;
+    --band-mist: #9db09c;
+    --highlight-deep: #7dad7d;
+    --gold: #d4b85a;
+    --gold-ink: #8a6f1e;
+    --gold-wash: #faf5e4;
+
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --fa: "Vazirmatn", "Noto Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #111d12;
+      --surface: #172618;
+      --ink: #e8efe7;
+      --mist: #9db09c;
+      --line: #253a26;
+      --line-strong: #3d5c3f;
+      --brand: #8dbb8d;
+      --brand-deep: #a8cfa8;
+      --brand-wash: #182a19;
+      --brand-tint: #1e3320;
+      --on-brand: #0c160c;
+      --band: #0b140c;
+      --band-2: #142314;
+      --on-band: #ffffff;
+      --band-mist: #8ba18a;
+      --highlight-deep: #a3c3a3;
+      --gold: #d4b85a;
+      --gold-ink: #e2ce82;
+      --gold-wash: #241f0e;
+    }
+  }
+
+  :root[data-theme="light"] {
+    --canvas: #fafaf8;
+    --surface: #ffffff;
+    --ink: #203621;
+    --mist: #6b816b;
+    --line: #e4ede4;
+    --line-strong: #a3c3a3;
+    --brand: #6b9b6b;
+    --brand-deep: #578257;
+    --brand-wash: #f3f7f3;
+    --brand-tint: #e4ede4;
+    --on-brand: #ffffff;
+    --band: #111d12;
+    --band-2: #1f3520;
+    --on-band: #ffffff;
+    --band-mist: #9db09c;
+    --highlight-deep: #7dad7d;
+    --gold: #d4b85a;
+    --gold-ink: #8a6f1e;
+    --gold-wash: #faf5e4;
+  }
+
+  :root[data-theme="dark"] {
+    --canvas: #111d12;
+    --surface: #172618;
+    --ink: #e8efe7;
+    --mist: #9db09c;
+    --line: #253a26;
+    --line-strong: #3d5c3f;
+    --brand: #8dbb8d;
+    --brand-deep: #a8cfa8;
+    --brand-wash: #182a19;
+    --brand-tint: #1e3320;
+    --on-brand: #0c160c;
+    --band: #0b140c;
+    --band-2: #142314;
+    --on-band: #ffffff;
+    --band-mist: #8ba18a;
+    --highlight-deep: #a3c3a3;
+    --gold: #d4b85a;
+    --gold-ink: #e2ce82;
+    --gold-wash: #241f0e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- language switching ---------- */
+
+  [data-lang="fa"] .en-only { display: none !important; }
+  :root:not([data-lang="fa"]) .fa-only { display: none !important; }
+
+  [data-lang="fa"] body { font-family: var(--fa); line-height: 1.8; }
+  [data-lang="fa"] h1,
+  [data-lang="fa"] h2,
+  [data-lang="fa"] .step-title,
+  [data-lang="fa"] .cell strong { font-family: var(--fa); }
+  [data-lang="fa"] .eyebrow,
+  [data-lang="fa"] .kkey,
+  [data-lang="fa"] .phase-title,
+  [data-lang="fa"] .moment-head,
+  [data-lang="fa"] .lane-label,
+  [data-lang="fa"] .branch .if,
+  [data-lang="fa"] .howto .k { letter-spacing: 0; }
+
+  .route, code { direction: ltr; unicode-bidi: isolate; }
+
+  .lang-toggle {
+    position: fixed; top: 14px; inset-inline-end: 14px; z-index: 10;
+    background: var(--surface); color: var(--brand-deep);
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    padding: 5px 16px; font-size: 13px; font-weight: 600;
+    font-family: var(--body); cursor: pointer;
+  }
+  .lang-toggle:hover { background: var(--brand-wash); }
+  .lang-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .lang-toggle .fa-name { font-family: var(--fa); }
+
+  .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+  .wrap-wide { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+  a { color: var(--brand-deep); }
+  code { font-family: var(--mono); font-size: 0.92em; }
+
+  /* ---------- header ---------- */
+
+  header.masthead { border-bottom: 1px solid var(--line); padding: 56px 0 40px; }
+
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--brand-deep); margin: 0 0 14px;
+  }
+
+  h1 {
+    font-family: var(--display); font-weight: 500;
+    font-size: clamp(30px, 4.5vw, 44px); line-height: 1.2;
+    margin: 0 0 16px; text-wrap: balance; max-width: 24ch;
+  }
+
+  h1 .fa-word, h2 .fa-word { font-family: var(--fa); color: var(--highlight-deep); font-weight: 500; }
+
+  .lede { color: var(--mist); max-width: 62ch; margin: 0; font-size: 16px; }
+
+  /* ---------- how to read ---------- */
+
+  .howto {
+    display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center;
+    padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--mist);
+  }
+  .howto-item { display: inline-flex; align-items: center; gap: 8px; }
+  .howto .k { margin: 0; }
+
+  /* ---------- sections ---------- */
+
+  section { padding: 52px 0 8px; }
+
+  .section-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px; }
+  .section-num { font-family: var(--display); font-size: 15px; color: var(--brand); font-variant-numeric: tabular-nums; }
+
+  h2 {
+    font-family: var(--display); font-weight: 500;
+    font-size: clamp(23px, 3vw, 30px); margin: 0; text-wrap: balance;
+  }
+  h2 .fa-word { font-size: 0.82em; margin-inline-start: 6px; }
+
+  .section-sub { color: var(--mist); max-width: 66ch; margin: 6px 0 0; }
+
+  .phase-strip {
+    display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center;
+    margin: 20px 0 0; font-size: 12px; color: var(--mist);
+  }
+  .phase-strip .p {
+    background: var(--brand-wash); border: 1px solid var(--brand-tint);
+    color: var(--brand-deep); border-radius: 999px; padding: 3px 12px; font-weight: 600;
+  }
+  .phase-strip .sep { color: var(--line-strong); }
+
+  /* ---------- flow spine ---------- */
+
+  ol.flow { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
+  ol.flow::before {
+    content: ""; position: absolute; top: 20px; bottom: 20px;
+    inset-inline-start: 17px; width: 2px; background: var(--line);
+  }
+
+  .phase-head { position: relative; padding-inline-start: 56px; padding-block: 34px 6px; }
+  .phase-head::before {
+    content: ""; position: absolute; inset-inline-start: 11px; top: 43px;
+    width: 12px; height: 12px; background: var(--brand); transform: rotate(45deg);
+    border: 2px solid var(--canvas);
+  }
+  .phase-title {
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brand-deep);
+  }
+
+  li.step { position: relative; padding-inline-start: 56px; padding-block: 12px; }
+
+  .step-marker {
+    position: absolute; inset-inline-start: 0; top: 12px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--line-strong);
+    color: var(--brand-deep);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display); font-size: 14.5px; font-variant-numeric: tabular-nums;
+  }
+
+  .step-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 18px 14px;
+  }
+
+  .step-title {
+    font-family: var(--display); font-size: 18px; font-weight: 600; line-height: 1.35;
+    margin: 0 0 10px;
+  }
+
+  .kv { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .krow { display: flex; gap: 12px; align-items: baseline; }
+  .kkey {
+    flex: none; min-width: 52px; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.13em; text-transform: uppercase; color: var(--mist);
+  }
+  .kval { margin: 0; font-size: 13.5px; line-height: 1.75; }
+  .krow.does .kval { font-size: 14.5px; }
+  .krow.then .kkey { color: var(--highlight-deep); }
+  .krow.then .kval { color: var(--brand-deep); font-weight: 500; }
+  .krow.note .kval { color: var(--mist); font-size: 12.5px; }
+
+  .route {
+    font-family: var(--mono); font-size: 11px;
+    background: var(--brand-wash); border: 1px solid var(--brand-tint); color: var(--brand-deep);
+    border-radius: 5px; padding: 1.5px 7px; white-space: nowrap;
+  }
+
+  .ui-btn {
+    display: inline-block; background: var(--brand); color: var(--on-brand);
+    border-radius: 10px; padding: 1px 11px; font-size: 12.5px; font-weight: 600;
+    white-space: nowrap; line-height: 1.7;
+  }
+  .ui-btn.ghost { background: transparent; color: var(--brand-deep); border: 1px solid var(--line-strong); }
+  .opt {
+    display: inline-block; border: 1px solid var(--line-strong); color: var(--ink);
+    border-radius: 999px; padding: 0 9px; font-size: 12px; white-space: nowrap; line-height: 1.7;
+  }
+  .fa-inline { font-family: var(--fa); }
+
+  .branch {
+    margin-top: 10px; padding: 8px 13px; font-size: 12.5px; line-height: 1.75;
+    background: var(--gold-wash);
+    border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+    border-inline-start: 3px solid var(--gold);
+    border-radius: 6px; color: var(--ink);
+  }
+  .branch .if {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gold-ink); margin-inline-end: 6px;
+  }
+  .branch.alt {
+    background: var(--brand-wash); border: 1px solid var(--brand-tint);
+    border-inline-start: 3px solid var(--brand);
+  }
+  .branch.alt .if { color: var(--brand-deep); }
+
+  /* ---------- swimlane ---------- */
+
+  .lane-scroll {
+    overflow-x: auto; margin-top: 26px; padding-bottom: 22px;
+    scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  }
+  .lanes { display: grid; grid-template-columns: 108px repeat(6, 205px); gap: 10px; width: max-content; }
+  .moment-head {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--mist); padding: 0 4px 6px; align-self: end;
+  }
+  .moment-head .n { font-family: var(--display); color: var(--brand); letter-spacing: 0; margin-inline-end: 6px; }
+  .lane-label {
+    writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--mist); border-inline-end: 2px solid var(--brand-tint); padding: 12px 0;
+  }
+  .lane-label.backstage { color: var(--band-mist); border-color: var(--band-2); }
+  .cell {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; font-size: 12.5px; line-height: 1.6; color: var(--ink);
+  }
+  .cell strong { display: block; font-family: var(--display); font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .cell.backstage { background: var(--band); border-color: var(--band-2); color: var(--band-mist); }
+  .cell.backstage strong { color: var(--on-band); }
+  .cell .route { margin-top: 6px; display: inline-block; }
+  .cell.backstage .route { background: var(--band-2); border-color: var(--band-2); color: var(--highlight-deep); }
+
+  /* ---------- crisis strip / footer ---------- */
+
+  .crisis {
+    margin: 56px 0 0; padding: 18px 22px; display: flex; gap: 14px; align-items: baseline;
+    border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+    background: var(--gold-wash); border-radius: 8px;
+  }
+  .crisis .mark { font-family: var(--display); font-size: 20px; color: var(--gold-ink); flex: none; }
+  .crisis p { margin: 0; font-size: 13.5px; max-width: 90ch; }
+  .crisis strong { color: var(--gold-ink); }
+
+  footer {
+    margin-top: 56px; border-top: 1px solid var(--line); padding: 22px 0 48px;
+    font-size: 12.5px; color: var(--mist);
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<button class="lang-toggle" id="lang-toggle" type="button">
+  <span class="en-only fa-name" lang="fa">فارسی</span><span class="fa-only">English</span>
+</button>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">
+      <span class="en-only">RONAS · Product experience · Click-level walkthrough</span>
+      <span class="fa-only" lang="fa">روناس · تجربهٔ محصول · گام‌به‌گام، کلیک‌به‌کلیک</span>
+    </p>
+    <h1>
+      <span class="en-only">Two journeys, one <span class="fa-word" lang="fa" dir="rtl">جلسه</span> — every click of the way</span>
+      <span class="fa-only" lang="fa">دو مسیر، یک جلسه — کلیک‌به‌کلیک</span>
+    </h1>
+    <p class="lede">
+      <span class="en-only">
+        Every click a client or therapist makes in RONAS. Titles tell the story; the rows
+        give the exact screen, button, and result — all from the real app.
+      </span>
+      <span class="fa-only" lang="fa">
+        همهٔ کلیک‌های مراجع و درمانگر در روناس. عنوان‌ها داستان را می‌گویند؛ ردیف‌ها
+        صفحه، دکمه و نتیجه را نشان می‌دهند — همه از اپ واقعی.
+      </span>
+    </p>
+  </header>
+
+  <div class="howto" role="list">
+    <span class="howto-item" role="listitem"><span class="kkey k"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+      <span><span class="en-only">the screen</span><span class="fa-only" lang="fa">صفحه</span></span> <span class="route">/route</span></span>
+    <span class="howto-item" role="listitem"><span class="kkey k"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+      <span><span class="en-only">the click</span><span class="fa-only" lang="fa">کلیک</span></span> <span class="ui-btn"><span class="en-only">Button label</span><span class="fa-only" lang="fa">برچسب دکمه</span></span></span>
+    <span class="howto-item" role="listitem"><span class="kkey k" style="color: var(--highlight-deep);"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+      <span><span class="en-only">the result</span><span class="fa-only" lang="fa">نتیجه</span></span></span>
+    <span class="howto-item" role="listitem"><span class="kkey k" style="color: var(--gold-ink);"><span class="en-only">If…</span><span class="fa-only" lang="fa">اگر…</span></span>
+      <span><span class="en-only">a branch</span><span class="fa-only" lang="fa">یک شاخه</span></span></span>
+  </div>
+
+  <!-- ============================================================ -->
+  <section aria-labelledby="client-journey">
+    <div class="section-head">
+      <span class="section-num"><span class="en-only">01</span><span class="fa-only" lang="fa">۰۱</span></span>
+      <h2 id="client-journey">
+        <span class="en-only">The client, click by click<span class="fa-word" lang="fa" dir="rtl">مسیر مراجع</span></span>
+        <span class="fa-only" lang="fa">مراجع، کلیک‌به‌کلیک</span>
+      </h2>
+    </div>
+    <p class="section-sub">
+      <span class="en-only">22 steps from first visit to steady care. Intake comes first —
+        sign-up is the wizard's last step.</span>
+      <span class="fa-only" lang="fa">۲۲ گام از نخستین بازدید تا تداوم مراقبت. ارزیابی اول انجام می‌شود —
+        ثبت‌نام آخرین گام ویزارد است.</span>
+    </p>
+    <div class="phase-strip" aria-hidden="true">
+      <span class="p"><span class="en-only">Arrive</span><span class="fa-only" lang="fa">ورود</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Intake</span><span class="fa-only" lang="fa">ارزیابی</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Match</span><span class="fa-only" lang="fa">هم‌خوانی</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Book</span><span class="fa-only" lang="fa">رزرو</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Pay</span><span class="fa-only" lang="fa">پرداخت</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Session day</span><span class="fa-only" lang="fa">روز جلسه</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Between sessions</span><span class="fa-only" lang="fa">میان جلسات</span></span>
+    </div>
+
+    <ol class="flow">
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 1 · Arrive</span><span class="fa-only" lang="fa">مرحلهٔ ۱ · ورود</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">1</span><span class="fa-only">۱</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Land on the site</span><span class="fa-only" lang="fa">ورود به سایت</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/en · /fa</span> <span class="en-only">— the marketing page, in their language</span><span class="fa-only" lang="fa">— صفحهٔ معرفی، به زبان خودش</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Find your therapist</span></span><span class="fa-only" lang="fa">روی <span class="ui-btn">درمانگر خود را پیدا کنید</span> کلیک می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ the intake wizard. No account needed yet.</span><span class="fa-only" lang="fa">← ویزارد ارزیابی. هنوز نیازی به حساب نیست.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 2 · Intake</span><span class="fa-only" lang="fa">مرحلهٔ ۲ · ارزیابی</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">2</span><span class="fa-only">۲</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Say why they're here</span><span class="fa-only" lang="fa">دلیل مراجعه را می‌گوید</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/onboarding</span> <span class="en-only">— step 1 of 5, "What brings you here?"</span><span class="fa-only" lang="fa">— گام ۱ از ۵، «چه چیزی شما را به اینجا آورده است؟»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Picks one or more — <span class="opt">Anxiety</span> <span class="opt">Depression</span> <span class="opt">Relationships</span> <span class="opt">Family</span> <span class="opt">Migration</span> <span class="opt">Identity</span> <span class="opt">Grief</span> <span class="opt">Stress</span> — then <span class="ui-btn">Continue</span></span>
+                <span class="fa-only" lang="fa">یک یا چند گزینه را انتخاب می‌کند — <span class="opt">اضطراب</span> <span class="opt">افسردگی</span> <span class="opt">روابط</span> <span class="opt">روابط خانوادگی</span> <span class="opt">مهاجرت و سازگاری</span> <span class="opt">هویت و تعلق</span> <span class="opt">سوگ و فقدان</span> <span class="opt">استرس و فرسودگی</span> — سپس <span class="ui-btn">ادامه</span></span>
+              </p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Continue unlocks after one pick. Emergency resources stay pinned under every step.</span><span class="fa-only" lang="fa">تا چیزی انتخاب نشود «ادامه» قفل است. منابع اضطراری زیر همهٔ گام‌ها ثابت است.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">3</span><span class="fa-only">۳</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Pick the therapy language</span><span class="fa-only" lang="fa">زبان درمان را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="en-only">Step 2 of 5 — "Which language feels like home?"</span><span class="fa-only" lang="fa">گام ۲ از ۵ — «کدام زبان برایتان حس خانه دارد؟»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Picks <span class="opt">Persian<span class="fa-inline" lang="fa"> فارسی</span></span> <span class="opt">Dari</span> or <span class="opt">English</span>, then <span class="ui-btn">Continue</span></span>
+                <span class="fa-only" lang="fa"><span class="opt">فارسی</span> <span class="opt">دری</span> یا <span class="opt">انگلیسی</span> را انتخاب می‌کند، سپس <span class="ui-btn">ادامه</span></span>
+              </p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">4</span><span class="fa-only">۴</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Set the budget</span><span class="fa-only" lang="fa">بودجه را مشخص می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="en-only">Step 3 of 5 — "What works for your budget?"</span><span class="fa-only" lang="fa">گام ۳ از ۵ — «چه هزینه‌ای برایتان مناسب است؟»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Picks <span class="opt">Standard · up to $65</span> <span class="opt">Reduced · up to $50</span> or <span class="opt">Sliding · up to $40</span>, then <span class="ui-btn">Continue</span></span>
+                <span class="fa-only" lang="fa"><span class="opt">استاندارد · تا ۶۵ دلار</span> <span class="opt">کاهش‌یافته · تا ۵۰ دلار</span> یا <span class="opt">پلکانی · تا ۴۰ دلار</span> را انتخاب می‌کند، سپس <span class="ui-btn">ادامه</span></span>
+              </p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">This caps the price of every therapist shown — a filter, not a negotiation.</span><span class="fa-only" lang="fa">این انتخاب سقف قیمت درمانگرانِ نمایش‌داده‌شده است — فیلتر است، نه چانه‌زنی.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">5</span><span class="fa-only">۵</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Add a note — optional</span><span class="fa-only" lang="fa">یادداشت اختیاری می‌نویسد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="en-only">Step 4 of 5 — a free-text note, up to 2,000 characters</span><span class="fa-only" lang="fa">گام ۴ از ۵ — یادداشت آزاد، تا ۲٬۰۰۰ نویسه</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Writes or skips, then <span class="ui-btn">Continue</span></span><span class="fa-only" lang="fa">می‌نویسد یا رد می‌شود، سپس <span class="ui-btn">ادامه</span></span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">6</span><span class="fa-only">۶</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Create the account</span><span class="fa-only" lang="fa">حساب می‌سازد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="en-only">Step 5 of 5 — "Almost there — create your account"</span><span class="fa-only" lang="fa">گام ۵ از ۵ — «یک قدم مانده — حساب خود را بسازید»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Enters name, email, password (8+), then <span class="ui-btn">Create my account &amp; find matches</span></span><span class="fa-only" lang="fa">نام، ایمیل و گذرواژه (۸+) را وارد می‌کند، سپس <span class="ui-btn">ساخت حساب و یافتن درمانگر</span></span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ answers saved; timezone auto-detected; the note encrypted and scanned for crisis language → <code>/matches</code></span><span class="fa-only" lang="fa">← پاسخ‌ها ذخیره می‌شود؛ منطقهٔ زمانی خودکار ثبت، یادداشت رمزگذاری و از نظر بحران بررسی می‌شود ← <code>/matches</code></span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Signed-in users skip this and click <span class="ui-btn">Find my matches</span>.</span><span class="fa-only" lang="fa">کاربر واردشده این گام را ندارد و <span class="ui-btn">درمانگران من را پیدا کن</span> را می‌زند.</span></p></div>
+          </div>
+          <div class="branch"><span class="if"><span class="en-only">If crisis language is found</span><span class="fa-only" lang="fa">اگر نشانهٔ بحران دیده شود</span></span>
+            <span class="en-only">A "Please pause for a moment" panel with emergency resources replaces the wizard. Continuing requires <span class="ui-btn">I understand — continue to matching</span>. When uncertain, resources are shown.</span>
+            <span class="fa-only" lang="fa">پنل «لطفاً لحظه‌ای مکث کنید» با منابع اضطراری جای ویزارد را می‌گیرد. تنها راه ادامه <span class="ui-btn">متوجه شدم — ادامه به همتاسازی</span> است. در تردید، نمایش منابع اولویت دارد.</span></div>
+          <div class="branch"><span class="if"><span class="en-only">If the email already exists</span><span class="fa-only" lang="fa">اگر ایمیل تکراری باشد</span></span>
+            <span class="en-only">"An account with this email already exists" + a sign-in link.</span>
+            <span class="fa-only" lang="fa">«حسابی با این ایمیل وجود دارد» + پیوند ورود.</span></div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 3 · Match</span><span class="fa-only" lang="fa">مرحلهٔ ۳ · هم‌خوانی</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">7</span><span class="fa-only">۷</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Meet the matches</span><span class="fa-only" lang="fa">با پیشنهادها روبه‌رو می‌شود</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/matches</span>
+                <span class="en-only">— "Therapists chosen for you", ranked cards, the top one badged <span class="opt">Best match</span></span>
+                <span class="fa-only" lang="fa">— «درمانگرانی که برای شما انتخاب شده‌اند»، کارت‌های رتبه‌بندی‌شده، اولی با نشان <span class="opt">بهترین گزینه</span></span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Reads photos, headlines, prices, bios, specialty and dialect chips</span><span class="fa-only" lang="fa">عکس‌ها، معرفی‌ها، قیمت‌ها و برچسب‌های تخصص و زبان را می‌خواند</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Code alone decides who appears: approved, right dialect, within budget. AI can reorder matches but never add to them.</span><span class="fa-only" lang="fa">فقط کد تعیین می‌کند چه کسی نمایش داده شود: تأییدشده، زبان درست، در سقف بودجه. هوش مصنوعی فقط ترتیب را عوض می‌کند — هرگز کسی را اضافه نمی‌کند.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">8</span><span class="fa-only">۸</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Choose the therapist</span><span class="fa-only" lang="fa">درمانگر را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Choose this therapist</span> on a card</span><span class="fa-only" lang="fa">روی <span class="ui-btn">انتخاب این درمانگر</span> کلیک می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ saved instantly; the badge flips to <span class="opt">Your therapist</span></span><span class="fa-only" lang="fa">← بلافاصله ذخیره می‌شود؛ نشان کارت به <span class="opt">درمانگر شما</span> تغییر می‌کند</span></p></div>
+          </div>
+          <div class="branch alt"><span class="if"><span class="en-only">Change of heart</span><span class="fa-only" lang="fa">اگر نظرش عوض شد</span></span>
+            <span class="en-only"><span class="ui-btn ghost">Rematch — choose someone else</span> clears the choice, penalty-free. <span class="ui-btn ghost">Update my answers</span> reopens the intake.</span>
+            <span class="fa-only" lang="fa"><span class="ui-btn ghost">تغییر درمانگر</span> انتخاب را بدون هیچ جریمه‌ای پاک می‌کند. <span class="ui-btn ghost">به‌روزرسانی پاسخ‌هایم</span> ویزارد را دوباره باز می‌کند.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">9</span><span class="fa-only">۹</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Start booking</span><span class="fa-only" lang="fa">رزرو را شروع می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Book a session</span> on the chosen card</span><span class="fa-only" lang="fa">روی <span class="ui-btn">رزرو جلسه</span> در کارت انتخاب‌شده کلیک می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ <code>/book</code> — "Schedule with {therapist}"</span><span class="fa-only" lang="fa">← <code>/book</code> — «تعیین وقت با {درمانگر}»</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 4 · Book</span><span class="fa-only" lang="fa">مرحلهٔ ۴ · رزرو</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">10</span><span class="fa-only">۱۰</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Pick a date</span><span class="fa-only" lang="fa">روز را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/book</span>
+                <span class="en-only">— a two-week date rail; each day shows its open slots, full days greyed out</span>
+                <span class="fa-only" lang="fa">— نوار تاریخ دوهفته‌ای؛ هر روز وقت‌های خالی‌اش را نشان می‌دهد، روزهای پُر خاکستری‌اند</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks a day</span><span class="fa-only" lang="fa">روی یک روز کلیک می‌کند</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Open times = weekly hours minus busy blocks, time off, and bookings. Computed in UTC, DST-safe.</span><span class="fa-only" lang="fa">وقت‌های خالی = ساعت‌های هفتگی منهای بازه‌های مشغول، مرخصی و رزروها. محاسبه در UTC، مقاوم به ساعت فصلی.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">11</span><span class="fa-only">۱۱</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Pick a time</span><span class="fa-only" lang="fa">ساعت را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks a time — all shown in their own timezone. No math.</span><span class="fa-only" lang="fa">روی یک ساعت کلیک می‌کند — همه به وقتِ خود اوست. بدون محاسبه.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">12</span><span class="fa-only">۱۲</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Pick a format</span><span class="fa-only" lang="fa">نوع جلسه را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Picks <span class="opt">Video</span> (default), <span class="opt">Audio only</span>, or <span class="opt">Text chat</span></span>
+                <span class="fa-only" lang="fa"><span class="opt">ویدیویی</span> (پیش‌فرض)، <span class="opt">فقط صوتی</span> یا <span class="opt">گفت‌وگوی متنی</span></span>
+              </p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">13</span><span class="fa-only">۱۳</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Continue to payment</span><span class="fa-only" lang="fa">به پرداخت می‌رود</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Continue</span> — under it: "Next: choose how you'd like to pay."</span><span class="fa-only" lang="fa">روی <span class="ui-btn">ادامه</span> کلیک می‌کند — زیر آن: «مرحلهٔ بعد: انتخاب شیوهٔ پرداخت.»</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ <code>/plans</code> with the chosen slot and format. <strong>Nothing is booked yet.</strong></span><span class="fa-only" lang="fa">← <code>/plans</code> با همان زمان و نوع جلسه. <strong>هنوز چیزی رزرو نشده.</strong></span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 5 · Pay</span><span class="fa-only" lang="fa">مرحلهٔ ۵ · پرداخت</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">14</span><span class="fa-only">۱۴</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Choose how to pay</span><span class="fa-only" lang="fa">شیوهٔ پرداخت را انتخاب می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/plans</span> <span class="en-only">— three cards side by side</span><span class="fa-only" lang="fa">— سه کارت کنار هم</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Picks <span class="opt">Single session</span>, <span class="opt">4-session package</span> (auto-renew option), or <span class="opt">RONAS Care monthly</span> (recurring 4-week calendar). Gift codes work on single sessions.</span>
+                <span class="fa-only" lang="fa"><span class="opt">تک‌جلسه</span>، <span class="opt">پکیج ۴ جلسه‌ای</span> (با گزینهٔ تمدید خودکار) یا <span class="opt">روناس کر ماهانه</span> (با تقویم سری ۴ هفته‌ای). کد هدیه برای تک‌جلسه کار می‌کند.</span>
+              </p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">If credit covers this session, the card reads "Covered by your plan" instead of a price.</span><span class="fa-only" lang="fa">اگر اعتباری جلسه را پوشش دهد، روی کارت به‌جای قیمت «تحت پوشش اشتراک شما» می‌آید.</span></p></div>
+          </div>
+          <div class="branch"><span class="if"><span class="en-only">If the slot was just taken</span><span class="fa-only" lang="fa">اگر همین حالا زمان گرفته شده باشد</span></span>
+            <span class="en-only">"That time is no longer free" → <span class="ui-btn">Choose another time</span> → back to <code>/book</code>.</span>
+            <span class="fa-only" lang="fa">«این زمان دیگر خالی نیست» ← <span class="ui-btn">انتخاب زمان دیگر</span> ← بازگشت به <code>/book</code>.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">15</span><span class="fa-only">۱۵</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Confirm — the booking happens here</span><span class="fa-only" lang="fa">تأیید — رزرو همین‌جا انجام می‌شود</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval">
+                <span class="en-only">Clicks the confirm button — <span class="ui-btn">Pay and book</span>, <span class="ui-btn">Buy 4 sessions and book this time</span>, or <span class="ui-btn">Subscribe and reserve 4 sessions</span></span>
+                <span class="fa-only" lang="fa">دکمهٔ تأیید را می‌زند — <span class="ui-btn">پرداخت و رزرو</span>، <span class="ui-btn">خرید ۴ جلسه و رزرو این زمان</span> یا <span class="ui-btn">اشتراک و رزرو ۴ جلسه</span></span>
+              </p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ the server re-checks the slot, then charges: plan credits, then package credits, then card</span><span class="fa-only" lang="fa">← سرور زمان را دوباره بررسی و به‌ترتیب تسویه می‌کند: اول اعتبار اشتراک، بعد اعتبار پکیج، آخر کارت</span></p></div>
+          </div>
+          <div class="branch"><span class="if"><span class="en-only">If credits cover it</span><span class="fa-only" lang="fa">اگر اعتبار کافی باشد</span></span>
+            <span class="en-only">Booked instantly — no card, no redirect → <code>/book/confirmed</code>.</span>
+            <span class="fa-only" lang="fa">رزرو آنی — بدون کارت و بدون درگاه ← <code>/book/confirmed</code>.</span></div>
+          <div class="branch"><span class="if"><span class="en-only">If a card is needed</span><span class="fa-only" lang="fa">اگر کارت لازم باشد</span></span>
+            <span class="en-only">→ Stripe Checkout. Paying lands on the dashboard; going back returns to this same slot.</span>
+            <span class="fa-only" lang="fa">← درگاه Stripe. پرداخت به داشبورد می‌رسد؛ بازگشت، همین زمان را نگه می‌دارد.</span></div>
+          <div class="branch alt"><span class="if"><span class="en-only">Prefers no card</span><span class="fa-only" lang="fa">اگر کارت نخواهد</span></span>
+            <span class="en-only"><span class="ui-btn ghost">Pay by bank transfer</span> → <code>/pay</code>: copy a reference, then pay via email or WhatsApp. The prefilled message holds only the reference and amount — never health details.</span>
+            <span class="fa-only" lang="fa"><span class="ui-btn ghost">پرداخت با انتقال بانکی</span> ← <code>/pay</code>: کپی شناسهٔ پرداخت، سپس ایمیل یا واتس‌اپ. پیامِ آماده فقط شناسه و مبلغ دارد — هرگز اطلاعات سلامت.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">16</span><span class="fa-only">۱۶</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">See the confirmation</span><span class="fa-only" lang="fa">تأییدیه را می‌بیند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/book/confirmed</span> <span class="en-only">— "Your session is booked", with time and format</span><span class="fa-only" lang="fa">— «جلسه شما رزرو شد»، با زمان و نوع جلسه</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Go to dashboard</span> — after copying the payment reference if paying by transfer.</span><span class="fa-only" lang="fa">روی <span class="ui-btn">رفتن به داشبورد</span> کلیک می‌کند — اگر انتقال بانکی است، اول شناسهٔ پرداخت را کپی می‌کند.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 6 · Session day</span><span class="fa-only" lang="fa">مرحلهٔ ۶ · روز جلسه</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">17</span><span class="fa-only">۱۷</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Wait for reminders</span><span class="fa-only" lang="fa">منتظر یادآورها می‌ماند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/dashboard</span> <span class="en-only">— the next session sits at the top</span><span class="fa-only" lang="fa">— جلسهٔ بعدی بالای صفحه است</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Nothing. Email + SMS reminders arrive on time; can add to Google / Outlook or download the .ics.</span><span class="fa-only" lang="fa">هیچ. ایمیل و پیامک یادآوری سر وقت می‌رسد؛ می‌تواند جلسه را به گوگل/آوت‌لوک اضافه یا ‎.ics را دانلود کند.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">18</span><span class="fa-only">۱۸</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Join when it opens</span><span class="fa-only" lang="fa">وقتی باز شد، وارد می‌شود</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/dashboard</span> <span class="en-only">— the join button appears 15 minutes before start</span><span class="fa-only" lang="fa">— دکمهٔ ورود از ۱۵ دقیقه پیش از شروع ظاهر می‌شود</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Join session</span></span><span class="fa-only" lang="fa">روی <span class="ui-btn">ورود به جلسه</span> کلیک می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ <code>/sessions/…</code> — the waiting room</span><span class="fa-only" lang="fa">← <code>/sessions/…</code> — اتاق انتظار</span></p></div>
+          </div>
+          <div class="branch alt"><span class="if"><span class="en-only">Needs to move it</span><span class="fa-only" lang="fa">اگر باید جابه‌جا کند</span></span>
+            <span class="en-only">Before the join window: <span class="ui-btn ghost">Reschedule</span> — "Pick a new time. Your payment carries over." — or <span class="ui-btn ghost">Cancel</span> under the therapist's stated policy.</span>
+            <span class="fa-only" lang="fa">پیش از بازهٔ ورود: <span class="ui-btn ghost">تغییر زمان</span> — «زمان جدیدی انتخاب کنید؛ پرداخت شما منتقل می‌شود.» — یا <span class="ui-btn ghost">لغو</span> طبق سیاست اعلام‌شدهٔ درمانگر.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">19</span><span class="fa-only">۱۹</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Have the session</span><span class="fa-only" lang="fa">جلسه را برگزار می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/sessions/[id]</span> <span class="en-only">— a private, end-to-end-encrypted video room</span><span class="fa-only" lang="fa">— اتاق ویدیوی خصوصی با رمزگذاری سرتاسری</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Talks in Persian; in-call chat if typing is easier. Leaving returns to the dashboard.</span><span class="fa-only" lang="fa">به فارسی گفت‌وگو می‌کند؛ اگر نوشتن راحت‌تر است، چت داخل جلسه هست. با خروج به داشبورد برمی‌گردد.</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">The room and a personal token are created server-side, valid 15 minutes either side. Too early: "The video room opens 15 minutes before your session starts." Nothing is recorded.</span><span class="fa-only" lang="fa">اتاق و توکن شخصی سمت سرور ساخته می‌شود و از ۱۵ دقیقه قبل تا ۱۵ دقیقه بعد معتبر است. زودتر: «اتاق ویدیو ۱۵ دقیقه پیش از شروع جلسه باز می‌شود.» هیچ‌چیز ضبط نمی‌شود.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 7 · Between sessions</span><span class="fa-only" lang="fa">مرحلهٔ ۷ · میان جلسات</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">20</span><span class="fa-only">۲۰</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Check in on mood</span><span class="fa-only" lang="fa">حالش را ثبت می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/progress</span> <span class="en-only">— mood, goals, session history</span><span class="fa-only" lang="fa">— خلق‌وخو، هدف‌ها، تاریخچهٔ جلسات</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Taps one of five mood faces (note optional), clicks <span class="ui-btn">Check in</span>. Adds goals with <span class="ui-btn ghost">Add</span> and ticks them off.</span><span class="fa-only" lang="fa">یکی از پنج چهره را انتخاب می‌کند (یادداشت اختیاری) و <span class="ui-btn">ثبت حال</span> را می‌زند. با <span class="ui-btn ghost">افزودن</span> هدف می‌سازد و تیک می‌زند.</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only"><span class="opt">Share my progress with my therapist</span> is off by default — the therapist sees nothing until the client turns it on.</span><span class="fa-only" lang="fa"><span class="opt">اشتراک‌گذاری پیشرفتم با درمانگرم</span> به‌طور پیش‌فرض خاموش است — تا روشنش نکند، درمانگر چیزی نمی‌بیند.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">21</span><span class="fa-only">۲۱</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Message between sessions</span><span class="fa-only" lang="fa">میان جلسات پیام می‌دهد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/messages</span> <span class="en-only">— a thread with the care team; support, not therapy</span><span class="fa-only" lang="fa">— گفت‌وگو با تیم مراقبت؛ پشتیبانی، نه درمان</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Writes and clicks <span class="ui-btn">Send</span></span><span class="fa-only" lang="fa">می‌نویسد و <span class="ui-btn">ارسال</span> را می‌زند</span></p></div>
+          </div>
+          <div class="branch"><span class="if"><span class="en-only">If a message contains crisis language</span><span class="fa-only" lang="fa">اگر پیام نشانهٔ بحران داشته باشد</span></span>
+            <span class="en-only">The emergency-resources banner appears above the thread immediately.</span>
+            <span class="fa-only" lang="fa">بنر منابع اضطراری بلافاصله بالای گفت‌وگو ظاهر می‌شود.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">22</span><span class="fa-only">۲۲</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Book the next session</span><span class="fa-only" lang="fa">جلسهٔ بعد را رزرو می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Book a session</span> on the dashboard and repeats steps 10–16</span><span class="fa-only" lang="fa">روی <span class="ui-btn">رزرو جلسه</span> در داشبورد کلیک می‌کند و گام‌های ۱۰ تا ۱۶ را تکرار می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ with a plan or package, credits cover it — no checkout</span><span class="fa-only" lang="fa">← با اشتراک یا پکیج، اعتبار پوشش می‌دهد — بدون درگاه</span></p></div>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+  <!-- ============================================================ -->
+  <section aria-labelledby="therapist-journey">
+    <div class="section-head">
+      <span class="section-num"><span class="en-only">02</span><span class="fa-only" lang="fa">۰۲</span></span>
+      <h2 id="therapist-journey">
+        <span class="en-only">The therapist, click by click<span class="fa-word" lang="fa" dir="rtl">مسیر درمانگر</span></span>
+        <span class="fa-only" lang="fa">درمانگر، کلیک‌به‌کلیک</span>
+      </h2>
+    </div>
+    <p class="section-sub">
+      <span class="en-only">14 steps from application to automatic payouts. Two hard gates:
+        two-factor auth before the dashboard, three-step vetting before clients see the profile.</span>
+      <span class="fa-only" lang="fa">۱۴ گام از درخواست تا واریز خودکار. دو دروازهٔ سخت:
+        تأیید دومرحله‌ای پیش از داشبورد، احراز سه‌مرحله‌ای پیش از دیده‌شدن پروفایل.</span>
+    </p>
+    <div class="phase-strip" aria-hidden="true">
+      <span class="p"><span class="en-only">Apply &amp; secure</span><span class="fa-only" lang="fa">درخواست و امنیت</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Profile</span><span class="fa-only" lang="fa">پروفایل</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Vetting</span><span class="fa-only" lang="fa">احراز صلاحیت</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Calendar</span><span class="fa-only" lang="fa">تقویم</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Payouts</span><span class="fa-only" lang="fa">دریافتی‌ها</span></span><span class="sep"><span class="en-only">→</span><span class="fa-only">←</span></span>
+      <span class="p"><span class="en-only">Practice loop</span><span class="fa-only" lang="fa">چرخهٔ درمان</span></span>
+    </div>
+
+    <ol class="flow">
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 1 · Apply &amp; secure</span><span class="fa-only" lang="fa">مرحلهٔ ۱ · درخواست و امنیت</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">1</span><span class="fa-only">۱</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Follow the therapist link</span><span class="fa-only" lang="fa">پیوند درمانگران را دنبال می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/en · /fa</span> <span class="en-only">— under the hero: "Are you a therapist?"</span><span class="fa-only" lang="fa">— زیر دکمهٔ اصلی: «درمانگر هستید؟»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn ghost">Join our network</span></span><span class="fa-only" lang="fa">روی <span class="ui-btn ghost">به شبکهٔ ما بپیوندید</span> کلیک می‌کند</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ sign-up with the therapist role preselected</span><span class="fa-only" lang="fa">← ثبت‌نام با نقش درمانگرِ ازپیش‌انتخاب‌شده</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">2</span><span class="fa-only">۲</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Create the account</span><span class="fa-only" lang="fa">حساب می‌سازد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/sign-up</span> <span class="en-only">— role toggle already on "I'm a therapist"</span><span class="fa-only" lang="fa">— گزینهٔ «درمانگر هستم» از قبل فعال است</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Enters name, email, password → <span class="ui-btn">Create account</span></span><span class="fa-only" lang="fa">نام، ایمیل و گذرواژه ← <span class="ui-btn">ساخت حساب</span></span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">3</span><span class="fa-only">۳</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Hit the security gate</span><span class="fa-only" lang="fa">به دروازهٔ امنیتی می‌خورد</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Tries to open the dashboard —</span><span class="fa-only" lang="fa">می‌خواهد داشبورد را باز کند —</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ redirected to <code>/security</code>. No dashboard until two-factor is on — health data sits behind this gate.</span><span class="fa-only" lang="fa">← به <code>/security</code> هدایت می‌شود. تا فعال‌شدن تأیید دومرحله‌ای خبری از داشبورد نیست — داده‌های سلامت پشت همین دروازه است.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">4</span><span class="fa-only">۴</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Turn on two-factor</span><span class="fa-only" lang="fa">تأیید دومرحله‌ای را روشن می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/security</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Confirms password → scans the QR into an authenticator → saves backup codes → types the 6-digit code → <span class="ui-btn">Verify</span></span><span class="fa-only" lang="fa">تأیید گذرواژه ← اسکن QR در اپ احراز هویت ← ذخیرهٔ کدهای پشتیبان ← کد ۶ رقمی ← <span class="ui-btn">تأیید</span></span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 2 · Profile</span><span class="fa-only" lang="fa">مرحلهٔ ۲ · پروفایل</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">5</span><span class="fa-only">۵</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Submit the practice profile</span><span class="fa-only" lang="fa">پروفایل حرفه‌ای را می‌فرستد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/onboarding</span> <span class="en-only">— one form, therapist variant</span><span class="fa-only" lang="fa">— یک فرم، نسخهٔ درمانگر</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Fills headline · bio · optional Persian name, headline, bio (entered RTL) · specialty chips · dialect chips · license country, region, number · session price ($10–500) → <span class="ui-btn">Submit for review</span></span><span class="fa-only" lang="fa">تیتر · معرفی · نام و معرفی فارسی (اختیاری) · برچسب تخصص‌ها · زبان‌ها · کشور، منطقه و شمارهٔ پروانه · قیمت جلسه (۱۰ تا ۵۰۰ دلار) ← <span class="ui-btn">ارسال برای بررسی</span></span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">License fields feed the booking filter. Any edit restarts review from step one.</span><span class="fa-only" lang="fa">اطلاعات پروانه به فیلتر رزرو می‌رود. هر ویرایش، بررسی را از گام اول از سر می‌گیرد.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 3 · Vetting — done <em>to</em> them</span><span class="fa-only" lang="fa">مرحلهٔ ۳ · احراز صلاحیت</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">6</span><span class="fa-only">۶</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Pass three review steps</span><span class="fa-only" lang="fa">سه مرحلهٔ بررسی را می‌گذراند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/admin</span>
+                <span class="en-only">— an admin clicks <span class="ui-btn ghost">Pass</span> / <span class="ui-btn ghost">Fail</span> per step: <span class="opt">1 · Credential verification</span> → <span class="opt">2 · Cultural-competency review</span> → <span class="opt">3 · Supervised trial sessions</span>. Each step unlocks after the previous one passes.</span>
+                <span class="fa-only" lang="fa">— ادمین برای هر مرحله <span class="ui-btn ghost">تأیید</span> / <span class="ui-btn ghost">رد</span> می‌زند: <span class="opt">۱ · بررسی مدارک و مجوزها</span> ← <span class="opt">۲ · ارزیابی صلاحیت فرهنگی</span> ← <span class="opt">۳ · جلسات آزمایشی تحت نظارت</span>. هر مرحله با گذر مرحلهٔ قبلی باز می‌شود.</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ all three passed: status <strong>approved</strong>, approval email sent, profile visible to matching</span><span class="fa-only" lang="fa">← هر سه تأیید: وضعیت <strong>تأییدشده</strong>، ایمیل تأیید می‌رود و پروفایل برای همتاسازی دیده می‌شود</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Deterministic code decides visibility — never AI. A fail means rejection with a reason and a reapply date.</span><span class="fa-only" lang="fa">دیده‌شدن را فقط کدِ قطعی تعیین می‌کند — هرگز هوش مصنوعی. رد یعنی دلیل + تاریخ درخواست مجدد.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 4 · Calendar</span><span class="fa-only" lang="fa">مرحلهٔ ۴ · تقویم</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">7</span><span class="fa-only">۷</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Save the timezone first</span><span class="fa-only" lang="fa">اول منطقهٔ زمانی را ذخیره می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/availability</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Confirms the timezone → <span class="ui-btn ghost">Save timezone</span>. All hours here use it.</span><span class="fa-only" lang="fa">تأیید منطقهٔ زمانی ← <span class="ui-btn ghost">ذخیره منطقه زمانی</span>. همهٔ ساعت‌های این صفحه با همین است.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">8</span><span class="fa-only">۸</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Open the weekly hours</span><span class="fa-only" lang="fa">ساعت‌های هفتگی را باز می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Per weekday: <span class="ui-btn ghost">Add hours</span> → sets From / To in 30-minute steps → <span class="ui-btn ghost">Add another block</span> to split a day → <span class="ui-btn ghost">Copy to all days</span> to repeat → <span class="ui-btn">Save availability</span></span><span class="fa-only" lang="fa">برای هر روز هفته: <span class="ui-btn ghost">افزودن ساعت</span> ← از/تا با گام ۳۰ دقیقه ← <span class="ui-btn ghost">افزودن بازه دیگر</span> برای روزهای دوتکه ← <span class="ui-btn ghost">اعمال روی همه روزها</span> ← <span class="ui-btn">ذخیره زمان‌ها</span></span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ live counters show sessions per day and week; clients see these hours in their own timezones</span><span class="fa-only" lang="fa">← شمارنده‌های زنده، جلسه‌های ممکنِ هر روز و کل هفته را نشان می‌دهد؛ مراجع همین ساعت‌ها را به وقت خودش می‌بیند</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Overlapping or inverted ranges are blocked before saving. Stored in UTC, DST-safe.</span><span class="fa-only" lang="fa">بازه‌های هم‌پوشان یا معکوس پیش از ذخیره مسدود می‌شود. ذخیره در UTC، مقاوم به ساعت فصلی.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">9</span><span class="fa-only">۹</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Add exceptions and the cancellation policy</span><span class="fa-only" lang="fa">استثناها و سیاست لغو را اضافه می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Adds one-off busy blocks (reason stays private), whole-day time off, and the cancellation window in hours.</span><span class="fa-only" lang="fa">بازه‌های مشغول یک‌باره (دلیل خصوصی می‌ماند)، مرخصی تمام‌روز و مهلت لغو به ساعت را تنظیم می‌کند.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 5 · Payouts</span><span class="fa-only" lang="fa">مرحلهٔ ۵ · دریافتی‌ها</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">10</span><span class="fa-only">۱۰</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Connect the bank</span><span class="fa-only" lang="fa">بانک را وصل می‌کند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/dashboard</span> <span class="en-only">— the payouts card</span><span class="fa-only" lang="fa">— کارت دریافتی‌ها</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Set up payouts</span> and completes Stripe Connect onboarding — identity + bank</span><span class="fa-only" lang="fa">روی <span class="ui-btn">راه‌اندازی دریافتی‌ها</span> کلیک و Stripe Connect را تکمیل می‌کند — هویت + بانک</span></p></div>
+            <div class="krow then"><span class="kkey"><span class="en-only">Then</span><span class="fa-only" lang="fa">سپس</span></span>
+              <p class="kval"><span class="en-only">→ every paid session now splits automatically: 70–75% to the therapist. No invoicing.</span><span class="fa-only" lang="fa">← هر جلسهٔ پرداخت‌شده خودکار تقسیم می‌شود: ۷۰–۷۵٪ برای درمانگر. بدون فاکتور.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <div class="phase-head"><span class="phase-title"><span class="en-only">Phase 6 · Practice loop</span><span class="fa-only" lang="fa">مرحلهٔ ۶ · چرخهٔ درمان</span></span></div>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">11</span><span class="fa-only">۱۱</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">A booking lands</span><span class="fa-only" lang="fa">رزروی از راه می‌رسد</span></h3>
+          <div class="kv">
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Nothing — a "new booking" email arrives (first sessions flagged) and the session shows in local time</span><span class="fa-only" lang="fa">هیچ — ایمیل «رزرو جدید» می‌آید (جلسه‌های اول علامت دارد) و جلسه به وقتِ محلی نمایش داده می‌شود</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">12</span><span class="fa-only">۱۲</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Join the session</span><span class="fa-only" lang="fa">وارد جلسه می‌شود</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/dashboard</span> <span class="en-only">— from 15 minutes before start</span><span class="fa-only" lang="fa">— از ۱۵ دقیقه پیش از شروع</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn">Join session</span> — the same encrypted room the client joins</span><span class="fa-only" lang="fa">روی <span class="ui-btn">ورود به جلسه</span> کلیک می‌کند — همان اتاق رمزگذاری‌شده‌ای که مراجع وارد می‌شود</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">13</span><span class="fa-only">۱۳</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">See what clients share</span><span class="fa-only" lang="fa">اشتراک‌گذاری مراجع‌ها را می‌بیند</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/clients</span> <span class="en-only">— the client list</span><span class="fa-only" lang="fa">— فهرست مراجع‌ها</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Clicks <span class="ui-btn ghost">View progress</span> — only for clients who share; others read "Progress not shared"</span><span class="fa-only" lang="fa">روی <span class="ui-btn ghost">مشاهده پیشرفت</span> کلیک می‌کند — فقط برای مراجعی که اشتراک‌گذاری را روشن کرده؛ بقیه «پیشرفت به اشتراک گذاشته نشده»</span></p></div>
+            <div class="krow note"><span class="kkey"><span class="en-only">Note</span><span class="fa-only" lang="fa">نکته</span></span>
+              <p class="kval"><span class="en-only">Every open writes an audit-log entry. Visible: mood trend and goals — never messages, never intake answers.</span><span class="fa-only" lang="fa">هر بازکردن، یک ثبت در گزارش دسترسی می‌نویسد. دیدنی‌ها: روند خلق‌وخو و هدف‌ها — نه پیام‌ها، نه پاسخ‌های ارزیابی.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <span class="step-marker"><span class="en-only">14</span><span class="fa-only">۱۴</span></span>
+        <div class="step-card">
+          <h3 class="step-title"><span class="en-only">Earnings arrive</span><span class="fa-only" lang="fa">درآمد می‌رسد</span></h3>
+          <div class="kv">
+            <div class="krow"><span class="kkey"><span class="en-only">On</span><span class="fa-only" lang="fa">کجا</span></span>
+              <p class="kval"><span class="route">/dashboard</span> <span class="en-only">— "Earned to date" and "Upcoming sessions" tiles</span><span class="fa-only" lang="fa">— کاشی‌های «درآمد تاکنون» و «جلسات پیش رو»</span></p></div>
+            <div class="krow does"><span class="kkey"><span class="en-only">Does</span><span class="fa-only" lang="fa">چه می‌کند</span></span>
+              <p class="kval"><span class="en-only">Nothing — payouts go out automatically, each with its email. The loop continues at step 11.</span><span class="fa-only" lang="fa">هیچ — واریزها خودکار انجام می‌شود، هرکدام با ایمیل خودش. چرخه از گام ۱۱ ادامه دارد.</span></p></div>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="wrap-wide">
+  <section aria-labelledby="convergence">
+    <div class="section-head">
+      <span class="section-num"><span class="en-only">03</span><span class="fa-only" lang="fa">۰۳</span></span>
+      <h2 id="convergence">
+        <span class="en-only">Where the journeys meet<span class="fa-word" lang="fa" dir="rtl">جلسه</span></span>
+        <span class="fa-only" lang="fa">جایی که دو مسیر به هم می‌رسند</span>
+      </h2>
+    </div>
+    <p class="section-sub">
+      <span class="en-only">The session loop, read left to right. The middle lane is the platform working backstage —
+        everything the client and therapist should never have to think about.</span>
+      <span class="fa-only" lang="fa">چرخهٔ جلسه. خط میانی، کارِ پشت‌صحنهٔ پلتفرم است —
+        هر چیزی که مراجع و درمانگر نباید به آن فکر کنند.</span>
+    </p>
+
+    <div class="lane-scroll">
+      <div class="lanes">
+        <div></div>
+        <div class="moment-head"><span class="n"><span class="en-only">1</span><span class="fa-only">۱</span></span><span class="en-only">Book</span><span class="fa-only" lang="fa">رزرو</span></div>
+        <div class="moment-head"><span class="n"><span class="en-only">2</span><span class="fa-only">۲</span></span><span class="en-only">Confirm &amp; remind</span><span class="fa-only" lang="fa">تأیید و یادآوری</span></div>
+        <div class="moment-head"><span class="n"><span class="en-only">3</span><span class="fa-only">۳</span></span><span class="en-only">Join</span><span class="fa-only" lang="fa">ورود</span></div>
+        <div class="moment-head"><span class="n"><span class="en-only">4</span><span class="fa-only">۴</span></span><span class="en-only">Session</span><span class="fa-only" lang="fa">جلسه</span></div>
+        <div class="moment-head"><span class="n"><span class="en-only">5</span><span class="fa-only">۵</span></span><span class="en-only">Settle</span><span class="fa-only" lang="fa">تسویه</span></div>
+        <div class="moment-head"><span class="n"><span class="en-only">6</span><span class="fa-only">۶</span></span><span class="en-only">Continue</span><span class="fa-only" lang="fa">ادامه</span></div>
+
+        <div class="lane-label"><span class="en-only">Client</span><span class="fa-only" lang="fa">مراجع</span></div>
+        <div class="cell"><strong><span class="en-only">Picks a slot</span><span class="fa-only" lang="fa">زمان را انتخاب می‌کند</span></strong><span class="en-only">Date, time, and format in their own timezone (steps 10–13), then pays or uses credits (14–15).</span><span class="fa-only" lang="fa">روز، ساعت و نوع جلسه به وقت خودش (گام‌های ۱۰–۱۳)، بعد پرداخت یا اعتبار (۱۴–۱۵).</span></div>
+        <div class="cell"><strong><span class="en-only">Gets reminded</span><span class="fa-only" lang="fa">یادآوری می‌گیرد</span></strong><span class="en-only">Email + SMS in their language; adds the session to their calendar.</span><span class="fa-only" lang="fa">ایمیل + پیامک به زبان خودش؛ جلسه را به تقویمش اضافه می‌کند.</span></div>
+        <div class="cell"><strong><span class="en-only">Enters waiting room</span><span class="fa-only" lang="fa">وارد اتاق انتظار می‌شود</span></strong><span class="en-only">One click — <em>Join session</em> — from the dashboard.</span><span class="fa-only" lang="fa">یک کلیک — «ورود به جلسه» — از داشبورد.</span></div>
+        <div class="cell"><strong><span class="en-only">Talks in Persian</span><span class="fa-only" lang="fa">به فارسی حرف می‌زند</span></strong><span class="en-only">Encrypted end-to-end; in-session chat if words come easier typed.</span><span class="fa-only" lang="fa">رمزگذاری سرتاسری؛ اگر نوشتن راحت‌تر است، چت داخل جلسه.</span></div>
+        <div class="cell"><strong><span class="en-only">Payment settled</span><span class="fa-only" lang="fa">پرداخت انجام شده</span></strong><span class="en-only">Already handled at booking — nothing to do here.</span><span class="fa-only" lang="fa">همان هنگام رزرو — اینجا کاری نیست.</span></div>
+        <div class="cell"><strong><span class="en-only">Checks in</span><span class="fa-only" lang="fa">حالش را ثبت می‌کند</span></strong><span class="en-only">Logs mood, sets goals, books the next session in one tap.</span><span class="fa-only" lang="fa">خلق‌وخو، هدف‌ها و رزرو جلسهٔ بعد با یک کلیک.</span></div>
+
+        <div class="lane-label backstage"><span class="en-only">Platform</span><span class="fa-only" lang="fa">پلتفرم</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Guards the rules</span><span class="fa-only" lang="fa">قواعد را پاس می‌دارد</span></strong><span class="en-only">License + jurisdiction verified in code; slot held in UTC, conflicts blocked.</span><span class="fa-only" lang="fa">پروانه و صلاحیت با کد بررسی می‌شود؛ زمان به UTC نگه داشته و تداخل مسدود می‌شود.</span><span class="route">booking engine</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Sends on time</span><span class="fa-only" lang="fa">سر وقت می‌فرستد</span></strong><span class="en-only">Resend + Twilio reminders, ICS invites, DST-safe scheduling.</span><span class="fa-only" lang="fa">یادآورهای Resend + Twilio، دعوت ICS، زمان‌بندی مقاوم به ساعت فصلی.</span><span class="route">/api/cron/reminders</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Creates the room</span><span class="fa-only" lang="fa">اتاق را می‌سازد</span></strong><span class="en-only">Private, tokenized Daily room minted server-side, per session.</span><span class="fa-only" lang="fa">اتاق خصوصی و توکن‌دار Daily، سمت سرور، برای هر جلسه.</span><span class="route">rooms API</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Stays out of it</span><span class="fa-only" lang="fa">کنار می‌ایستد</span></strong><span class="en-only">E2EE call, no recording by default, nothing stored without dual consent.</span><span class="fa-only" lang="fa">تماس رمزگذاری‌شده، بدون ضبط، بدون ذخیره مگر با رضایت هر دو طرف.</span><span class="route">Daily E2EE</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Splits the money</span><span class="fa-only" lang="fa">پول را تقسیم می‌کند</span></strong><span class="en-only">Stripe captured at booking; 25–30% platform fee; the rest accrues to the therapist.</span><span class="fa-only" lang="fa">پرداخت هنگام رزرو؛ کارمزد ۲۵–۳۰٪؛ باقی برای درمانگر.</span><span class="route">Stripe Connect</span></div>
+        <div class="cell backstage"><strong><span class="en-only">Keeps the thread</span><span class="fa-only" lang="fa">رشته را نگه می‌دارد</span></strong><span class="en-only">Progress shared on the client's terms; every record access audit-logged.</span><span class="fa-only" lang="fa">پیشرفت با اجازهٔ مراجع؛ هر دسترسی ثبت می‌شود.</span><span class="route">audit log</span></div>
+
+        <div class="lane-label"><span class="en-only">Therapist</span><span class="fa-only" lang="fa">درمانگر</span></div>
+        <div class="cell"><strong><span class="en-only">Sees it land</span><span class="fa-only" lang="fa">می‌بیند که رسید</span></strong><span class="en-only">Booking appears in their calendar, already in their local time.</span><span class="fa-only" lang="fa">رزرو به وقتِ محلی در تقویمش می‌نشیند.</span></div>
+        <div class="cell"><strong><span class="en-only">Gets reminded</span><span class="fa-only" lang="fa">یادآوری می‌گیرد</span></strong><span class="en-only">Same reminders, therapist side; reschedules follow the stated policy.</span><span class="fa-only" lang="fa">همان یادآورها؛ جابه‌جایی طبق سیاست اعلام‌شده.</span></div>
+        <div class="cell"><strong><span class="en-only">Joins from dashboard</span><span class="fa-only" lang="fa">از داشبورد وارد می‌شود</span></strong><span class="en-only">Today's sessions on one screen; one button to join.</span><span class="fa-only" lang="fa">جلسات امروز در یک صفحه؛ یک دکمه برای ورود.</span></div>
+        <div class="cell"><strong><span class="en-only">Holds the session</span><span class="fa-only" lang="fa">جلسه را برگزار می‌کند</span></strong><span class="en-only">Full presence — the room, chat, and privacy are already handled.</span><span class="fa-only" lang="fa">حضور کامل — اتاق، چت و حریم از قبل آماده است.</span></div>
+        <div class="cell"><strong><span class="en-only">Earnings accrue</span><span class="fa-only" lang="fa">درآمد جمع می‌شود</span></strong><span class="en-only">70–75% share per session, visible immediately, paid out automatically.</span><span class="fa-only" lang="fa">سهم ۷۰–۷۵٪ هر جلسه، فوراً قابل مشاهده، واریز خودکار.</span></div>
+        <div class="cell"><strong><span class="en-only">Reviews progress</span><span class="fa-only" lang="fa">پیشرفت را مرور می‌کند</span></strong><span class="en-only">Sees what the client shared; every access audit-logged.</span><span class="fa-only" lang="fa">آنچه مراجع به اشتراک گذاشته؛ هر دسترسی ثبت می‌شود.</span></div>
+      </div>
+    </div>
+
+    <div class="crisis" role="note">
+      <span class="mark">†</span>
+      <p>
+        <span class="en-only"><strong>Not a crisis service — enforced at every step above.</strong> The crisis-resources notice
+        is pinned to the intake wizard, matching, booking, payment, progress, messaging, and session
+        screens. Crisis-language detection runs on the intake note (step 6) and every message (step 21)
+        and <strong>fails open</strong>: when uncertain, emergency resources are shown.</span>
+        <span class="fa-only" lang="fa"><strong>خدمات بحران نیست — در همهٔ گام‌های بالا اعمال می‌شود.</strong> اعلان منابع
+        اضطراری در ویزارد ارزیابی، همتاسازی، رزرو، پرداخت، پیشرفت، پیام‌رسانی و صفحهٔ جلسه ثابت است.
+        تشخیص نشانه‌های بحران روی یادداشت ارزیابی (گام ۶) و هر پیام (گام ۲۱) اجرا می‌شود و
+        <strong>در تردید، نمایش می‌دهد</strong>: هر جا مطمئن نباشد، منابع اضطراری نشان داده می‌شود.</span>
+      </p>
+    </div>
+
+    <footer>
+      <span>
+        <span class="en-only">RONAS — click-level user journeys · extracted from the implemented app, July 2026</span>
+        <span class="fa-only" lang="fa">روناس — مسیرهای کاربری کلیک‌به‌کلیک · برگرفته از اپ پیاده‌سازی‌شده، ژوئیهٔ ۲۰۲۶</span>
+      </span>
+      <span>
+        <span class="en-only">Persian is a first-class locale: every screen above ships in fa + en, RTL-native.</span>
+        <span class="fa-only" lang="fa">فارسی زبانِ درجه‌یک است: همهٔ صفحه‌های بالا به fa + en و بومیِ راست‌به‌چپ عرضه می‌شود.</span>
+      </span>
+    </footer>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    function apply(lang) {
+      if (lang === "fa") {
+        root.setAttribute("data-lang", "fa");
+        root.setAttribute("lang", "fa");
+        root.setAttribute("dir", "rtl");
+      } else {
+        root.removeAttribute("data-lang");
+        root.setAttribute("lang", "en");
+        root.setAttribute("dir", "ltr");
+      }
+      try { localStorage.setItem("ronas-journeys-lang", lang); } catch (e) {}
+    }
+    var saved = "en";
+    try { saved = localStorage.getItem("ronas-journeys-lang") || "en"; } catch (e) {}
+    apply(saved);
+    document.getElementById("lang-toggle").addEventListener("click", function () {
+      apply(root.getAttribute("data-lang") === "fa" ? "en" : "fa");
+    });
+  })();
+</script>
+
+</body>
+</html>

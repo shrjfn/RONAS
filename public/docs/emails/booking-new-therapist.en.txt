@@ -1,0 +1,17 @@
+New session booked
+
+A new session on your calendar
+
+When: Tuesday 4 August at 22:30 GST
+Length: 50 minutes
+
+This is a first session — the intake summary is waiting in your dashboard.
+
+Open dashboard: http://localhost:3000/en/dashboard
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

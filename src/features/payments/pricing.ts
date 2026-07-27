@@ -44,3 +44,42 @@ export const CARE_PLAN = {
 export function subscriptionPriceForTier(tier: BudgetTier): number {
   return applySlidingScale(CARE_PLAN.priceCents, tier);
 }
+
+/**
+ * Prepaid session package: the second of the two purchase models a client
+ * chooses between at booking time (the first being a single session). It
+ * holds exactly one month's worth of Care-plan sessions, which is what makes
+ * it the on-ramp to the subscription — once a full package has been
+ * delivered, the monthly plan can take over (auto-subscription.ts).
+ */
+export const SESSION_PACKAGE = {
+  sessions: 4,
+  // discount on each session for paying four up front
+  discountBps: 1000, // 10% off
+  // prepaid credits expire so balances don't sit on the books indefinitely
+  validityDays: 120,
+} as const;
+
+/**
+ * Per-credit price inside a package: the sliding scale applies first (it is
+ * the client's standing rate), then the package discount on top. Both round
+ * in the client's favor.
+ */
+export function packageSessionPriceCents(sessionPriceCents: number, tier: BudgetTier): number {
+  const discounted = applySlidingScale(sessionPriceCents, tier);
+  const discount = Math.ceil((discounted * SESSION_PACKAGE.discountBps) / 10_000);
+  return discounted - discount;
+}
+
+/** Total charged for a package — an exact multiple of the credit price, so no remainder. */
+export function packagePriceCents(sessionPriceCents: number, tier: BudgetTier): number {
+  return packageSessionPriceCents(sessionPriceCents, tier) * SESSION_PACKAGE.sessions;
+}
+
+/**
+ * Expiry of a freshly purchased package. A fixed elapsed duration, not a
+ * calendar offset — no wall-clock or zone is involved, so DST can't move it.
+ */
+export function packageExpiresAt(purchasedAt: Date): Date {
+  return new Date(purchasedAt.getTime() + SESSION_PACKAGE.validityDays * 24 * 60 * 60 * 1000);
+}

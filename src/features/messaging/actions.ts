@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { getTranslations } from "next-intl/server";
 import { clientProfiles, messages, messageThreads, user } from "@/db/schema";
 import { encrypt } from "@/lib/crypto";
+import { appUrl, renderEmail } from "@/lib/email";
 import { sendEmail, sendSms } from "@/lib/notifications";
 import { detectCrisisLanguage } from "./crisis";
 import { getOrCreateThread } from "./queries";
@@ -109,14 +110,14 @@ async function notifyClientOfReply(clientProfileId: string) {
     if (!row) return;
 
     const t = await getTranslations({ locale: row.preferredLocale, namespace: "Messaging" });
-    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-    const link = `${origin}/${row.preferredLocale}/messages`;
+    const link = appUrl(row.preferredLocale, "/messages");
 
-    await sendEmail({
-      to: row.email,
-      subject: t("replyEmailSubject"),
-      text: `${t("replyNotificationBody")}\n\n${link}`,
+    const email = renderEmail("new-message", {
+      locale: row.preferredLocale,
+      from: "care-team",
+      messagesUrl: link,
     });
+    await sendEmail({ to: row.email, subject: email.subject, text: email.text, html: email.html });
     if (row.phone) {
       await sendSms({ to: row.phone, body: `${t("replyNotificationBody")} ${link}` });
     }

@@ -13,6 +13,8 @@ export type BookingListItem = {
   counterpartName: string;
   // Persian display name (therapist profiles only); falls back to counterpartName
   counterpartNameFa?: string | null;
+  // client-side lists only; therapists never see a pay affordance
+  paymentStatus?: string;
 };
 
 const JOIN_WINDOW_BEFORE_MS = 15 * 60 * 1000;
@@ -43,6 +45,7 @@ export function BookingList({
   canReschedule?: boolean;
 }) {
   const t = useTranslations("Sessions");
+  const tPayments = useTranslations("Payments");
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -81,8 +84,18 @@ export function BookingList({
               </p>
               <p className="text-sm text-mist">{fmt.format(b.startsAt)}</p>
               {b.status === "pending" && (
-                <p className="mt-1 inline-block rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-mist">
-                  {t("awaitingPayment")}
+                <p className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="inline-block rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-mist">
+                    {t("awaitingPayment")}
+                  </span>
+                  {b.paymentStatus === "unpaid" && (
+                    <Link
+                      href={`/pay?booking=${b.id}`}
+                      className="text-xs font-medium text-brand hover:underline"
+                    >
+                      {tPayments("payManually")}
+                    </Link>
+                  )}
                 </p>
               )}
             </div>

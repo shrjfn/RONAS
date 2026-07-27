@@ -101,7 +101,6 @@ export default async function BookPage({
         </p>
         <div className="mt-10">
           <SlotPicker
-            therapistId={therapist.id}
             slotsMs={slots.map((s) => s.getTime())}
             timezone={profile.timezone}
             rescheduleBookingId={rescheduleBookingId}

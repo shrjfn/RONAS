@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RONAS — Email templates</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --canvas: #fafaf8; --surface: #ffffff; --ink: #203621; --mist: #6b816b;
+    --line: #e4ede4; --brand: #6b9b6b; --brand-deep: #578257; --brand-wash: #f3f7f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #111d12; --surface: #172618; --ink: #e8efe7; --mist: #9db09c;
+      --line: #253a26; --brand: #8dbb8d; --brand-deep: #a8cfa8; --brand-wash: #182a19;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: flex; flex-direction: column;
+    background: var(--canvas); color: var(--ink);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  h1 { font: 600 16px/1.2 "Iowan Old Style", Palatino, Georgia, serif; margin: 0; }
+  .subject { color: var(--mist); font-size: 13px; flex: 1; min-width: 200px; }
+  .toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .toggle button {
+    border: 0; background: transparent; color: var(--mist); font: inherit;
+    padding: 5px 14px; cursor: pointer;
+  }
+  .toggle button.active { background: var(--brand); color: #fff; }
+  .open-link { font-size: 12.5px; color: var(--brand-deep); }
+  main { flex: 1; display: flex; min-height: 0; }
+  nav {
+    width: 250px; flex: none; overflow-y: auto; padding: 14px 10px 24px;
+    border-inline-end: 1px solid var(--line);
+  }
+  .group-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--mist); padding: 14px 10px 5px;
+  }
+  .tpl {
+    display: block; width: 100%; text-align: start; border: 0; background: transparent;
+    color: var(--ink); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .tpl:hover { background: var(--brand-wash); }
+  .tpl.active { background: var(--brand); color: #fff; }
+  iframe { flex: 1; border: 0; background: var(--canvas); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>RONAS emails</h1>
+    <span class="subject" id="subject"></span>
+    <a class="open-link" id="text-link" href="#" target="_blank">plain text</a>
+    <a class="open-link" id="open-link" href="#" target="_blank">open standalone</a>
+    <div class="toggle" role="group" aria-label="Locale">
+      <button type="button" id="btn-en" class="active">EN</button>
+      <button type="button" id="btn-fa">FA</button>
+    </div>
+  </header>
+  <main>
+    <nav aria-label="Templates">
+      <div class="group">
+        <div class="group-title">Account &amp; security</div>
+        <button class="tpl" data-name="verify-email" type="button">verify-email</button>
+        <button class="tpl" data-name="password-reset" type="button">password-reset</button>
+        <button class="tpl" data-name="password-changed" type="button">password-changed</button>
+        <button class="tpl" data-name="new-device-sign-in" type="button">new-device-sign-in</button>
+        <button class="tpl" data-name="two-factor-enabled" type="button">two-factor-enabled</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Onboarding</div>
+        <button class="tpl" data-name="welcome" type="button">welcome</button>
+        <button class="tpl" data-name="matches-ready" type="button">matches-ready</button>
+        <button class="tpl" data-name="intake-abandoned" type="button">intake-abandoned</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Sessions — client</div>
+        <button class="tpl" data-name="booking-confirmed" type="button">booking-confirmed</button>
+        <button class="tpl" data-name="booking-cancelled" type="button">booking-cancelled</button>
+        <button class="tpl" data-name="booking-rescheduled" type="button">booking-rescheduled</button>
+        <button class="tpl" data-name="session-reminder" type="button">session-reminder</button>
+        <button class="tpl" data-name="session-no-show" type="button">session-no-show</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Billing</div>
+        <button class="tpl" data-name="payment-receipt" type="button">payment-receipt</button>
+        <button class="tpl" data-name="payment-failed" type="button">payment-failed</button>
+        <button class="tpl" data-name="subscription-renewing" type="button">subscription-renewing</button>
+        <button class="tpl" data-name="subscription-cancelled" type="button">subscription-cancelled</button>
+        <button class="tpl" data-name="payout-sent" type="button">payout-sent</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Messaging</div>
+        <button class="tpl" data-name="new-message" type="button">new-message</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Therapist operations</div>
+        <button class="tpl" data-name="booking-new-therapist" type="button">booking-new-therapist</button>
+        <button class="tpl" data-name="application-approved" type="button">application-approved</button>
+        <button class="tpl" data-name="application-rejected" type="button">application-rejected</button>
+        <button class="tpl" data-name="licence-expiring" type="button">licence-expiring</button>
+      </div>
+      <div class="group">
+        <div class="group-title">Groups</div>
+        <button class="tpl" data-name="group-enrolled" type="button">group-enrolled</button>
+        <button class="tpl" data-name="group-session-starting" type="button">group-session-starting</button>
+        <button class="tpl" data-name="group-waitlist-open" type="button">group-waitlist-open</button>
+      </div>
+    </nav>
+    <iframe id="preview" title="Email preview"></iframe>
+  </main>
+  <script>
+    var SUBJECTS = {"verify-email":{"en":"Verify your email address","fa":"ایمیل خود را تأیید کنید"},"password-reset":{"en":"Reset your password","fa":"بازنشانی گذرواژه"},"password-changed":{"en":"Your password was changed","fa":"گذرواژه شما تغییر کرد"},"new-device-sign-in":{"en":"New sign-in to your account","fa":"ورود تازه به حساب شما"},"two-factor-enabled":{"en":"Two-factor authentication is on","fa":"ورود دومرحله‌ای فعال شد"},"welcome":{"en":"Welcome to RONAS","fa":"به روناس خوش آمدید"},"matches-ready":{"en":"Your therapist matches are ready","fa":"درمانگرهای پیشنهادی شما آماده‌اند"},"intake-abandoned":{"en":"Pick up whenever you're ready","fa":"هر وقت آماده بودید، ادامه دهید"},"booking-confirmed":{"en":"Your session is booked","fa":"جلسه شما ثبت شد"},"booking-cancelled":{"en":"Your session was cancelled","fa":"جلسه شما لغو شد"},"booking-rescheduled":{"en":"Your session time has changed","fa":"زمان جلسه شما تغییر کرد"},"session-reminder":{"en":"Your session starts in an hour","fa":"جلسه شما تا یک ساعت دیگر"},"session-no-show":{"en":"You missed your session","fa":"جلسه‌ی شما برگزار نشد"},"payment-receipt":{"en":"Your RONAS receipt","fa":"رسید پرداخت روناس"},"payment-failed":{"en":"Your payment didn't go through","fa":"پرداخت انجام نشد"},"subscription-renewing":{"en":"Your plan renews soon","fa":"تمدید خودکار اشتراک"},"subscription-cancelled":{"en":"Your subscription is cancelled","fa":"اشتراک شما لغو شد"},"payout-sent":{"en":"Your payout is on its way","fa":"پرداخت شما ارسال شد"},"new-message":{"en":"You have a new message on RONAS","fa":"پیام تازه‌ای در روناس دارید"},"booking-new-therapist":{"en":"New session booked","fa":"جلسه‌ی تازه‌ای رزرو شد"},"application-approved":{"en":"Your application is approved","fa":"درخواست شما پذیرفته شد"},"application-rejected":{"en":"Your RONAS application","fa":"نتیجه‌ی درخواست همکاری"},"licence-expiring":{"en":"Your licence is expiring","fa":"پروانه‌ی کار شما رو به انقضاست"},"group-enrolled":{"en":"Your place in the group is booked","fa":"جای شما در گروه رزرو شد"},"group-session-starting":{"en":"Your group session starts soon","fa":"نشست گروه تا کمی دیگر"},"group-waitlist-open":{"en":"A place has opened up","fa":"جایی در گروه آزاد شد"}};
+    var current = "verify-email";
+    var locale = "en";
+    var frame = document.getElementById("preview");
+    function show() {
+      frame.src = current + "." + locale + ".html";
+      document.getElementById("subject").textContent = SUBJECTS[current][locale];
+      document.getElementById("open-link").href = current + "." + locale + ".html";
+      document.getElementById("text-link").href = current + "." + locale + ".txt";
+      document.querySelectorAll(".tpl").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.name === current);
+      });
+      document.getElementById("btn-en").classList.toggle("active", locale === "en");
+      document.getElementById("btn-fa").classList.toggle("active", locale === "fa");
+    }
+    document.querySelectorAll(".tpl").forEach(function (b) {
+      b.addEventListener("click", function () { current = b.dataset.name; show(); });
+    });
+    document.getElementById("btn-en").addEventListener("click", function () { locale = "en"; show(); });
+    document.getElementById("btn-fa").addEventListener("click", function () { locale = "fa"; show(); });
+    show();
+  </script>
+</body>
+</html>

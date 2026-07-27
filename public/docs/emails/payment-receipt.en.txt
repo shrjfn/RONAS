@@ -1,0 +1,20 @@
+Your RONAS receipt
+
+Payment received
+
+Amount: €65.00
+For: Therapy session
+Date: 11 August 2026
+
+Download invoice: http://localhost:3000/en/plans/invoices/preview
+
+—
+
+This receipt is enough for insurance or employer reimbursement, and names nothing about what you discussed.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

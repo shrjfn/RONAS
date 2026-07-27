@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, groupMemberships, subscriptions, therapistProfiles } from "@/db/schema";
+import {
+  bookings,
+  clientProfiles,
+  groupMemberships,
+  sessionPackages,
+  subscriptions,
+  therapistProfiles,
+} from "@/db/schema";
 import { getStripe } from "@/lib/stripe";
 import { CARE_PLAN } from "@/features/payments/pricing";
+import { payTherapistForCoveredBooking } from "@/features/payments/payouts";
 import { createSessionRoom } from "@/lib/daily";
 import { syncBookingToCalendars } from "@/lib/calendar-sync";
+import { fulfillRecurringPlan } from "@/features/booking/recurring";
+import { refundGiftCredit, settleGiftHold } from "@/features/payments/gift-ledger";
 
 /**
  * Stripe webhook: payment completion confirms the booking and provisions
@@ -32,8 +42,12 @@ export async function POST(req: Request) {
 
   if (event.type === "checkout.session.completed") {
     const checkout = event.data.object;
+    // A package must be activated before its first session is confirmed —
+    // that session is settled against the credits this charge just bought.
+    const packageId = checkout.metadata?.packageId;
+    if (packageId) await activatePackage(packageId, checkout);
     const bookingId = checkout.metadata?.bookingId;
-    if (bookingId) await confirmPaidBooking(bookingId, checkout);
+    if (bookingId) await confirmPaidBooking(bookingId, checkout, Boolean(packageId));
     // Paid group enrollment: activate the pending membership (PRD 4.7).
     const groupMembershipId = checkout.metadata?.groupMembershipId;
     if (groupMembershipId) {
@@ -42,16 +56,21 @@ export async function POST(req: Request) {
         .set({ status: "active" })
         .where(eq(groupMemberships.id, groupMembershipId));
     }
-    // Subscription checkout: provision the plan from the Stripe subscription.
+    // Subscription checkout: provision the plan from the Stripe subscription,
+    // then reserve the weekly series the client picked before paying.
     if (checkout.mode === "subscription" && checkout.subscription) {
       const subId =
         typeof checkout.subscription === "string"
           ? checkout.subscription
           : checkout.subscription.id;
       const sub = await stripe.subscriptions.retrieve(subId);
-      await upsertSubscription(sub);
+      const subscriptionId = await upsertSubscription(sub);
+      if (subscriptionId) await reserveRecurringSeries(subscriptionId, sub.metadata);
     }
   } else if (
+    // `created` covers the plan that starts itself after a delivered package
+    // (features/payments/auto-subscription.ts): there is no checkout for it.
+    event.type === "customer.subscription.created" ||
     event.type === "customer.subscription.updated" ||
     event.type === "customer.subscription.deleted"
   ) {
@@ -81,14 +100,30 @@ export async function POST(req: Request) {
     const bookingId = event.data.object.metadata?.bookingId;
     if (bookingId) {
       // Only release if still awaiting payment — never touch a paid booking.
-      await db
+      const released = await db
         .update(bookings)
-        .set({ status: "cancelled_by_client", updatedAt: new Date() })
+        .set({ status: "cancelled_by_client", giftCreditCents: 0, updatedAt: new Date() })
         .where(
           and(
             eq(bookings.id, bookingId),
             eq(bookings.status, "pending"),
             eq(bookings.paymentStatus, "unpaid")
+          )
+        )
+        .returning({ id: bookings.id });
+      // Gift credit held for the abandoned checkout goes back on the code.
+      if (released.length > 0) await refundGiftCredit(bookingId);
+    }
+    // Unpaid package: drop the held credits, they were never bought.
+    const expiredPackageId = event.data.object.metadata?.packageId;
+    if (expiredPackageId) {
+      await db
+        .update(sessionPackages)
+        .set({ status: "cancelled", updatedAt: new Date() })
+        .where(
+          and(
+            eq(sessionPackages.id, expiredPackageId),
+            eq(sessionPackages.status, "pending")
           )
         );
     }
@@ -100,8 +135,8 @@ export async function POST(req: Request) {
 /**
  * Sessions delivered before Connect onboarding finished left the therapist's
  * share on the platform balance. Once payouts are enabled, transfer each
- * owed share. Covered bookings are always owed; paid ones only if they were
- * charged without a destination (pre-onboarding).
+ * owed share. Covered and gift-paid bookings are always owed; card-paid ones
+ * only if they were charged without a destination (pre-onboarding).
  */
 async function settleOwedPayouts(stripe: Stripe, stripeAccountId: string) {
   const therapist = await db.query.therapistProfiles.findFirst({
@@ -120,7 +155,9 @@ async function settleOwedPayouts(stripe: Stripe, stripeAccountId: string) {
 
   for (const booking of owed) {
     if (booking.therapistPayoutCents <= 0) continue;
-    if (booking.paymentStatus === "paid") {
+    // A session a gift code paid for outright never had a charge of its own,
+    // so there is nothing to inspect — its payout was always owed by transfer.
+    if (booking.paymentStatus === "paid" && booking.giftCreditCents < booking.priceCents) {
       if (!booking.stripePaymentIntentId) continue;
       try {
         const intent = await stripe.paymentIntents.retrieve(booking.stripePaymentIntentId);
@@ -169,15 +206,15 @@ function mapSubscriptionStatus(
  * the subscription item in current Stripe API versions (top-level on older
  * ones) — read the item first and fall back.
  */
-async function upsertSubscription(sub: Stripe.Subscription) {
+async function upsertSubscription(sub: Stripe.Subscription): Promise<string | null> {
   const clientProfileId = sub.metadata?.clientProfileId;
-  if (!clientProfileId) return;
+  if (!clientProfileId) return null;
 
   const item = sub.items.data[0];
   const legacy = sub as unknown as { current_period_start?: number; current_period_end?: number };
   const periodStart = item?.current_period_start ?? legacy.current_period_start;
   const periodEnd = item?.current_period_end ?? legacy.current_period_end;
-  if (!periodStart || !periodEnd) return;
+  if (!periodStart || !periodEnd) return null;
 
   const values = {
     clientId: clientProfileId,
@@ -193,15 +230,86 @@ async function upsertSubscription(sub: Stripe.Subscription) {
     updatedAt: new Date(),
   };
 
-  await db
+  const [row] = await db
     .insert(subscriptions)
     .values(values)
-    .onConflictDoUpdate({ target: subscriptions.stripeSubscriptionId, set: values });
+    .onConflictDoUpdate({ target: subscriptions.stripeSubscriptionId, set: values })
+    .returning({ id: subscriptions.id, status: subscriptions.status });
+
+  return row?.status === "active" ? row.id : null;
 }
 
-async function confirmPaidBooking(bookingId: string, checkout: Stripe.Checkout.Session) {
+/**
+ * Reserve the weekly series the client chose on the plans page (PRD 4.4).
+ * Only reached once the plan is active; `fulfillRecurringPlan` re-checks each
+ * occurrence, so a webhook retry reserves nothing twice.
+ */
+async function reserveRecurringSeries(
+  subscriptionId: string,
+  metadata: Stripe.Metadata | null
+) {
+  const clientProfileId = metadata?.clientProfileId;
+  const therapistId = metadata?.recurringTherapistId;
+  const firstStartsAtMs = Number(metadata?.recurringStartsAtMs);
+  if (!clientProfileId || !therapistId || !Number.isFinite(firstStartsAtMs)) return;
+
+  const format = metadata?.recurringFormat;
+  await fulfillRecurringPlan({
+    clientProfileId,
+    therapistId,
+    firstStartsAtMs,
+    format: format === "audio" || format === "chat" ? format : "video",
+    subscriptionId,
+    limit: CARE_PLAN.sessionsPerPeriod,
+  });
+}
+
+/**
+ * A paid session package becomes spendable (PRD 4.4 session models): the
+ * charge covers four sessions, of which the booking in the same checkout is
+ * the first. The opt-in the client ticked at purchase is recorded here — on
+ * the paid package only, never from an abandoned checkout.
+ */
+async function activatePackage(packageId: string, checkout: Stripe.Checkout.Session) {
+  const pkg = await db.query.sessionPackages.findFirst({
+    where: eq(sessionPackages.id, packageId),
+  });
+  if (!pkg || pkg.status === "active") return; // idempotent on retries
+
+  await db
+    .update(sessionPackages)
+    .set({
+      status: "active",
+      stripePaymentIntentId:
+        typeof checkout.payment_intent === "string"
+          ? checkout.payment_intent
+          : checkout.payment_intent?.id ?? null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(sessionPackages.id, packageId), eq(sessionPackages.status, "pending")));
+
+  if (pkg.autoRenew) {
+    await db
+      .update(clientProfiles)
+      .set({ autoRenewOptIn: true, updatedAt: new Date() })
+      .where(eq(clientProfiles.id, pkg.clientId));
+  }
+}
+
+/**
+ * Confirm the session the checkout paid for. A package checkout settles the
+ * booking as `covered` — the money bought four credits, and this session
+ * spends the first of them, so the therapist is paid by transfer rather than
+ * from a destination charge.
+ */
+async function confirmPaidBooking(
+  bookingId: string,
+  checkout: Stripe.Checkout.Session,
+  coveredByPackage = false
+) {
   const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, bookingId) });
-  if (!booking || booking.paymentStatus === "paid") return; // idempotent on retries
+  // idempotent on retries
+  if (!booking || booking.paymentStatus === "paid" || booking.paymentStatus === "covered") return;
 
   let videoRoomUrl = booking.videoRoomUrl;
   if (!videoRoomUrl) {
@@ -221,7 +329,7 @@ async function confirmPaidBooking(bookingId: string, checkout: Stripe.Checkout.S
     .update(bookings)
     .set({
       status: "confirmed",
-      paymentStatus: "paid",
+      paymentStatus: coveredByPackage ? "covered" : "paid",
       stripePaymentIntentId:
         typeof checkout.payment_intent === "string"
           ? checkout.payment_intent
@@ -231,5 +339,13 @@ async function confirmPaidBooking(bookingId: string, checkout: Stripe.Checkout.S
     })
     .where(eq(bookings.id, bookingId));
 
+  // A part-gifted session was charged to the platform balance rather than to
+  // the therapist's account, so its payout moves the same way a prepaid one
+  // does, and the credit the gift code was holding is now spent for good.
+  if (booking.giftCreditCents > 0) {
+    await settleGiftHold(bookingId);
+    if (!coveredByPackage) await payTherapistForCoveredBooking(bookingId);
+  }
+  if (coveredByPackage) await payTherapistForCoveredBooking(bookingId);
   await syncBookingToCalendars(bookingId);
 }

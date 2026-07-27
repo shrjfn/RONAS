@@ -1,0 +1,19 @@
+Two-factor authentication is on
+
+Two-factor authentication is on
+
+From now on, signing in needs a one-time code from your authenticator app as well as your password.
+
+If you ever lose access to your phone, this recovery code will get you in:
+K7M4-92QD
+
+It works once and won't be shown again. Store it somewhere safe — not in this inbox.
+
+Manage security settings: http://localhost:3000/en/security
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { hasAdminAccess } from "@/lib/admin-access";
 import { db } from "@/db";
 import { therapistProfiles } from "@/db/schema";
 import {
@@ -29,7 +30,7 @@ const stepSchema = z.object({
 
 export async function setVettingStep(input: z.infer<typeof stepSchema>) {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session || session.user.role !== "admin") {
+  if (!hasAdminAccess(session)) {
     return { ok: false as const, error: "unauthorized" as const };
   }
   const parsed = stepSchema.safeParse(input);

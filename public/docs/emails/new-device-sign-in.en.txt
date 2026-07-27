@@ -1,0 +1,16 @@
+New sign-in to your account
+
+A new device signed in
+
+Your account was accessed from Chrome on macOS on Tuesday 4 August at 22:30 GST. If that was you, you can ignore this message.
+
+If it wasn't you, change your password and turn on two-factor authentication.
+
+Review account security: http://localhost:3000/en/security
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import type { MatchCandidate } from "../engine";
 import { selectTherapist, clearSelectedTherapist } from "../actions";
 
@@ -70,16 +71,24 @@ export function MatchList({
                 </span>
               ))}
             </div>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               {isSelected ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => startTransition(() => clearSelectedTherapist().then(() => {}))}
-                  className="rounded-full border border-line px-6 py-2.5 text-sm font-medium transition hover:bg-canvas active:scale-[0.98] disabled:opacity-50"
-                >
-                  {t("rematch")}
-                </button>
+                <>
+                  <Link
+                    href="/book"
+                    className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+                  >
+                    {t("bookCta")}
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => startTransition(() => clearSelectedTherapist().then(() => {}))}
+                    className="rounded-full border border-line px-6 py-2.5 text-sm font-medium transition hover:bg-canvas active:scale-[0.98] disabled:opacity-50"
+                  >
+                    {t("rematch")}
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"

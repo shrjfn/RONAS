@@ -5,18 +5,23 @@ import { twoFactor } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
-// On Vercel, BETTER_AUTH_URL is often unset — fall back to the deployment URL
-// so the origin check matches where the app is actually served.
-const baseURL =
-  process.env.BETTER_AUTH_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+const isDev = process.env.NODE_ENV !== "production";
+
+// In dev, `next dev` falls back to another port when 3000 is busy, so a pinned
+// BETTER_AUTH_URL would no longer match where the app is served — let Better
+// Auth infer the base URL from the request instead. On Vercel, BETTER_AUTH_URL
+// is often unset, so fall back to the deployment URL.
+const baseURL = isDev
+  ? undefined
+  : (process.env.BETTER_AUTH_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined));
 
 export const auth = betterAuth({
   appName: "RONAS",
   baseURL,
   trustedOrigins: [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    // Any local dev port — `next dev` shifts ports when 3000 is occupied.
+    ...(isDev ? ["http://localhost:*", "http://127.0.0.1:*"] : []),
     "https://*.vercel.app", // preview deployments
   ],
   database: drizzleAdapter(db, {

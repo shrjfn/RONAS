@@ -13,6 +13,8 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
+    "email:export": "tsx scripts/export-email-previews.ts",
+    "email:logos": "node scripts/build-email-logos.mjs",
     "test": "vitest run"
   },
   "dependencies": {

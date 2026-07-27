@@ -1,0 +1,16 @@
+Pick up whenever you're ready
+
+Right where you left off
+
+You started signing up but didn't finish. Your answers are saved, and you can carry on whenever you like — it only takes a few more minutes.
+
+Finish your answers: http://localhost:3000/en/onboarding
+
+If you've changed your mind, there's nothing to do. This is the only reminder we'll send.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

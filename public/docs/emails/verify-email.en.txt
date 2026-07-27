@@ -1,0 +1,16 @@
+Verify your email address
+
+One step to get started
+
+Confirm this address belongs to you so we can activate your account. Until then, access stays limited.
+
+Verify email: http://localhost:3000/en/verify?token=preview
+
+This link works for 60 minutes. If you didn't sign up for RONAS, you can ignore this message.
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.

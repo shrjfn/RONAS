@@ -3,13 +3,16 @@
 import { useMemo, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { bookSession, rescheduleBooking } from "../actions";
+import { rescheduleBooking } from "../actions";
+import { anchorOf, DAY_MS, isoDateIn } from "../date-format";
 
 const FORMATS = ["video", "audio", "chat"] as const;
 type SessionFormat = (typeof FORMATS)[number];
 
+/** Safety bound on the rendered date rail (booking horizon is 14 days). */
+const MAX_DAYS = 21;
+
 type Props = {
-  therapistId: string;
   /** open UTC slots as epoch ms — serializable across the RSC boundary */
   slotsMs: number[];
   /** the viewer's IANA timezone (from their profile) */
@@ -18,62 +21,93 @@ type Props = {
   rescheduleBookingId?: string;
 };
 
-export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId }: Props) {
+export function SlotPicker({ slotsMs, timezone, rescheduleBookingId }: Props) {
   const t = useTranslations("Booking");
   const locale = useLocale();
   const router = useRouter();
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [format, setFormat] = useState<SessionFormat>("video");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Group slots by the viewer's local calendar day.
+  // Every calendar day spanned by the open slots, in the viewer's zone. Days
+  // without slots still render (disabled) so the rail reads as a calendar
+  // rather than an arbitrary list. Derived only from the slots — no clock read
+  // during render, so server and client agree.
   const days = useMemo(() => {
-    const dayFmt = new Intl.DateTimeFormat(locale, {
-      timeZone: timezone,
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
-    const grouped = new Map<string, number[]>();
+    const byDate = new Map<string, number[]>();
     for (const ms of slotsMs) {
-      const key = dayFmt.format(ms);
-      grouped.set(key, [...(grouped.get(key) ?? []), ms]);
+      const key = isoDateIn(ms, timezone);
+      byDate.set(key, [...(byDate.get(key) ?? []), ms]);
     }
-    return [...grouped.entries()];
-  }, [slotsMs, locale, timezone]);
+    if (byDate.size === 0) return [];
+    const keys = [...byDate.keys()].sort();
+    const last = keys[keys.length - 1];
+    const out: { date: string; anchor: number; times: number[] }[] = [];
+    for (let i = 0; i < MAX_DAYS; i++) {
+      const anchor = anchorOf(keys[0]) + i * DAY_MS;
+      const date = new Date(anchor).toISOString().slice(0, 10);
+      out.push({ date, anchor, times: byDate.get(date) ?? [] });
+      if (date >= last) break;
+    }
+    return out;
+  }, [slotsMs, timezone]);
 
-  const timeFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: "numeric", minute: "2-digit" }),
-    [locale, timezone]
-  );
+  // Day labels are formatted from a UTC anchor in UTC, so the calendar date the
+  // key stands for is what renders — under `fa` that converts to the Persian
+  // calendar with Persian digits.
+  const fmt = useMemo(() => {
+    const day = (opts: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...opts });
+    return {
+      weekday: day({ weekday: "short" }),
+      dayNum: day({ day: "numeric" }),
+      month: day({ month: "short" }),
+      full: day({ weekday: "long", month: "long", day: "numeric" }),
+      time: new Intl.DateTimeFormat(locale, {
+        timeZone: timezone,
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    };
+  }, [locale, timezone]);
 
   if (slotsMs.length === 0) {
     return <p className="max-w-prose text-mist">{t("noSlots")}</p>;
   }
 
+  const activeDay = days.find((d) => d.date === selectedDate) ?? null;
+
+  const pickDate = (date: string) => {
+    setSelectedDate(date);
+    setSelected(null);
+    setError(null);
+  };
+
   const confirm = () => {
     if (selected === null) return;
     setError(null);
+
+    // New bookings continue to the plan step, where the client pays for this
+    // one session or puts it on the monthly plan (which reserves the same
+    // time for four weeks). Rescheduling keeps its payment and moves here.
+    if (!rescheduleBookingId) {
+      startTransition(() => {
+        router.push(`/plans?slot=${selected}&format=${format}`);
+      });
+      return;
+    }
+
     startTransition(async () => {
-      const res = rescheduleBookingId
-        ? await rescheduleBooking({ bookingId: rescheduleBookingId, startsAtMs: selected })
-        : await bookSession({ therapistId, startsAtMs: selected, format });
+      const res = await rescheduleBooking({
+        bookingId: rescheduleBookingId,
+        startsAtMs: selected,
+      });
       if (res.ok) {
-        if ("checkoutUrl" in res && typeof res.checkoutUrl === "string") {
-          window.location.assign(res.checkoutUrl);
-        } else {
-          router.push("/dashboard");
-        }
+        router.push("/dashboard");
       } else {
-        setError(
-          res.error === "slot_taken"
-            ? t("slotTaken")
-            : res.error === "payment_failed"
-              ? t("payment_failed")
-              : t("bookError")
-        );
+        setError(res.error === "slot_taken" ? t("slotTaken") : t("bookError"));
         router.refresh();
       }
     });
@@ -82,10 +116,84 @@ export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId
   return (
     <div>
       <p className="text-sm text-mist">{t("timezoneNote", { timezone })}</p>
+
+      {/* Step 1 — date */}
+      <section className="mt-8" aria-labelledby="step-date">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="step-date" className="text-sm font-semibold">
+            {t("stepDate")}
+          </h2>
+          {activeDay && <p className="text-sm text-mist">{fmt.full.format(activeDay.anchor)}</p>}
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
+          {days.map(({ date, anchor, times }) => {
+            const open = times.length > 0;
+            const active = date === selectedDate;
+            return (
+              <button
+                key={date}
+                type="button"
+                aria-pressed={active}
+                disabled={!open}
+                onClick={() => pickDate(date)}
+                aria-label={`${fmt.full.format(anchor)} — ${
+                  open ? t("openTimes", { count: times.length }) : t("dayFull")
+                }`}
+                className={`rounded-2xl px-2 py-3 text-center ring-1 transition active:scale-[0.98] ${
+                  active
+                    ? "bg-brand text-on-brand ring-brand"
+                    : open
+                      ? "bg-surface ring-line hover:bg-canvas"
+                      : "cursor-not-allowed bg-transparent text-mist/50 ring-line/50"
+                }`}
+              >
+                <span className="block text-xs font-medium opacity-80">
+                  {fmt.weekday.format(anchor)}
+                </span>
+                <span className="mt-0.5 block text-lg font-semibold tabular-nums">
+                  {fmt.dayNum.format(anchor)}
+                </span>
+                <span className="mt-0.5 block text-[0.6875rem] opacity-70">
+                  {open ? t("openTimes", { count: times.length }) : fmt.month.format(anchor)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Step 2 — time */}
+      <section className="mt-10" aria-labelledby="step-time">
+        <h2 id="step-time" className="text-sm font-semibold">
+          {t("stepTime")}
+        </h2>
+        {!activeDay ? (
+          <p className="mt-3 max-w-prose text-sm text-mist">{t("pickDateFirst")}</p>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {activeDay.times.map((ms) => (
+              <button
+                key={ms}
+                type="button"
+                aria-pressed={selected === ms}
+                onClick={() => setSelected(ms)}
+                className={`rounded-full px-4 py-2 text-sm font-medium ring-1 transition active:scale-[0.98] ${
+                  selected === ms
+                    ? "bg-brand text-on-brand ring-brand"
+                    : "bg-surface ring-line hover:bg-canvas"
+                }`}
+              >
+                {fmt.time.format(ms)}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
       {!rescheduleBookingId && (
-        <fieldset className="mt-4">
+        <fieldset className="mt-10">
           <legend className="text-sm font-semibold">{t("formatLegend")}</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {FORMATS.map((f) => (
               <button
                 key={f}
@@ -93,7 +201,9 @@ export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId
                 aria-pressed={format === f}
                 onClick={() => setFormat(f)}
                 className={`rounded-full px-4 py-2 text-sm font-medium ring-1 transition active:scale-[0.98] ${
-                  format === f ? "bg-brand text-on-brand ring-brand" : "bg-surface ring-line hover:bg-canvas"
+                  format === f
+                    ? "bg-brand text-on-brand ring-brand"
+                    : "bg-surface ring-line hover:bg-canvas"
                 }`}
               >
                 {t(`format.${f}`)}
@@ -102,30 +212,7 @@ export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId
           </div>
         </fieldset>
       )}
-      <div className="mt-6 grid gap-6">
-        {days.map(([day, times]) => (
-          <section key={day}>
-            <h2 className="text-sm font-semibold">{day}</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {times.map((ms) => (
-                <button
-                  key={ms}
-                  type="button"
-                  onClick={() => setSelected(ms)}
-                  aria-pressed={selected === ms}
-                  className={`rounded-full px-4 py-2 text-sm font-medium ring-1 transition active:scale-[0.98] ${
-                    selected === ms
-                      ? "bg-brand text-on-brand ring-brand"
-                      : "bg-surface ring-line hover:bg-canvas"
-                  }`}
-                >
-                  {timeFmt.format(ms)}
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+
       {error && (
         <p role="alert" className="mt-6 text-sm font-medium text-red-700">
           {error}
@@ -137,8 +224,15 @@ export function SlotPicker({ therapistId, slotsMs, timezone, rescheduleBookingId
         onClick={confirm}
         className="mt-8 rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
       >
-        {pending ? t("booking") : t("confirm")}
+        {rescheduleBookingId
+          ? pending
+            ? t("booking")
+            : t("confirm")
+          : pending
+            ? t("continuing")
+            : t("continue")}
       </button>
+      {!rescheduleBookingId && <p className="mt-3 text-sm text-mist">{t("planStepNote")}</p>}
     </div>
   );
 }

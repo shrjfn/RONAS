@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RONAS — Product diagram</title>
+
+<style>
+  :root {
+    color-scheme: light dark;
+    --canvas: #fafaf8;
+    --surface: #ffffff;
+    --ink: #203621;
+    --mist: #6b816b;
+    --line: #e4ede4;
+    --line-strong: #a3c3a3;
+    --brand: #6b9b6b;
+    --brand-deep: #578257;
+    --brand-wash: #f3f7f3;
+    --brand-tint: #e4ede4;
+    --band: #111d12;
+    --band-2: #1f3520;
+    --on-band: #ffffff;
+    --band-mist: #9db09c;
+    --highlight-deep: #7dad7d;
+    --gold: #d4b85a;
+    --gold-ink: #8a6f1e;
+    --gold-wash: #faf5e4;
+
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --fa: "Vazirmatn", "Noto Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #111d12;
+      --surface: #172618;
+      --ink: #e8efe7;
+      --mist: #9db09c;
+      --line: #253a26;
+      --line-strong: #3d5c3f;
+      --brand: #8dbb8d;
+      --brand-deep: #a8cfa8;
+      --brand-wash: #182a19;
+      --brand-tint: #1e3320;
+      --band: #0b140c;
+      --band-2: #142314;
+      --on-band: #ffffff;
+      --band-mist: #8ba18a;
+      --highlight-deep: #a3c3a3;
+      --gold: #d4b85a;
+      --gold-ink: #e2ce82;
+      --gold-wash: #241f0e;
+    }
+  }
+
+  :root[data-theme="light"] {
+    --canvas: #fafaf8;
+    --surface: #ffffff;
+    --ink: #203621;
+    --mist: #6b816b;
+    --line: #e4ede4;
+    --line-strong: #a3c3a3;
+    --brand: #6b9b6b;
+    --brand-deep: #578257;
+    --brand-wash: #f3f7f3;
+    --brand-tint: #e4ede4;
+    --band: #111d12;
+    --band-2: #1f3520;
+    --on-band: #ffffff;
+    --band-mist: #9db09c;
+    --highlight-deep: #7dad7d;
+    --gold: #d4b85a;
+    --gold-ink: #8a6f1e;
+    --gold-wash: #faf5e4;
+  }
+
+  :root[data-theme="dark"] {
+    --canvas: #111d12;
+    --surface: #172618;
+    --ink: #e8efe7;
+    --mist: #9db09c;
+    --line: #253a26;
+    --line-strong: #3d5c3f;
+    --brand: #8dbb8d;
+    --brand-deep: #a8cfa8;
+    --brand-wash: #182a19;
+    --brand-tint: #1e3320;
+    --band: #0b140c;
+    --band-2: #142314;
+    --on-band: #ffffff;
+    --band-mist: #8ba18a;
+    --highlight-deep: #a3c3a3;
+    --gold: #d4b85a;
+    --gold-ink: #e2ce82;
+    --gold-wash: #241f0e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+
+  a { color: var(--brand-deep); }
+
+  /* ---------- language switch ---------- */
+
+  .lang-switch {
+    position: fixed;
+    top: 18px;
+    inset-inline-end: 18px;
+    z-index: 10;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
+  }
+
+  .lang-switch button {
+    border: 0;
+    background: transparent;
+    color: var(--mist);
+    font-family: var(--body);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .lang-switch button.fa-label { font-family: var(--fa); }
+
+  .lang-switch button[aria-pressed="true"] {
+    background: var(--brand-deep);
+    color: var(--on-band);
+  }
+
+  /* ---------- language visibility ---------- */
+
+  main.l-fa { display: none; }
+  html[data-lang="fa"] main.l-en { display: none; }
+  html[data-lang="fa"] main.l-fa { display: block; }
+
+  /* Persian typography: Vazirmatn everywhere, no letter-spacing (breaks joined script) */
+  .l-fa {
+    --display: var(--fa);
+    --body: var(--fa);
+    font-family: var(--fa);
+  }
+  .l-fa .kicker,
+  .l-fa .c-label,
+  .l-fa .step,
+  .l-fa .service strong.fa-name,
+  .l-fa .powers { font-family: var(--fa); letter-spacing: 0; }
+  .l-fa h1 { letter-spacing: 0; font-weight: 700; }
+  .l-fa .layer-title h2, .l-fa .trust h2, .l-fa section.money h2 { font-weight: 700; }
+  .l-fa .actor strong, .l-fa .money-step .amount { font-weight: 700; }
+
+  /* ---------- header ---------- */
+
+  header {
+    padding: 64px 0 40px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 48px;
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brand-deep);
+    margin: 0 0 12px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(30px, 4.5vw, 44px);
+    font-weight: 500;
+    line-height: 1.12;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .lede {
+    max-width: 62ch;
+    color: var(--mist);
+    font-size: 16px;
+    margin: 0;
+  }
+
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .fa { font-family: var(--fa); }
+
+  /* ---------- legend ---------- */
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+    margin: 22px 0 0;
+    font-size: 12.5px;
+    color: var(--mist);
+  }
+
+  .legend .chip { display: inline-flex; align-items: center; gap: 7px; }
+
+  .prio {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+  .p0 { background: var(--brand-deep); border-color: var(--brand-deep); color: var(--on-band); }
+  .p1 { background: var(--brand-wash); color: var(--brand-deep); }
+  .p2 { background: transparent; color: var(--mist); }
+
+  /* ---------- diagram scaffolding ---------- */
+
+  .diagram { min-width: 860px; }
+  .scroller { overflow-x: auto; padding-bottom: 8px; }
+
+  .layer {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    padding: 22px 24px 24px;
+  }
+
+  .layer-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+  }
+
+  .step {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--brand-deep);
+    color: var(--on-band);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .layer-title h2 {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .layer-title .note {
+    font-size: 13px;
+    color: var(--mist);
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  /* connectors between layers */
+
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0;
+  }
+
+  .connector .c-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brand-deep);
+    background: var(--brand-wash);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 4px 14px;
+    margin: 6px 0;
+  }
+
+  .connector::before,
+  .connector::after {
+    content: "";
+    width: 2px;
+    height: 14px;
+    background: var(--line-strong);
+  }
+
+  .connector .head {
+    width: 10px;
+    height: 10px;
+    border-inline-end: 2px solid var(--line-strong);
+    border-block-end: 2px solid var(--line-strong);
+    transform: rotate(45deg);
+    margin-top: -12px;
+  }
+
+  /* ---------- actors ---------- */
+
+  .actors {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .actor {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: var(--brand-wash);
+  }
+
+  .actor strong {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .actor span { font-size: 13px; color: var(--mist); display: block; }
+
+  .actor.future { background: var(--surface); border-style: dashed; }
+
+  /* ---------- feature grid ---------- */
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .pillar {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px 18px;
+    background: var(--canvas);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pillar h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    margin: 0 0 4px;
+  }
+
+  .pillar h3 .prio:first-of-type { margin-inline-start: auto; }
+
+  .pillar .tagline {
+    font-size: 12.5px;
+    color: var(--mist);
+    margin: 0 0 12px;
+  }
+
+  .pillar ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+  }
+
+  .pillar li {
+    font-size: 13px;
+    color: var(--ink);
+    padding-inline-start: 15px;
+    position: relative;
+    line-height: 1.45;
+  }
+
+  .pillar li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.5em;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--brand);
+  }
+
+  .pillar li .sub { color: var(--mist); }
+
+  /* ---------- platform core ---------- */
+
+  .core {
+    background: var(--band);
+    color: var(--on-band);
+    border-color: var(--band);
+  }
+
+  .core .layer-title h2 { color: var(--on-band); }
+  .core .layer-title .note { color: var(--band-mist); }
+  .core .step { background: var(--highlight-deep); color: var(--band); }
+
+  .core-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  .core-cell {
+    border: 1px solid var(--band-2);
+    background: var(--band-2);
+    border-radius: 10px;
+    padding: 14px 15px;
+  }
+
+  .core-cell strong {
+    display: block;
+    font-size: 13.5px;
+    margin-bottom: 5px;
+    color: var(--on-band);
+  }
+
+  .core-cell span {
+    font-size: 12px;
+    color: var(--band-mist);
+    display: block;
+    line-height: 1.5;
+  }
+
+  /* ---------- external services ---------- */
+
+  .services {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .service {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 15px;
+    background: var(--canvas);
+  }
+
+  .service .s-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .service strong {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .service .powers {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--brand-deep);
+    background: var(--brand-wash);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
+
+  .service span {
+    font-size: 12px;
+    color: var(--mist);
+    display: block;
+    line-height: 1.5;
+  }
+
+  /* ---------- trust rail ---------- */
+
+  .trust {
+    margin-top: 26px;
+    border: 1px solid var(--gold);
+    background: var(--gold-wash);
+    border-radius: 14px;
+    padding: 20px 24px 22px;
+  }
+
+  .trust h2 {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 500;
+    margin: 0 0 4px;
+    color: var(--gold-ink);
+  }
+
+  .trust p.scope { margin: 0 0 16px; font-size: 13px; color: var(--mist); }
+
+  .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+
+  .trust-cell strong { display: block; font-size: 13px; margin-bottom: 4px; color: var(--gold-ink); }
+  .trust-cell span { font-size: 12px; color: var(--ink); display: block; line-height: 1.5; }
+
+  /* ---------- money flow ---------- */
+
+  section.money { margin-top: 56px; }
+
+  section.money h2 {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 500;
+    margin: 0 0 6px;
+  }
+
+  section.money > p { color: var(--mist); font-size: 14px; margin: 0 0 18px; max-width: 68ch; }
+
+  .money-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    min-width: 760px;
+  }
+
+  .money-step {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 15px 17px;
+  }
+
+  .money-step .amount {
+    display: block;
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .money-step strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .money-step span { font-size: 12px; color: var(--mist); display: block; line-height: 1.5; }
+
+  .money-arrow {
+    align-self: center;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--line-strong);
+  }
+
+  .money-arrow::before { content: "→"; font-size: 20px; }
+  [dir="rtl"] .money-arrow::before { content: "←"; }
+
+  .money-step.split { border-color: var(--brand); background: var(--brand-wash); }
+  .money-step.split .amount { color: var(--brand-deep); }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--mist);
+  }
+
+  @media (max-width: 900px) {
+    .actors { grid-template-columns: repeat(2, 1fr); }
+    .features { grid-template-columns: repeat(2, 1fr); }
+    .core-grid { grid-template-columns: repeat(2, 1fr); }
+    .services { grid-template-columns: repeat(2, 1fr); }
+    .trust-grid { grid-template-columns: repeat(2, 1fr); }
+    .diagram { min-width: 0; }
+    .layer-title { flex-wrap: wrap; }
+    .layer-title .note { margin-inline-start: 40px; text-align: start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lang-switch" role="group" aria-label="Language / زبان">
+  <button type="button" data-lang="en" aria-pressed="true">EN</button>
+  <button type="button" data-lang="fa" class="fa-label" aria-pressed="false">فارسی</button>
+</div>
+
+<!-- ============================== ENGLISH ============================== -->
+<main class="l-en" lang="en" dir="ltr">
+<div class="wrap">
+
+  <header>
+    <p class="kicker">RONAS · Product documentation</p>
+    <h1>Product diagram</h1>
+    <p class="lede">
+      Online therapy for the Persian-speaking diaspora <span class="fa">(رُناس)</span> — licensed
+      Persian-speaking therapists, timezone-native scheduling, encrypted sessions.
+      <strong>Read top to bottom:</strong> people → surfaces → platform core → external services.
+      Trust &amp; safety covers every layer.
+    </p>
+    <div class="legend" aria-label="Priority legend">
+      <span class="chip"><span class="prio p0">P0</span> MVP — launch blocking</span>
+      <span class="chip"><span class="prio p1">P1</span> Fast follow</span>
+      <span class="chip"><span class="prio p2">P2</span> Post-MVP</span>
+    </div>
+  </header>
+
+  <div class="scroller">
+  <div class="diagram">
+
+    <div class="layer" aria-label="People">
+      <div class="layer-title">
+        <span class="step">1</span>
+        <h2>People</h2>
+        <span class="note">every surface bilingual — Persian (RTL) + English</span>
+      </div>
+      <div class="actors">
+        <div class="actor">
+          <strong>Client</strong>
+          <span>Persian speakers in US · UK · DE · CA. Privacy-sensitive.</span>
+        </div>
+        <div class="actor">
+          <strong>Therapist</strong>
+          <span>Licensed, Persian-fluent, insured. 2FA mandatory.</span>
+        </div>
+        <div class="actor">
+          <strong>Care team / Admin</strong>
+          <span>Therapist vetting, support, platform operations.</span>
+        </div>
+        <div class="actor future">
+          <strong>Corporate partner <span class="prio p2">P2</span></strong>
+          <span>Employers buying seats.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">use</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer" aria-label="Product surfaces">
+      <div class="layer-title">
+        <span class="step">2</span>
+        <h2>Product surfaces</h2>
+        <span class="note">one folder per pillar in <code>src/features/*</code></span>
+      </div>
+      <div class="features">
+        <div class="pillar">
+          <h3>Find &amp; match <span class="prio p0">P0</span></h3>
+          <p class="tagline">From intake to the right therapist</p>
+          <ul>
+            <li>Bilingual intake wizard</li>
+            <li>Licensing &amp; availability filter <span class="sub">— deterministic code, never AI</span></li>
+            <li>Claude ranks the pre-filtered pool</li>
+            <li>One-click, penalty-free rematch</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>Schedule <span class="prio p0">P0</span></h3>
+          <p class="tagline">Booking across time zones</p>
+          <ul>
+            <li>UTC stored, local rendered, DST-safe</li>
+            <li>Availability editor + conflict prevention</li>
+            <li>Google/Outlook calendar sync</li>
+            <li>Email + SMS reminders</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>Session <span class="prio p0">P0</span></h3>
+          <p class="tagline">The therapy hour itself</p>
+          <ul>
+            <li>1:1 video, audio, or chat — client's choice</li>
+            <li>E2EE rooms, waiting room, in-session chat</li>
+            <li>No recording <span class="sub">— unless both consent</span></li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>Pay <span class="prio p0">P0</span></h3>
+          <p class="tagline">Sessions, plans, and payouts</p>
+          <ul>
+            <li>Per-session $40–65 · plans from $129/mo</li>
+            <li>Sliding-scale tiers</li>
+            <li>Therapist payouts, 25–30% commission</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>Therapist portal <span class="prio p0">P0</span></h3>
+          <p class="tagline">Supply side of the marketplace</p>
+          <ul>
+            <li>3-step vetting: credentials → cultural review → trial sessions</li>
+            <li>Profile: specialties, dialects, rates, jurisdiction</li>
+            <li>Session dashboard + earnings</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>Grow &amp; support <span class="prio p1">P1</span><span class="prio p2">P2</span></h3>
+          <p class="tagline">Between and beyond sessions</p>
+          <ul>
+            <li>Mood check-ins, trends, goals <span class="sub">(P1)</span></li>
+            <li>Group therapy &amp; program tracks <span class="sub">(P1)</span></li>
+            <li>Supportive messaging <span class="sub">(P2 — not therapy, not crisis)</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">run on</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer core" aria-label="Platform core">
+      <div class="layer-title">
+        <span class="step">3</span>
+        <h2>Platform core</h2>
+        <span class="note">Next.js 16 · React 19 · TypeScript · Vercel</span>
+      </div>
+      <div class="core-grid">
+        <div class="core-cell">
+          <strong>App shell</strong>
+          <span>Server components; server actions validated with zod.</span>
+        </div>
+        <div class="core-cell">
+          <strong>Auth</strong>
+          <span>Better Auth, self-hosted. 2FA for therapists.</span>
+        </div>
+        <div class="core-cell">
+          <strong>Data</strong>
+          <span>Drizzle + Postgres (Neon EU). Money in cents, time in UTC.</span>
+        </div>
+        <div class="core-cell">
+          <strong>Scheduling engine</strong>
+          <span>Custom, DST-tested against LA / London / Dubai / Tehran.</span>
+        </div>
+        <div class="core-cell">
+          <strong>i18n / RTL</strong>
+          <span>next-intl, fa + en, logical CSS, Persian digits.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">integrate</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer" aria-label="External services">
+      <div class="layer-title">
+        <span class="step">4</span>
+        <h2>External services</h2>
+        <span class="note">each tag = the pillar it powers · no client PII leaves the platform</span>
+      </div>
+      <div class="services">
+        <div class="service">
+          <div class="s-head"><strong>Daily.co</strong><em class="powers">Session</em></div>
+          <span>E2EE video rooms — private, tokenized, created server-side.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Stripe</strong><em class="powers">Pay</em></div>
+          <span>Billing for plans &amp; sliding scale; Connect for payouts.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Claude API</strong><em class="powers">Find &amp; match</em></div>
+          <span>sonnet-5 ranks matches; haiku-4-5 classifies intake text.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Resend + Twilio</strong><em class="powers">Schedule</em></div>
+          <span>Email and SMS reminders, Persian templates.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>PostHog EU</strong><em class="powers">Ops</em></div>
+          <span>Product analytics — anonymized event IDs only.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Sentry</strong><em class="powers">Ops</em></div>
+          <span>Errors with identifiers redacted; video/booking failures page.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Neon (EU)</strong><em class="powers">Data</em></div>
+          <span>Managed Postgres in the EU for GDPR residency.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong>Vercel</strong><em class="powers">Hosting</em></div>
+          <span>Global edge for a global diaspora.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="trust" aria-label="Trust and safety — cross-cutting">
+      <h2>Trust &amp; safety — every layer</h2>
+      <p class="scope">Every client record is special-category health data. Non-negotiable.</p>
+      <div class="trust-grid">
+        <div class="trust-cell">
+          <strong>Not a crisis service</strong>
+          <span>Emergency resources always reachable; crisis detection fails open.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>Licensing is code</strong>
+          <span>Jurisdiction rules enforced deterministically — AI never decides.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>Encrypted + audited</strong>
+          <span>Content encrypted at rest; every access audit-logged.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>GDPR-aligned</strong>
+          <span>EU residency, data minimization, right-to-erasure.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>No leaky telemetry</strong>
+          <span>Session content and intake answers never reach logs or analytics.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </div>
+
+  <section class="money">
+    <h2>How money moves</h2>
+    <p>RONAS keeps 25–30% per session; Stripe Connect pays therapists the rest automatically.</p>
+    <div class="scroller">
+      <div class="money-flow">
+        <div class="money-step">
+          <span class="amount">$40–65</span>
+          <strong>Client pays</strong>
+          <span>Per session or plan from $129/mo, at their sliding-scale tier.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step">
+          <span class="amount">Stripe</span>
+          <strong>Processes the charge</strong>
+          <span>Sliding scale via price tiers and coupons.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step split">
+          <span class="amount">25–30%</span>
+          <strong>RONAS keeps</strong>
+          <span>Commission, as a Stripe Connect application fee.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step">
+          <span class="amount">70–75%</span>
+          <strong>Therapist receives</strong>
+          <span>Automatic payout via Stripe Connect.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Source of truth: <code>prd.md</code> · Business Plan 2026 (“Online therapy.pdf”). Companion doc:
+    <a href="./user-journeys.html">user-journeys.html</a>. Reflects PRD Draft v1 (MVP scoping).
+  </footer>
+
+</div>
+</main>
+
+<!-- ============================== فارسی ============================== -->
+<main class="l-fa" lang="fa" dir="rtl">
+<div class="wrap">
+
+  <header>
+    <p class="kicker">روناس · مستندات محصول</p>
+    <h1>نمودار محصول</h1>
+    <p class="lede">
+      درمان آنلاین برای فارسی‌زبانانِ دور از وطن — درمانگرانِ دارای مجوز و فارسی‌زبان،
+      زمان‌بندیِ آگاه از منطقهٔ زمانی و جلسات رمزگذاری‌شده.
+      <strong>از بالا به پایین بخوانید:</strong> افراد ← سطوح محصول ← هستهٔ پلتفرم ← سرویس‌های بیرونی.
+      «اعتماد و ایمنی» بر همهٔ لایه‌ها حاکم است.
+    </p>
+    <div class="legend" aria-label="راهنمای اولویت‌ها">
+      <span class="chip"><span class="prio p0">P0</span> پیش‌نیاز عرضهٔ MVP</span>
+      <span class="chip"><span class="prio p1">P1</span> گام بعدی</span>
+      <span class="chip"><span class="prio p2">P2</span> پس از MVP</span>
+    </div>
+  </header>
+
+  <div class="scroller">
+  <div class="diagram">
+
+    <div class="layer" aria-label="افراد">
+      <div class="layer-title">
+        <span class="step">۱</span>
+        <h2>افراد</h2>
+        <span class="note">همهٔ سطوح دوزبانه — فارسی (راست‌به‌چپ) + انگلیسی</span>
+      </div>
+      <div class="actors">
+        <div class="actor">
+          <strong>مراجع</strong>
+          <span>فارسی‌زبانان در آمریکا، بریتانیا، آلمان و کانادا. حساس به حریم خصوصی.</span>
+        </div>
+        <div class="actor">
+          <strong>درمانگر</strong>
+          <span>دارای مجوز، مسلط به فارسی، دارای بیمهٔ حرفه‌ای. تأیید دومرحله‌ای الزامی.</span>
+        </div>
+        <div class="actor">
+          <strong>تیم مراقبت / مدیریت</strong>
+          <span>گزینش درمانگران، پشتیبانی، عملیات پلتفرم.</span>
+        </div>
+        <div class="actor future">
+          <strong>شریک سازمانی <span class="prio p2">P2</span></strong>
+          <span>کارفرمایانی که صندلی می‌خرند.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">استفاده می‌کنند از</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer" aria-label="سطوح محصول">
+      <div class="layer-title">
+        <span class="step">۲</span>
+        <h2>سطوح محصول</h2>
+        <span class="note">برای هر ستون، یک پوشه در <code dir="ltr">src/features/*</code></span>
+      </div>
+      <div class="features">
+        <div class="pillar">
+          <h3>یافتن و همتاسازی <span class="prio p0">P0</span></h3>
+          <p class="tagline">از فرم پذیرش تا درمانگر مناسب</p>
+          <ul>
+            <li>فرم پذیرش دوزبانه</li>
+            <li>فیلتر مجوز و زمان‌های آزاد <span class="sub">— کد قطعی، هرگز هوش مصنوعی</span></li>
+            <li>کلود فهرستِ ازپیش‌فیلترشده را رتبه‌بندی می‌کند</li>
+            <li>تغییر درمانگر با یک کلیک، بدون جریمه</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>زمان‌بندی <span class="prio p0">P0</span></h3>
+          <p class="tagline">رزرو در هر منطقهٔ زمانی</p>
+          <ul>
+            <li>ذخیره به UTC، نمایش محلی، مقاوم به تغییر ساعت فصلی</li>
+            <li>ویرایشگر زمان‌های آزاد + جلوگیری از تداخل</li>
+            <li>همگام‌سازی با تقویم گوگل و اوت‌لوک</li>
+            <li>یادآوری با ایمیل و پیامک</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>جلسه <span class="prio p0">P0</span></h3>
+          <p class="tagline">خودِ ساعتِ درمان</p>
+          <ul>
+            <li>ویدیو، صدا یا گفت‌وگوی متنی — به انتخاب مراجع</li>
+            <li>اتاق‌های رمزگذاری‌شدهٔ سرتاسری، اتاق انتظار، گفت‌وگوی درون‌جلسه</li>
+            <li>بدون ضبط <span class="sub">— مگر با رضایت هر دو طرف</span></li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>پرداخت <span class="prio p0">P0</span></h3>
+          <p class="tagline">جلسات، اشتراک‌ها و تسویه</p>
+          <ul>
+            <li>هر جلسه ۴۰ تا ۶۵ دلار · اشتراک از ۱۲۹ دلار در ماه</li>
+            <li>پلکان قیمتی متناسب با درآمد</li>
+            <li>تسویه با درمانگران، کارمزد ۲۵ تا ۳۰٪</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>پنل درمانگر <span class="prio p0">P0</span></h3>
+          <p class="tagline">سمتِ عرضهٔ بازار</p>
+          <ul>
+            <li>گزینش سه‌مرحله‌ای: مدارک ← بازبینی فرهنگی ← جلسات آزمایشی</li>
+            <li>پروفایل: تخصص‌ها، گویش‌ها، تعرفه‌ها، حوزهٔ مجوز</li>
+            <li>داشبورد جلسات + درآمد</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <h3>رشد و همراهی <span class="prio p1">P1</span><span class="prio p2">P2</span></h3>
+          <p class="tagline">میان جلسات و فراتر از آن</p>
+          <ul>
+            <li>ثبت حال‌وهوا، روندها، هدف‌ها <span class="sub">(P1)</span></li>
+            <li>گروه‌درمانی و برنامه‌های موضوعی <span class="sub">(P1)</span></li>
+            <li>پیام‌رسانی حمایتی <span class="sub">(P2 — نه درمان است، نه خدمات بحران)</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">اجرا می‌شوند بر</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer core" aria-label="هستهٔ پلتفرم">
+      <div class="layer-title">
+        <span class="step">۳</span>
+        <h2>هستهٔ پلتفرم</h2>
+        <span class="note"><span dir="ltr">Next.js 16 · React 19 · TypeScript · Vercel</span></span>
+      </div>
+      <div class="core-grid">
+        <div class="core-cell">
+          <strong>پوستهٔ اپلیکیشن</strong>
+          <span>کامپوننت‌های سمت سرور؛ اکشن‌های سرور با اعتبارسنجی zod.</span>
+        </div>
+        <div class="core-cell">
+          <strong>احراز هویت</strong>
+          <span>Better Auth، خودمیزبان. تأیید دومرحله‌ای برای درمانگران.</span>
+        </div>
+        <div class="core-cell">
+          <strong>داده</strong>
+          <span>Drizzle + Postgres (Neon اروپا). پول به سنت، زمان به UTC.</span>
+        </div>
+        <div class="core-cell">
+          <strong>موتور زمان‌بندی</strong>
+          <span>اختصاصی؛ آزموده در برابر تغییر ساعتِ لس‌آنجلس / لندن / دبی / تهران.</span>
+        </div>
+        <div class="core-cell">
+          <strong>دوزبانگی / راست‌به‌چپ</strong>
+          <span>next-intl، فارسی و انگلیسی، CSS منطقی، ارقام فارسی.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector" role="presentation">
+      <span class="c-label">یکپارچه می‌شود با</span>
+      <span class="head"></span>
+    </div>
+
+    <div class="layer" aria-label="سرویس‌های بیرونی">
+      <div class="layer-title">
+        <span class="step">۴</span>
+        <h2>سرویس‌های بیرونی</h2>
+        <span class="note">هر برچسب = ستونی که پشتیبانش است · هیچ دادهٔ هویتی مراجع از پلتفرم خارج نمی‌شود</span>
+      </div>
+      <div class="services">
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Daily.co</strong><em class="powers">جلسه</em></div>
+          <span>اتاق‌های ویدیویی رمزگذاری‌شدهٔ سرتاسری — خصوصی، توکن‌دار، ساخته‌شده در سرور.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Stripe</strong><em class="powers">پرداخت</em></div>
+          <span>صورتحساب اشتراک‌ها و پلکان قیمتی؛ Connect برای تسویه.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Claude API</strong><em class="powers">یافتن و همتاسازی</em></div>
+          <span><span dir="ltr">sonnet-5</span> همتاها را رتبه‌بندی و <span dir="ltr">haiku-4-5</span> متن پذیرش را دسته‌بندی می‌کند.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Resend + Twilio</strong><em class="powers">زمان‌بندی</em></div>
+          <span>یادآوری‌های ایمیلی و پیامکی، با قالب فارسی.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">PostHog EU</strong><em class="powers">عملیات</em></div>
+          <span>تحلیل محصول — فقط شناسه‌های رویدادِ ناشناس.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Sentry</strong><em class="powers">عملیات</em></div>
+          <span>خطاها با حذف شناسه‌ها؛ خرابی ویدیو یا رزرو، هشدار فوری می‌گیرد.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Neon (EU)</strong><em class="powers">داده</em></div>
+          <span>Postgres مدیریت‌شده در اروپا برای اقامت دادهٔ GDPR.</span>
+        </div>
+        <div class="service">
+          <div class="s-head"><strong dir="ltr">Vercel</strong><em class="powers">میزبانی</em></div>
+          <span>لبهٔ جهانی برای دیاسپورای جهانی.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="trust" aria-label="اعتماد و ایمنی — فراگیر">
+      <h2>اعتماد و ایمنی — در همهٔ لایه‌ها</h2>
+      <p class="scope">هر پروندهٔ مراجع، دادهٔ سلامتِ ویژه است. غیرقابل مذاکره.</p>
+      <div class="trust-grid">
+        <div class="trust-cell">
+          <strong>خدمات بحران نیستیم</strong>
+          <span>منابع اضطراری همیشه در دسترس‌اند؛ تشخیص بحران در تردید، منابع را نشان می‌دهد.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>مجوز یعنی کد</strong>
+          <span>قواعد حوزهٔ قضایی به‌صورت قطعی اجرا می‌شود — هوش مصنوعی هرگز تصمیم نمی‌گیرد.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>رمزگذاری + ممیزی</strong>
+          <span>محتوا در حالت سکون رمزگذاری‌شده؛ هر دسترسی ثبتِ ممیزی دارد.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>همسو با GDPR</strong>
+          <span>اقامت دادهٔ اروپا، کمینه‌سازی داده، حق حذف.</span>
+        </div>
+        <div class="trust-cell">
+          <strong>بدون نشت داده</strong>
+          <span>محتوای جلسه و پاسخ‌های پذیرش هرگز به لاگ یا آنالیتیکس نمی‌رسد.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </div>
+
+  <section class="money">
+    <h2>گردش پول</h2>
+    <p>روناس ۲۵ تا ۳۰٪ هر جلسه را برمی‌دارد؛ باقی خودکار از طریق Stripe Connect به درمانگر می‌رسد.</p>
+    <div class="scroller">
+      <div class="money-flow">
+        <div class="money-step">
+          <span class="amount">۴۰–۶۵ دلار</span>
+          <strong>مراجع می‌پردازد</strong>
+          <span>هر جلسه یا اشتراک از ۱۲۹ دلار در ماه، در پلهٔ قیمتیِ خودش.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step">
+          <span class="amount" dir="ltr">Stripe</span>
+          <strong>پرداخت را پردازش می‌کند</strong>
+          <span>پلکان قیمتی با تعرفه و کوپن اعمال می‌شود.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step split">
+          <span class="amount">۲۵–۳۰٪</span>
+          <strong>سهم روناس</strong>
+          <span>کارمزد، به‌صورت کارمزد اپلیکیشن Stripe Connect.</span>
+        </div>
+        <div class="money-arrow" role="presentation"></div>
+        <div class="money-step">
+          <span class="amount">۷۰–۷۵٪</span>
+          <strong>سهم درمانگر</strong>
+          <span>تسویهٔ خودکار از طریق Stripe Connect.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    مرجع اصلی: <code>prd.md</code> · طرح کسب‌وکار ۲۰۲۶ («Online therapy.pdf»). سند همراه:
+    <a href="./user-journeys.html">user-journeys.html</a>. بازتاب پیش‌نویس نسخهٔ ۱ سند نیازمندی‌ها (محدودهٔ MVP).
+  </footer>
+
+</div>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var KEY = "ronas-doc-lang";
+  var buttons = document.querySelectorAll(".lang-switch button");
+
+  function setLang(lang) {
+    root.setAttribute("data-lang", lang);
+    root.lang = lang;
+    document.title = lang === "fa" ? "روناس — نمودار محصول" : "RONAS — Product diagram";
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+    });
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "fa" || saved === "en") {
+    setLang(saved);
+  } else if ((navigator.language || "").indexOf("fa") === 0) {
+    setLang("fa");
+  }
+})();
+</script>
+
+</body>
+</html>

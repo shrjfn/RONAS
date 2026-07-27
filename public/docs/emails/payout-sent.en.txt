@@ -1,0 +1,18 @@
+Your payout is on its way
+
+Your payout is on its way
+
+Net amount: €482.00
+Sessions: 11
+Expected: 11 August 2026
+
+The session-by-session breakdown and platform fee are on your earnings page.
+
+View earnings: http://localhost:3000/en/dashboard/earnings
+
+—
+Therapy in Persian, wherever life has taken you.
+
+RONAS is not a crisis service. In immediate danger, call your local emergency number.
+
+You're receiving this because you have a RONAS account. We never include session content in email.
