@@ -1,31 +1,56 @@
 /*
-  RONAS — social brand book, shared styles.
+  RONAS - social brand book, shared styles.
 
-  Chrome follows the product design system (globals.css): cream canvas, one
-  sage accent, moss night bands, Playfair Display over Inter, Markazi Text
-  and Vazirmatn for Persian. The post artwork adds the "first light" device
-  set: a gold horizon line, a carpet guard-border with corner ticks, an
-  arch-masked photograph, and a woven band. One device per post, never two.
+  This file is a mirror of the First Light tokens in `src/app/globals.css`, not
+  a palette of its own: same names, same values, so the marketing artwork and
+  the product cannot drift apart. It is duplicated rather than imported only
+  because these pages are static HTML served from /public with no build step.
+  When globals.css changes, change this block to match.
 
-  Mockup type scales with its frame via container-query units (cqw), so a
-  1080-wide design previews faithfully at any card width. Artwork colors are
-  fixed in both themes; only the page chrome adapts to dark mode.
+  The post artwork runs on the product ramp - moss night, moss, sage deep,
+  sage, light sage - in exactly four forms: the first-light bloom, the gradient
+  ring, the arch window, the gradient edge. One form per post, never two.
+  Gold is rationed exactly as it is in the product: a single small mark on a
+  master (the counter, a glint on a ring, the core of the bloom), never a
+  surface and never a second accent.
+
+  Corners stay tight, as they do on the site - 10px on buttons, 8px on cards -
+  so a master reads as printed matter. Mockup type and geometry scale with the
+  frame via container-query units (cqw), where 1cqw is 10.8px on the 1080-wide
+  master, so a 1080 design previews faithfully at any card width. Artwork
+  colors are fixed in both themes; only the page chrome adapts to dark mode.
 */
 
 :root {
   color-scheme: light dark;
+
+  /* --- Mirrored from globals.css :root -------------------------------- */
   --canvas: #fafaf8; --surface: #ffffff; --ink: #203621; --mist: #6b816b;
   --line: #e4ede4; --line-strong: #a3c3a3;
   --brand: #6b9b6b; --brand-deep: #578257; --brand-wash: #f3f7f3;
+  --brand-tint: #e4ede4; --brand-tint-deep: #c9dcc9;
   --band: #111d12; --band-2: #1f3520;
   --highlight: #b8d4b4; --highlight-deep: #7dad7d;
   --gold: #d4b85a; --gold-soft: #e2ce82; --gold-ink: #8a6f1e;
+
+  /* --- Doc-only: the ramp, read both ways and vertically --------------- */
+  /* Moss night to light sage - the same journey the hero veil makes. */
+  --grad-ramp: linear-gradient(
+    105deg, var(--band) 0%, var(--band-2) 30%, var(--brand-deep) 60%,
+    var(--brand) 82%, var(--highlight) 100%
+  );
+  --grad-rev: linear-gradient(
+    255deg, var(--band) 0%, var(--band-2) 30%, var(--brand-deep) 60%,
+    var(--brand) 82%, var(--highlight) 100%
+  );
+  --grad-v: linear-gradient(180deg, var(--band-2), var(--brand-deep) 52%, var(--brand));
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --canvas: #111d12; --surface: #172618; --ink: #e8efe7; --mist: #9db09c;
     --line: #253a26; --line-strong: #3d5c3f;
     --brand: #8dbb8d; --brand-deep: #a8cfa8; --brand-wash: #182a19;
+    --brand-tint: #1e3320; --brand-tint-deep: #27422a;
     --gold-ink: #e2ce82;
   }
 }
@@ -40,24 +65,21 @@ h1, h2, h3 { font-family: "Playfair Display", "Iowan Old Style", Georgia, serif;
 a { color: var(--brand-deep); }
 img { max-width: 100%; }
 
-/* ---- Masthead: the dawn band ---------------------------------------- */
+/* ---- Masthead: the moss band, as on the site ------------------------- */
 .masthead {
   position: relative; color: #fff; padding: 42px 24px 0;
   background:
-    radial-gradient(120% 100% at 50% 108%, rgba(212, 184, 90, 0.22), rgba(212, 184, 90, 0) 58%),
-    linear-gradient(180deg, #0b140c 0%, #131f14 62%, #182a19 100%);
-}
-.masthead::after {
-  content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, rgba(212,184,90,0) 0%, #d4b85a 30%, #e9d98f 50%, #d4b85a 70%, rgba(212,184,90,0) 100%);
+    radial-gradient(64% 74% at 10% -14%, rgba(107, 155, 107, 0.22), rgba(107, 155, 107, 0) 62%),
+    radial-gradient(120% 92% at 50% 120%, rgba(226, 206, 130, 0.12), rgba(226, 206, 130, 0) 56%),
+    linear-gradient(172deg, #0b140c 0%, #111d12 56%, #1f3520 100%);
 }
 .masthead-inner, .page { max-width: 1120px; margin: 0 auto; }
 .masthead img.mark { height: 40px; width: auto; display: block; }
 .masthead h1 {
-  margin: 26px 0 4px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 600;
-  letter-spacing: -0.015em; line-height: 1.12;
+  margin: 26px 0 4px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 700;
+  letter-spacing: -0.01em; line-height: 1.12;
 }
-.masthead h1 em { font-style: italic; color: var(--gold-soft); }
+.masthead h1 em { font-style: italic; font-weight: 500; color: var(--highlight); }
 .masthead .fa-sub {
   margin: 0 0 10px; font-family: "Markazi Text", Vazirmatn, serif;
   font-size: 21px; color: rgba(232, 239, 231, 0.72);
@@ -73,19 +95,22 @@ img { max-width: 100%; }
   border-bottom: 2px solid transparent;
 }
 .crumbs a:hover { color: #fff; }
-.crumbs a.here { color: #fff; border-bottom-color: var(--gold); }
+.crumbs a.here {
+  color: #fff;
+  background-image: var(--grad-ramp); background-repeat: no-repeat;
+  background-size: 100% 2px; background-position: bottom;
+}
+[dir="rtl"] .crumbs a.here { background-image: var(--grad-rev); }
 
 /* ---- Page & sections ------------------------------------------------- */
 .page { padding: 12px 24px 80px; }
 section { margin-top: 64px; }
 section > header::before {
-  content: ""; display: block; width: 36px; height: 2px; margin-bottom: 16px;
-  background: linear-gradient(90deg, var(--gold), rgba(212, 184, 90, 0));
+  content: ""; display: block; width: 30px; height: 3px; margin-bottom: 16px;
+  border-radius: 99px; background: var(--grad-ramp);
 }
-[dir="rtl"] section > header::before {
-  background: linear-gradient(-90deg, var(--gold), rgba(212, 184, 90, 0));
-}
-h2 { margin: 0 0 6px; font-size: 31px; font-weight: 600; letter-spacing: -0.01em; }
+[dir="rtl"] section > header::before { background: var(--grad-rev); }
+h2 { margin: 0 0 6px; font-size: 31px; font-weight: 700; letter-spacing: -0.01em; }
 h2 .gloss {
   font-family: "Markazi Text", Vazirmatn, serif; font-weight: 400;
   font-size: 24px; color: var(--mist); margin-inline-start: 14px;
@@ -113,8 +138,10 @@ h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 .swatches figure { margin: 0; display: flex; align-items: center; gap: 9px; }
 .swatches i {
   width: 30px; height: 30px; border-radius: 6px; display: block;
-  border: 1px solid rgba(32, 54, 33, 0.14);
+  /* Keyed to the ink so the moss swatches stay visible on the dark ground */
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
+.swatches i.ramp { width: 108px; background: var(--grad-ramp); }
 .swatches figcaption { font-size: 12px; color: var(--mist); line-height: 1.35; }
 .swatches b { display: block; color: var(--ink); font-weight: 600; }
 
@@ -124,12 +151,15 @@ h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 /* ---- Post mockup frames --------------------------------------------- */
 .tpl { min-width: 0; }
 .frame {
-  container-type: inline-size; border-radius: 10px; overflow: hidden;
-  box-shadow: 0 1px 2px rgba(17, 29, 18, 0.07), 0 12px 32px -18px rgba(17, 29, 18, 0.25);
+  container-type: inline-size; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(17, 29, 18, 0.06), 0 12px 32px -18px rgba(17, 29, 18, 0.22);
   border: 1px solid var(--line); background: #fff;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
-.tpl:hover .frame { transform: translateY(-2px); }
+.tpl:hover .frame {
+  transform: translateY(-2px); border-color: var(--line-strong);
+  box-shadow: 0 20px 25px -5px rgba(17, 29, 18, 0.1), 0 8px 10px -6px rgba(17, 29, 18, 0.08);
+}
 .art { position: relative; width: 100%; display: flex; flex-direction: column; padding: 8cqw; }
 .sq   { aspect-ratio: 1 / 1; }
 .p45  { aspect-ratio: 4 / 5; }
@@ -140,107 +170,178 @@ h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 .spec b { color: var(--ink); font-weight: 600; }
 
 /* Art surfaces: fixed colors, these ARE the artwork ------------------- */
-.art-dawn {
-  --hz: 84%;
+/* The moss night, lit from below the way the hero photograph is. */
+.art-night {
+  --hz: 80%;
   background:
-    radial-gradient(130% 58% at 50% var(--hz), rgba(212, 184, 90, 0.32), rgba(212, 184, 90, 0) 62%),
-    linear-gradient(180deg, #0a130b 0%, #111d12 46%, #1c3020 76%, #2e4a2f 100%);
+    radial-gradient(76% 52% at 16% 4%, rgba(107, 155, 107, 0.20), rgba(107, 155, 107, 0) 62%),
+    radial-gradient(130% 78% at 50% 116%, rgba(226, 206, 130, 0.14), rgba(226, 206, 130, 0) 60%),
+    linear-gradient(168deg, #0b140c 0%, #111d12 38%, #1a2d1b 70%, #244a26 100%);
   color: #fff;
 }
-.art-moss  { background: #111d12; color: #fff; }
-.art-moss2 { background: linear-gradient(160deg, #1f3520 0%, #111d12 78%); color: #fff; }
-.art-cream { background: #fafaf8; color: #203621; }
-.art-white { background: #ffffff; color: #203621; }
-.art-wash  { background: #f3f7f3; color: #203621; }
+.art-moss  { background: linear-gradient(180deg, #1f3520 0%, #0b140c 100%); color: #fff; }
+.art-moss2 {
+  background:
+    radial-gradient(84% 60% at 84% 0%, rgba(163, 195, 163, 0.16), rgba(163, 195, 163, 0) 62%),
+    linear-gradient(158deg, #1f3520 0%, #172a18 58%, #0b140c 100%);
+  color: #fff;
+}
+.art-cream {
+  background:
+    radial-gradient(86% 62% at 96% -8%, rgba(107, 155, 107, 0.12), rgba(107, 155, 107, 0) 60%),
+    #fafaf8;
+  color: #203621;
+}
+.art-white { background: linear-gradient(158deg, #ffffff 52%, #f3f7f3 100%); color: #203621; }
+.art-wash  { background: linear-gradient(140deg, #f3f7f3 0%, #eaf1ea 52%, #e4ede4 100%); color: #203621; }
 .art-photo { color: #fff; justify-content: flex-end; }
 .art-photo > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The same scrim the site puts under type on a photograph */
 .art-photo .veil {
   position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(12, 20, 12, 0.88) 14%, rgba(12, 20, 12, 0.3) 55%, rgba(12, 20, 12, 0.06));
+  background: linear-gradient(to top, rgba(17, 29, 18, 0.9) 12%, rgba(17, 29, 18, 0.4) 52%, rgba(31, 53, 32, 0.06));
 }
 .art-photo > * { position: relative; }
 
-/* Device 1: the gold horizon line */
-.horizon {
-  position: absolute; inset-inline: 8cqw; top: var(--hz, 84%); height: 1px; pointer-events: none;
-  background: linear-gradient(90deg, rgba(212,184,90,0) 0%, #d4b85a 20%, #efdf9b 50%, #d4b85a 80%, rgba(212,184,90,0) 100%);
+/* Device 1: the first-light bloom - a gold core low on a moss ground, the
+   one place gold is spent on a master. Blurred in cqw so it scales with the
+   frame and never resolves into an edge or a hairline. */
+.bloom {
+  position: absolute; inset-inline: -26%; top: var(--hz, 80%); z-index: 0;
+  aspect-ratio: 3.6 / 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(226, 206, 130, 0.34),
+    rgba(184, 212, 180, 0.24) 42%,
+    rgba(107, 155, 107, 0.10) 70%,
+    rgba(107, 155, 107, 0) 88%
+  );
+  filter: blur(4cqw);
 }
 
-/* Device 2: carpet guard-border with corner ticks */
-.art-framed::before {
-  content: ""; position: absolute; inset: 3.6cqw; pointer-events: none;
-  border: 1px solid rgba(250, 250, 248, 0.55);
+/* Device 2: the gradient ring - a hairline stroke that fades around the frame */
+.art-ringed::before {
+  content: ""; position: absolute; inset: 3.4cqw; z-index: 2; pointer-events: none;
+  border-radius: 0.75cqw; padding: 0.26cqw;
+  background: linear-gradient(
+    135deg,
+    rgba(212, 184, 90, 0.9) 0%,
+    rgba(184, 212, 180, 0.55) 32%,
+    rgba(255, 255, 255, 0.1) 58%,
+    rgba(107, 155, 107, 0.85) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
-.art-framed::after {
-  content: ""; position: absolute; inset: 2.5cqw; pointer-events: none;
-  background:
-    linear-gradient(#d4b85a, #d4b85a) left top / 2.2cqw 2.2cqw no-repeat,
-    linear-gradient(#d4b85a, #d4b85a) right top / 2.2cqw 2.2cqw no-repeat,
-    linear-gradient(#d4b85a, #d4b85a) left bottom / 2.2cqw 2.2cqw no-repeat,
-    linear-gradient(#d4b85a, #d4b85a) right bottom / 2.2cqw 2.2cqw no-repeat;
+.art-cream.art-ringed::before,
+.art-white.art-ringed::before,
+.art-wash.art-ringed::before {
+  background: linear-gradient(
+    135deg,
+    rgba(31, 53, 32, 0.9) 0%,
+    rgba(107, 155, 107, 0.9) 40%,
+    rgba(163, 195, 163, 0.3) 68%,
+    rgba(87, 130, 87, 0.9) 100%
+  );
 }
-.art-cream.art-framed::before, .art-wash.art-framed::before { border-color: rgba(32, 54, 33, 0.3); }
-.art-framed > * { position: relative; z-index: 1; }
+.art-ringed > * { position: relative; z-index: 1; }
 
-/* Device 3: arch-masked image (tile-niche echo via outline) */
+/* Device 3: the arch window - the site's portrait arch, in a sage halo */
 .m-arch {
   width: 100%; object-fit: cover;
-  border-radius: 50cqw 50cqw 1.4cqw 1.4cqw;
-  outline: 1px solid rgba(87, 130, 87, 0.5); outline-offset: 1.8cqw;
+  border-radius: 50% 50% 0.75cqw 0.75cqw / 34% 34% 0.75cqw 0.75cqw;
+  box-shadow:
+    0 0 0 0.3cqw rgba(107, 155, 107, 0.55),
+    0 0 0 1.6cqw rgba(163, 195, 163, 0.16),
+    0 2.4cqw 5cqw -2cqw rgba(17, 29, 18, 0.3);
 }
 
-/* Device 4: woven band (textile lattice) */
-.weave {
-  position: absolute; inset-inline: 0; bottom: 0; height: 7.5cqw; pointer-events: none;
-  border-top: 1px solid rgba(107, 155, 107, 0.55); opacity: 0.6;
-  background:
-    repeating-linear-gradient(45deg, rgba(107, 155, 107, 0.55) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(-45deg, rgba(107, 155, 107, 0.55) 0 1px, transparent 1px 6px);
+/* Device 4: the gradient edge - the ramp itself, along the bottom */
+.edge {
+  position: absolute; inset-inline: 0; bottom: 0; height: 1.5cqw; z-index: 2;
+  pointer-events: none; background: var(--grad-ramp);
+}
+[dir="rtl"] .edge { background: var(--grad-rev); }
+.edge::before {
+  content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: 7cqw;
+  background: linear-gradient(to top, rgba(107, 155, 107, 0.16), rgba(107, 155, 107, 0));
 }
 
 /* Mockup internals, all cqw ------------------------------------------- */
+/* Copy always sits above whichever device the master carries. */
+.m-logo, .m-logo-c, .m-eyebrow, .m-h, .m-body, .m-foot, .m-btn, .m-gmark,
+.m-steps, .m-list, .m-statx, .m-src, .m-bignum, .m-name, .m-role, .m-quote,
+.m-verse, .m-poet, .m-rule, .m-rule-grad { position: relative; z-index: 1; }
+
 .m-logo { height: 7cqw; width: auto; align-self: flex-start; }
 .m-logo-c { height: 7cqw; width: auto; align-self: center; }
 .m-eyebrow {
-  font-size: 3cqw; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+  font-size: 3cqw; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
   margin: 0 0 3cqw;
 }
-[dir="rtl"] .m-eyebrow { letter-spacing: 0; font-size: 3.3cqw; }
-.art-dawn .m-eyebrow, .art-moss .m-eyebrow, .art-moss2 .m-eyebrow, .art-photo .m-eyebrow { color: #b8d4b4; }
+[dir="rtl"] .m-eyebrow { letter-spacing: 0.05em; text-transform: none; font-weight: 600; font-size: 3.3cqw; }
+.art-night .m-eyebrow, .art-moss .m-eyebrow, .art-moss2 .m-eyebrow, .art-photo .m-eyebrow { color: #b8d4b4; }
 .art-cream .m-eyebrow, .art-white .m-eyebrow, .art-wash .m-eyebrow { color: #578257; }
 .m-h {
-  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-family: "Playfair Display", Georgia, serif; font-weight: 700;
   font-size: 8.4cqw; line-height: 1.18; letter-spacing: -0.01em; margin: 0;
 }
 .fa .m-h, [dir="rtl"] .m-h { font-family: "Markazi Text", Vazirmatn, serif; font-size: 9.8cqw; line-height: 1.32; letter-spacing: 0; }
 .m-h.xl { font-size: 10.4cqw; }
 .fa .m-h.xl, [dir="rtl"] .m-h.xl { font-size: 12cqw; }
-.m-h em { font-style: italic; }
-.art-dawn .m-h em, .art-moss .m-h em, .art-moss2 .m-h em, .art-photo .m-h em { color: #b8d4b4; }
-.art-cream .m-h em, .art-white .m-h em, .art-wash .m-h em { color: #578257; }
+/* The emphasised phrase: the serif's true italic, as on the site */
+.m-h em { font-style: italic; font-weight: 500; line-height: 1.1; padding-bottom: 0.4cqw; }
+/* Persian has no italic tradition - a synthesised oblique looks broken */
+.fa .m-h em, [dir="rtl"] .m-h em { font-style: normal; font-weight: 700; }
+.art-night .m-h em, .art-moss .m-h em, .art-moss2 .m-h em, .art-photo .m-h em { color: #b8d4b4; }
+.art-cream .m-h em, .art-white .m-h em, .art-wash .m-h em { color: #7dad7d; }
 .m-body { font-size: 3.7cqw; line-height: 1.6; margin: 3cqw 0 0; }
-.art-dawn .m-body, .art-moss .m-body, .art-moss2 .m-body { color: rgba(255, 255, 255, 0.68); }
+.art-night .m-body, .art-moss .m-body, .art-moss2 .m-body { color: rgba(255, 255, 255, 0.68); }
 .art-photo .m-body { color: rgba(255, 255, 255, 0.82); }
 .art-cream .m-body, .art-white .m-body, .art-wash .m-body { color: #6b816b; }
 .m-rule { border: 0; border-top: 1px solid currentColor; opacity: 0.22; margin: 4.5cqw 0; width: 100%; }
-.m-rule-gold { border: 0; width: 15cqw; height: 0.55cqw; background: #d4b85a; margin: 3.6cqw 0; }
-[dir="rtl"] .m-rule-gold { margin-inline: 0; }
+.m-rule-grad {
+  border: 0; width: 16cqw; height: 0.7cqw; border-radius: 99cqw;
+  background: linear-gradient(90deg, #1f3520, #578257 46%, #6b9b6b);
+  margin: 3.6cqw 0;
+}
+[dir="rtl"] .m-rule-grad { background: linear-gradient(270deg, #1f3520, #578257 46%, #6b9b6b); margin-inline: 0; }
 .m-grow { flex: 1; }
 .m-foot { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; font-size: 3.1cqw; }
-.art-dawn .m-foot, .art-moss .m-foot, .art-moss2 .m-foot, .art-photo .m-foot { color: rgba(255, 255, 255, 0.62); }
+.art-night .m-foot, .art-moss .m-foot, .art-moss2 .m-foot, .art-photo .m-foot { color: rgba(255, 255, 255, 0.62); }
 .art-cream .m-foot, .art-white .m-foot, .art-wash .m-foot { color: #6b816b; }
+/* Buttons are the site's: flat sage, tight corners, letterspaced */
+/* inline-block, not inline: inside the split/duo compositions the button is a
+   grid child's sibling rather than a flex item, and an inline box would let
+   its padding ride over the line of copy above it. */
 .m-btn {
-  align-self: flex-start; margin-top: 4.5cqw; border-radius: 99cqw;
-  padding: 2.4cqw 5cqw; font-size: 3.4cqw; font-weight: 600;
-  background: #6b9b6b; color: #fff;
+  display: inline-block;
+  align-self: flex-start; margin-top: 4.5cqw; border-radius: 0.95cqw;
+  padding: 2.6cqw 5cqw; font-size: 3.4cqw; font-weight: 600; letter-spacing: 0.07em;
+  background: #6b9b6b; color: #ffffff;
 }
-[dir="rtl"] .m-btn { align-self: flex-end; }
-.m-btn.ghost { background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.35); }
+[dir="rtl"] .m-btn { align-self: flex-end; letter-spacing: 0; }
+.art-cream .m-btn, .art-white .m-btn, .art-wash .m-btn {
+  box-shadow: 0 1.4cqw 2cqw -1cqw rgba(17, 29, 18, 0.22);
+}
+.m-btn.ghost { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.4); }
+
+/* Gradient-filled display glyphs: the giant quote mark and the stat numeral */
+.m-gmark, .m-statx, .m-bignum {
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
 
 /* Giant opening quote mark (T1) */
 .m-gmark {
-  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
-  font-size: 22cqw; line-height: 0.55; margin: 0 0 2cqw; color: #7dad7d;
+  font-family: "Playfair Display", Georgia, serif; font-weight: 700;
+  font-size: 22cqw; line-height: 0.55; margin: 0 0 2cqw;
+  background-image: linear-gradient(150deg, #b8d4b4, #6b9b6b 74%);
+}
+.art-cream .m-gmark, .art-white .m-gmark, .art-wash .m-gmark {
+  background-image: linear-gradient(150deg, #1f3520, #7dad7d);
 }
 [dir="rtl"] .m-gmark { font-family: "Markazi Text", Vazirmatn, serif; line-height: 0.8; margin-bottom: 0; }
 
@@ -259,35 +360,45 @@ h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
   column-gap: 6.5cqw; row-gap: 5cqw; align-items: center;
 }
 .art.duo .m-foot { grid-column: 1 / -1; }
-.m-name { font-family: "Playfair Display", Georgia, serif; font-size: 6.6cqw; font-weight: 600; margin: 0 0 1cqw; }
+.m-name { font-family: "Playfair Display", Georgia, serif; font-size: 6.6cqw; font-weight: 700; margin: 0 0 1cqw; }
 .fa .m-name, [dir="rtl"] .m-name { font-family: "Markazi Text", Vazirmatn, serif; font-size: 7.6cqw; }
 .m-role { font-size: 3.3cqw; color: #6b816b; margin: 0; }
 .m-quote { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-size: 4.4cqw; line-height: 1.45; margin: 4cqw 0 0; color: #203621; }
-.fa .m-quote, [dir="rtl"] .m-quote { font-family: "Markazi Text", Vazirmatn, serif; font-style: normal; font-size: 5.2cqw; }
+.fa .m-quote, [dir="rtl"] .m-quote { font-family: "Markazi Text", Vazirmatn, serif; font-style: normal; font-size: 5.2cqw; line-height: 1.9; }
 
 /* Stat (T4): numeral bleeding toward the start edge */
 .m-statx {
-  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
+  font-family: "Playfair Display", Georgia, serif; font-weight: 700;
   font-size: 30cqw; line-height: 0.84; letter-spacing: -0.02em;
-  color: #578257; margin: 0; margin-inline-start: -1.2cqw;
+  /* fit-content so the ramp maps across the numeral itself, not the column */
+  width: fit-content;
+  background-image: linear-gradient(118deg, #1f3520 0%, #578257 54%, #7dad7d 100%);
+  margin: 0; margin-inline-start: -1.2cqw;
 }
 .m-src { font-size: 3cqw; color: #6b816b; margin: 3cqw 0 0; }
 
 /* Carousel cover (T6): oversized numeral behind the promise */
 .m-bignum {
-  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
-  font-size: 30cqw; line-height: 0.8; margin: 0 0 2cqw; color: rgba(184, 212, 180, 0.3);
+  font-family: "Playfair Display", Georgia, serif; font-weight: 700;
+  font-size: 30cqw; line-height: 0.8; margin: 0 0 2cqw;
+  background-image: linear-gradient(160deg, rgba(184, 212, 180, 0.5), rgba(107, 155, 107, 0.14));
 }
 [dir="rtl"] .m-bignum { font-family: "Markazi Text", Vazirmatn, serif; }
-.m-count { font-size: 3.1cqw; font-weight: 700; letter-spacing: 0.14em; }
-.art-moss2 .m-count { color: #b8d4b4; }
+/* The counter is the master's one gold mark - the badge, rationed */
+.m-count {
+  font-size: 2.6cqw; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #e2ce82; border: 1px solid rgba(226, 206, 130, 0.45);
+  background: rgba(226, 206, 130, 0.14);
+  border-radius: 99cqw; padding: 0.9cqw 2.2cqw; white-space: nowrap;
+}
+[dir="rtl"] .m-count { letter-spacing: 0; text-transform: none; }
 
 /* Numbered steps (explainers) */
 .m-steps { display: grid; gap: 3.4cqw; margin-top: 5cqw; }
 .m-step { display: grid; grid-template-columns: 9cqw 1fr; column-gap: 3cqw; align-items: baseline; }
 .m-step b {
-  font-family: "Playfair Display", Georgia, serif; font-weight: 600;
-  font-size: 7cqw; color: #578257; line-height: 1;
+  font-family: "Playfair Display", Georgia, serif; font-weight: 700;
+  font-size: 7cqw; color: #7dad7d; line-height: 1;
 }
 [dir="rtl"] .m-step b { font-family: "Markazi Text", Vazirmatn, serif; }
 .m-step span { font-size: 3.7cqw; color: #203621; line-height: 1.55; }
@@ -315,38 +426,42 @@ h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
   unicode-bidi: plaintext;
 }
 .cap .lbl {
-  display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em;
-  text-transform: uppercase; color: var(--mist); margin-bottom: 7px; white-space: normal;
+  display: block; font-size: 10.5px; font-weight: 500; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--brand-deep); margin-bottom: 7px; white-space: normal;
 }
-[dir="rtl"].cap .lbl, [dir="rtl"] .cap .lbl { letter-spacing: 0; }
+[dir="rtl"].cap .lbl, [dir="rtl"] .cap .lbl { letter-spacing: 0.05em; text-transform: none; font-weight: 600; }
 .copy {
   position: absolute; inset-block-start: 10px; inset-inline-end: 10px;
   border: 1px solid var(--line); background: var(--canvas); color: var(--brand-deep);
-  font: 600 11px/1 Inter, sans-serif; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  font: 600 11px/1 Inter, sans-serif; border-radius: 10px; padding: 6px 10px; cursor: pointer;
 }
-.copy:hover { border-color: var(--line-strong); }
+.copy:hover { border-color: var(--brand); }
 
-.cal { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-x: auto; }
+.cal { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th, td { text-align: start; padding: 14px 16px; vertical-align: top; }
 th {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--mist); border-bottom: 1px solid var(--line-strong);
+  font-size: 11px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--brand-deep); border-bottom: 1px solid var(--line-strong);
 }
 tr + tr td { border-top: 1px solid var(--line); }
 td b { font-weight: 600; }
 td.day { white-space: nowrap; }
 td.day b {
   display: block; font-family: "Playfair Display", Georgia, serif;
-  font-size: 27px; font-weight: 600; color: var(--brand-deep); line-height: 1;
+  font-size: 27px; font-weight: 700; color: var(--brand-deep); line-height: 1;
 }
-td.day span { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
+td.day span { font-size: 11.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); }
 
 .card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 24px;
 }
-.guard { border-inline-start: 3px solid var(--gold); }
-.guard h3 { color: var(--gold-ink); }
+.guard { position: relative; overflow: hidden; padding-inline-start: 27px; }
+.guard::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px;
+  background: var(--grad-v);
+}
+.guard h3 { color: var(--brand-deep); }
 .guard ul { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13.5px; color: var(--mist); }
 .guard li { margin: 6px 0; }
 .guard li b { color: var(--ink); font-weight: 600; }

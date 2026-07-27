@@ -608,12 +608,12 @@
   "Admin": {
     "heading": "Therapist vetting",
     "panelTitle": "Admin panel",
+    "backToLanding": "Back to landing page",
     "nav": {
       "label": "Admin sections",
       "admin": "Administration",
       "vetting": "Vetting",
       "giftCodes": "Gift codes",
-      "docs": "Docs & previews",
       "marketing": "Marketing",
       "submenu": "{section} submenu",
       "platform": "App pages",
@@ -629,18 +629,7 @@
       "plans": "Plans & pricing",
       "progress": "Progress",
       "groups": "Group sessions",
-      "security": "Security & 2FA",
-      "sections": {
-        "overview": "Overview",
-        "pillars": "Pillars",
-        "calendar": "Calendar",
-        "keyVisuals": "Key visuals",
-        "toolkit": "Toolkit",
-        "threads": "Threads",
-        "foundations": "Foundations",
-        "library": "Library",
-        "guardrails": "Guardrails"
-      }
+      "security": "Security & 2FA"
     },
     "openInNewTab": "Open in a new tab",
     "backToDashboard": "Back to dashboard",
@@ -712,16 +701,7 @@
       "implementationReportDesc": "Detailed report of what has been built and how."
     },
     "marketing": {
-      "heading": "Marketing templates",
-      "note": "Social templates and campaign plans — readable right here in the panel.",
-      "postTemplates": "Social post templates",
-      "postTemplatesDesc": "Ready-made posts in both languages.",
-      "instagram": "Instagram campaign",
-      "instagramDesc": "Four-week launch plan with post templates.",
-      "twitter": "Twitter / X campaign",
-      "twitterDesc": "Weekly threads and card templates.",
-      "linkedin": "LinkedIn campaign",
-      "linkedinDesc": "Plan for recruiting therapists and building trust."
+      "heading": "Marketing templates"
     }
   },
   "Progress": {

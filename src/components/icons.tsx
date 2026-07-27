@@ -226,6 +226,16 @@ export function IconDoc(props: IconProps) {
   );
 }
 
+/** Envelope — the email templates */
+export function IconMail(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m3.75 7 8.25 6 8.25-6" />
+    </Svg>
+  );
+}
+
 /** Megaphone — marketing templates and campaign plans */
 export function IconMegaphone(props: IconProps) {
   return (

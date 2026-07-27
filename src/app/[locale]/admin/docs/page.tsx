@@ -10,10 +10,10 @@ export default async function AdminDocsPage() {
       <p className="mt-3 max-w-prose text-sm text-mist">{t("note")}</p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {[
+          { href: "/admin/docs/implementation-report", title: t("implementationReport"), desc: t("implementationReportDesc") },
           { href: "/admin/docs/emails", title: t("emails"), desc: t("emailsDesc") },
           { href: "/admin/docs/user-journeys", title: t("userJourneys"), desc: t("userJourneysDesc") },
           { href: "/admin/docs/product-diagram", title: t("productDiagram"), desc: t("productDiagramDesc") },
-          { href: "/admin/docs/implementation-report", title: t("implementationReport"), desc: t("implementationReportDesc") },
         ].map((doc) => (
           <li key={doc.href}>
             <Link

@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import {
+  IconArrow,
+  IconChart,
   IconChevronDown,
   IconDoc,
   IconGift,
   IconGlobe,
   IconHeartMessage,
+  IconMail,
   IconMegaphone,
+  IconPeople,
   IconShield,
   IconSliders,
 } from "@/components/icons";
@@ -25,79 +29,26 @@ type NavNode = {
   children?: NavNode[];
 };
 
-/** A document section: a ?s= deep link the embedded viewer scrolls to. */
-const docSection = (base: string, id: string, labelKey: string): NavNode => ({
-  label: labelKey,
-  href: `${base}?s=${id}`,
-});
-
 const TREE: NavNode[] = [
   {
     label: "Admin.nav.admin",
     icon: IconSliders,
     children: [
+      // The implementation report leads — it is the panel's most-read document.
+      {
+        label: "Admin.docs.implementationReport",
+        href: "/admin/docs/implementation-report",
+        icon: IconDoc,
+      },
+      // Each document stands on its own — one click from the sidebar, no folder.
+      { label: "Admin.docs.emails", href: "/admin/docs/emails", icon: IconMail },
+      { label: "Admin.docs.userJourneys", href: "/admin/docs/user-journeys", icon: IconPeople },
+      { label: "Admin.docs.productDiagram", href: "/admin/docs/product-diagram", icon: IconChart },
+      { label: "Admin.nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
+      { label: "Admin.careTeamInbox", href: "/messages", icon: IconHeartMessage },
+      // Operational tools trail the reading material.
       { label: "Admin.nav.vetting", href: "/admin", icon: IconShield },
       { label: "Admin.nav.giftCodes", href: "/admin/gift-codes", icon: IconGift },
-      {
-        label: "Admin.nav.docs",
-        href: "/admin/docs",
-        icon: IconDoc,
-        children: [
-          { label: "Admin.docs.emails", href: "/admin/docs/emails" },
-          { label: "Admin.docs.userJourneys", href: "/admin/docs/user-journeys" },
-          { label: "Admin.docs.productDiagram", href: "/admin/docs/product-diagram" },
-          { label: "Admin.docs.implementationReport", href: "/admin/docs/implementation-report" },
-        ],
-      },
-      {
-        label: "Admin.nav.marketing",
-        href: "/admin/marketing",
-        icon: IconMegaphone,
-        children: [
-          {
-            label: "Admin.marketing.postTemplates",
-            href: "/admin/marketing/post-templates",
-            children: [
-              docSection("/admin/marketing/post-templates", "foundations", "Admin.nav.sections.foundations"),
-              docSection("/admin/marketing/post-templates", "library", "Admin.nav.sections.library"),
-              docSection("/admin/marketing/post-templates", "guardrails", "Admin.nav.sections.guardrails"),
-            ],
-          },
-          {
-            label: "Admin.marketing.instagram",
-            href: "/admin/marketing/instagram",
-            children: [
-              docSection("/admin/marketing/instagram", "overview", "Admin.nav.sections.overview"),
-              docSection("/admin/marketing/instagram", "pillars", "Admin.nav.sections.pillars"),
-              docSection("/admin/marketing/instagram", "calendar", "Admin.nav.sections.calendar"),
-              docSection("/admin/marketing/instagram", "key-visuals", "Admin.nav.sections.keyVisuals"),
-              docSection("/admin/marketing/instagram", "toolkit", "Admin.nav.sections.toolkit"),
-            ],
-          },
-          {
-            label: "Admin.marketing.twitter",
-            href: "/admin/marketing/twitter",
-            children: [
-              docSection("/admin/marketing/twitter", "overview", "Admin.nav.sections.overview"),
-              docSection("/admin/marketing/twitter", "calendar", "Admin.nav.sections.calendar"),
-              docSection("/admin/marketing/twitter", "key-visuals", "Admin.nav.sections.keyVisuals"),
-              docSection("/admin/marketing/twitter", "threads", "Admin.nav.sections.threads"),
-            ],
-          },
-          {
-            label: "Admin.marketing.linkedin",
-            href: "/admin/marketing/linkedin",
-            children: [
-              docSection("/admin/marketing/linkedin", "overview", "Admin.nav.sections.overview"),
-              docSection("/admin/marketing/linkedin", "pillars", "Admin.nav.sections.pillars"),
-              docSection("/admin/marketing/linkedin", "calendar", "Admin.nav.sections.calendar"),
-              docSection("/admin/marketing/linkedin", "key-visuals", "Admin.nav.sections.keyVisuals"),
-              docSection("/admin/marketing/linkedin", "toolkit", "Admin.nav.sections.toolkit"),
-            ],
-          },
-        ],
-      },
-      { label: "Admin.careTeamInbox", href: "/messages", icon: IconHeartMessage },
     ],
   },
   {
@@ -144,7 +95,8 @@ const TREE: NavNode[] = [
 const nodeId = (label: string) => `admin-nav-${label.replace(/\./g, "-")}`;
 
 /**
- * The admin panel's sidebar: the whole platform as one collapsible tree —
+ * The admin panel's sidebar: a standing exit back to the landing page, then
+ * the whole platform as one collapsible tree —
  * admin sections with their document links, then every app page grouped by
  * audience. The branch holding the current route starts expanded. On narrow
  * screens the tree folds behind the panel title. Logical properties
@@ -152,6 +104,7 @@ const nodeId = (label: string) => `admin-nav-${label.replace(/\./g, "-")}`;
  */
 export function AdminSidebar() {
   const t = useTranslations();
+  const locale = useLocale();
   const pathname = usePathname();
 
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
@@ -247,6 +200,16 @@ export function AdminSidebar() {
 
   return (
     <aside className="lg:sticky lg:top-10 lg:w-64 lg:shrink-0 lg:self-start">
+      {/* The way out of the panel entirely — always visible, above the tree,
+          so leaving never depends on how deep the admin has wandered. */}
+      <Link
+        href="/"
+        onClick={closeMobile}
+        className="-ms-3 mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-mist transition hover:bg-surface hover:text-ink"
+      >
+        <IconArrow direction={locale === "fa" ? "end" : "start"} size={16} />
+        {t("Admin.backToLanding")}
+      </Link>
       <button
         type="button"
         onClick={() => setMobileOpen((v) => !v)}
