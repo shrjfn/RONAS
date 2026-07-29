@@ -24,8 +24,9 @@ h1 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); font-weight: 700; line-height: 1.4
 h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 10px; color: var(--brand); }
 p { margin: 6px 0; max-width: 46ch; }
 p.sub { padding-inline-start: 20px; color: var(--mist); }
-/* Text on the left, pictures on the right: row-reverse flips the RTL default. */
-.row { display: flex; flex-direction: row-reverse; gap: 40px; align-items: flex-start; padding-top: 34px; margin-top: 34px; border-top: 1px solid var(--line); }
+/* Pictures on the left, text on the right: under RTL the first child (the
+   copy) already sits at the right, so the row needs no reversal. */
+.row { display: flex; gap: 40px; align-items: flex-start; padding-top: 34px; margin-top: 34px; border-top: 1px solid var(--line); }
 .row:first-of-type { border-top: none; }
 .copy { flex: 1 1 40%; min-width: 0; }
 .shots { flex: 1 1 60%; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
