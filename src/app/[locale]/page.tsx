@@ -91,11 +91,12 @@ export default async function LandingPage({
 
       <main>
         {/*
-          Hero: the photograph fills the viewport under a moss-to-sage veil, and
-          everything — badge, headline, lede, both actions — sits dead centre.
-          The masthead floats over it transparently until you scroll away.
+          Hero: the photograph fills the viewport under a moss-to-sage veil. The
+          section is a column — a spacer for the fixed masthead, the copy taking
+          the space that is left and centring in it, then the scroll cue on its
+          own row. Everything in the middle stacks on one even rhythm.
         */}
-        <section className="hero-ref relative flex h-[100dvh] min-h-[40rem] items-center justify-center overflow-hidden">
+        <section className="hero-ref relative flex min-h-[max(100dvh,40rem)] flex-col overflow-hidden">
           <Image
             src="/hero.webp"
             alt={t("heroImageAlt")}
@@ -106,14 +107,17 @@ export default async function LandingPage({
           />
           <div className="hero-veil" aria-hidden />
 
-          <div className="relative z-10 mx-auto max-w-4xl px-5 pb-16 text-center sm:px-6">
+          {/* Clears the fixed masthead so the copy centres in the space below it */}
+          <div className="h-20 shrink-0 lg:h-24" aria-hidden />
+
+          <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-7 px-5 py-16 text-center sm:px-6">
             <h1 className="display hero-title rise rise-1 text-balance text-white">
               {t("tagline")} <span className="accent">{t("taglineAccent")}</span>
             </h1>
-            <p className="rise rise-2 mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="rise rise-2 max-w-[46ch] text-base leading-relaxed text-white/85 sm:text-lg">
               {t("subtitle")}
             </p>
-            <div className="rise rise-3 mt-10 flex flex-col justify-center gap-4 sm:flex-row">
+            <div className="rise rise-3 mt-2 flex flex-col items-center gap-3 sm:flex-row">
               <Link href="/onboarding" className="btn btn-primary px-10 py-4 text-base">
                 {t("ctaPrimary")}
               </Link>
@@ -121,7 +125,7 @@ export default async function LandingPage({
                 {t("ctaExplore")}
               </a>
             </div>
-            <p className="rise rise-4 mt-6 text-sm text-white/70">
+            <p className="rise rise-4 text-sm text-white/70">
               {t("ctaTherapistPrompt")}{" "}
               <Link
                 href={{ pathname: "/sign-up", query: { role: "therapist" } }}
@@ -134,7 +138,7 @@ export default async function LandingPage({
 
           <a
             href="#why"
-            className="absolute inset-x-0 bottom-8 z-10 mx-auto flex w-fit flex-col items-center gap-2 text-white/60 transition-colors hover:text-white"
+            className="relative z-10 mx-auto flex w-fit shrink-0 flex-col items-center gap-2 pb-10 text-white/60 transition-colors hover:text-white"
           >
             <span className="text-[11px] font-medium uppercase tracking-[0.2em]">
               {t("scrollCue")}
