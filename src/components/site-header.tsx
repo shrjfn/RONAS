@@ -123,10 +123,14 @@ export function SiteHeader({ locale, variant = "overlay" }: SiteHeaderProps) {
 
         <div className="relative z-10 flex shrink-0 items-center gap-2 sm:gap-3">
           <LocaleSwitcher tone={onCream ? "default" : "onDark"} />
+          {/* Pill-shaped so it reads as one set with the locale switcher beside
+              it — same radius, same hairline, same 34px height in both locales */}
           <Link
             href="/sign-in"
-            className={`hidden text-sm font-medium transition-colors xl:inline-block ${
-              onCream ? "text-mist hover:text-ink" : "text-white/80 hover:text-white"
+            className={`hidden rounded-btn border px-4 py-1.5 text-sm font-medium leading-5 transition-colors xl:inline-block ${
+              onCream
+                ? "border-line text-mist hover:border-ink/30 hover:text-ink"
+                : "border-white/30 text-white/80 hover:border-white/60 hover:text-white"
             }`}
           >
             {t("ctaSecondary")}
