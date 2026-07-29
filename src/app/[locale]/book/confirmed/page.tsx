@@ -8,12 +8,8 @@ import { clientProfiles } from "@/db/schema";
 import { BrandLogo } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getBookingById } from "@/features/booking/queries";
-import {
-  mailtoHref,
-  manualPaymentChannels,
-  paymentReference,
-  whatsappHref,
-} from "@/features/payments/manual";
+import { mailtoHref, manualPaymentChannels, whatsappHref } from "@/features/payments/manual";
+import { quoteUnpaidBooking } from "@/features/payments/manual-quote";
 import { CopyReference } from "@/features/payments/components/copy-reference";
 
 /**
@@ -77,17 +73,21 @@ export default async function BookingConfirmedPage({
   }).format(booking.startsAt);
 
   const unpaid = booking.paymentStatus === "unpaid";
-  const reference = paymentReference("session", booking.id);
+  // A session bought inside an unpaid package is quoted as the package, so the
+  // client is asked for what they actually owe.
+  const quote = await quoteUnpaidBooking(booking);
+  const { reference } = quote;
+  const item = tManual(quote.itemKey);
   const amount = new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: booking.currency,
-    maximumFractionDigits: booking.priceCents % 100 === 0 ? 0 : 2,
-  }).format(booking.priceCents / 100);
+    currency: quote.currency,
+    maximumFractionDigits: quote.amountCents % 100 === 0 ? 0 : 2,
+  }).format(quote.amountCents / 100);
 
   // Same draft the manual-payment page composes: reference, item and amount
   // only — never the therapist or the session time.
   const subject = tManual("messageSubject", { reference });
-  const body = tManual("messageBody", { reference, item: tManual("itemSession"), amount });
+  const body = tManual("messageBody", { reference, item, amount });
 
   const channels = manualPaymentChannels();
   const hasChannel = Boolean(channels.email || channels.whatsapp);
@@ -133,6 +133,7 @@ export default async function BookingConfirmedPage({
               {tManual("amountLabel")}
             </h3>
             <p className="mt-2 text-3xl font-bold">{amount}</p>
+            <p className="mt-1 text-sm text-mist">{item}</p>
 
             <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-mist">
               {tManual("referenceLabel")}
@@ -185,7 +186,13 @@ export default async function BookingConfirmedPage({
           </div>
         ) : (
           <p className="mt-8 max-w-prose text-mist">
-            {booking.paymentStatus === "covered" ? t("coveredNote") : t("paidNote")}
+            {booking.isIntroSession
+              ? t("introNote", {
+                  minutes: new Intl.NumberFormat(locale).format(booking.durationMin),
+                })
+              : booking.paymentStatus === "covered"
+                ? t("coveredNote")
+                : t("paidNote")}
           </p>
         )}
 

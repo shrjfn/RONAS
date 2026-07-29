@@ -9,9 +9,12 @@ import { selectTherapist, clearSelectedTherapist } from "../actions";
 export function MatchList({
   matches,
   selectedTherapistId,
+  intro = false,
 }: {
   matches: MatchCandidate[];
   selectedTherapistId: string | null;
+  /** the client's free intro session is still theirs to book */
+  intro?: boolean;
 }) {
   const t = useTranslations("Matching");
   const tOnboarding = useTranslations("Onboarding");
@@ -74,11 +77,13 @@ export function MatchList({
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {isSelected ? (
                 <>
+                  {/* The free intro is what this client claimed at the offer
+                      step, so it's what the card offers to book. */}
                   <Link
-                    href="/book"
+                    href={intro ? "/book/intro" : "/book"}
                     className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
                   >
-                    {t("bookCta")}
+                    {intro ? t("bookIntroCta") : t("bookCta")}
                   </Link>
                   <button
                     type="button"

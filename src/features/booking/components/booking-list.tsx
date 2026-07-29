@@ -15,6 +15,8 @@ export type BookingListItem = {
   counterpartNameFa?: string | null;
   // client-side lists only; therapists never see a pay affordance
   paymentStatus?: string;
+  /** the free 15-minute intro session — shorter, and nothing to pay */
+  isIntroSession?: boolean;
 };
 
 const JOIN_WINDOW_BEFORE_MS = 15 * 60 * 1000;
@@ -55,6 +57,7 @@ export function BookingList({
     return <p className="text-sm text-mist">{t("empty")}</p>;
   }
 
+  const minutes = new Intl.NumberFormat(locale);
   const fmt = new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
     weekday: "long",
@@ -83,6 +86,15 @@ export function BookingList({
                 {(locale === "fa" && b.counterpartNameFa) || b.counterpartName}
               </p>
               <p className="text-sm text-mist">{fmt.format(b.startsAt)}</p>
+              {/* A free intro runs shorter than a full session — both sides
+                  plan the hour around that, so it is named on the row. */}
+              {b.isIntroSession && (
+                <p className="mt-1">
+                  <span className="inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium">
+                    {t("introBadge", { minutes: minutes.format(b.durationMin) })}
+                  </span>
+                </p>
+              )}
               {b.status === "pending" && (
                 <p className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="inline-block rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-mist">

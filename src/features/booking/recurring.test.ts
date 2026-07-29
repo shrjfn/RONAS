@@ -37,6 +37,9 @@ vi.mock("@/features/payments/fees", () =>
 vi.mock("@/features/payments/pricing", () =>
   vi.importActual<typeof import("@/features/payments/pricing")>("../payments/pricing")
 );
+vi.mock("@/features/onboarding/intro", () =>
+  vi.importActual<typeof import("@/features/onboarding/intro")>("../onboarding/intro")
+);
 // Spy on eq so the deterministic "approved therapists only" filter is provable.
 vi.mock("drizzle-orm", async (importOriginal) => {
   const actual = await importOriginal<typeof import("drizzle-orm")>();
@@ -97,6 +100,7 @@ import { createSessionRoom } from "@/lib/daily";
 import { syncBookingToCalendars } from "@/lib/calendar-sync";
 import { payTherapistForCoveredBooking } from "@/features/payments/payouts";
 import { getRecurringSeries } from "./queries";
+import { INTRO_SESSION_DURATION_MIN } from "@/features/onboarding/intro";
 import { RECURRING_WEEKS, SESSION_DURATION_MIN, type AvailabilityRule } from "./slots";
 import { createSettledBooking, fulfillRecurringPlan } from "./recurring";
 
@@ -303,6 +307,38 @@ describe("createSettledBooking — booking row and side effects", () => {
   it("syncs the created booking to both participants' calendars", async () => {
     const id = await createSettledBooking(base());
     expect(syncBookingToCalendars).toHaveBeenCalledExactlyOnceWith(id);
+  });
+
+  it("books the free intro shorter, at zero, with no payout to move", async () => {
+    await createSettledBooking({ ...base(), intro: true });
+    const row = h.inserted[0];
+    expect(row.isIntroSession).toBe(true);
+    expect(row.durationMin).toBe(INTRO_SESSION_DURATION_MIN);
+    expect(row.priceCents).toBe(0);
+    expect(row.platformFeeCents).toBe(0);
+    expect(row.therapistPayoutCents).toBe(0);
+    // Nothing was charged for it, so there is nothing to transfer either.
+    expect(row.paymentStatus).toBe("covered");
+    expect(payTherapistForCoveredBooking).not.toHaveBeenCalled();
+  });
+
+  it("provisions the intro's video room for 15 minutes, not 50", async () => {
+    await createSettledBooking({ ...base(), intro: true });
+    expect(createSessionRoom).toHaveBeenCalledWith({
+      startsAt: new Date("2026-03-03T17:00:00Z"),
+      durationMin: INTRO_SESSION_DURATION_MIN,
+      format: "video",
+    });
+  });
+
+  it("never lets a credit pay for the free intro", async () => {
+    // A stray credit id alongside `intro` must not consume the credit — the
+    // intro is free, and a spent credit would be unrecoverable.
+    await createSettledBooking({ ...base(), intro: true, subscriptionId: "sub_9" });
+    const row = h.inserted[0];
+    expect("subscriptionId" in row).toBe(false);
+    expect(row.priceCents).toBe(0);
+    expect(payTherapistForCoveredBooking).not.toHaveBeenCalled();
   });
 });
 

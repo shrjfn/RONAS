@@ -5,6 +5,12 @@ import { redirect, Link } from "@/i18n/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getClientProfile } from "@/features/onboarding/queries";
+import {
+  INTRO_SESSION_DURATION_MIN,
+  introBookingMode,
+  needsIntroOffer,
+} from "@/features/onboarding/intro";
+import { hasIntroSessionBooking } from "@/features/booking/queries";
 import { findMatches } from "@/features/matching/engine";
 import { MatchList } from "@/features/matching/components/match-list";
 import { CrisisNotice } from "@/features/onboarding/components/crisis-notice";
@@ -27,6 +33,19 @@ export default async function MatchesPage() {
     redirect({ href: "/onboarding", locale });
     return null;
   }
+  // The free intro offer sits between intake and matching — an unanswered
+  // one is asked before the matches, never after.
+  if (needsIntroOffer(profile)) {
+    redirect({ href: "/onboarding/intro", locale });
+    return null;
+  }
+
+  // What the "book" action on a card should do: start the free intro, or go
+  // to the ordinary booking flow.
+  const introMode = introBookingMode({
+    ...profile,
+    used: await hasIntroSessionBooking(profile.id),
+  });
 
   const matches = await findMatches({
     concerns: profile.concerns,
@@ -59,8 +78,19 @@ export default async function MatchesPage() {
         <span className="eyebrow">{t("eyebrow")}</span>
         <h1 className="display mt-3 text-3xl font-semibold sm:text-4xl">{t("heading")}</h1>
         <p className="mt-3 max-w-prose text-mist">{t("subheading")}</p>
+        {introMode === "intro" && (
+          <p className="mt-4 max-w-prose rounded-card border border-line bg-brand-soft p-4 text-sm">
+            {t("introNote", {
+              minutes: new Intl.NumberFormat(locale).format(INTRO_SESSION_DURATION_MIN),
+            })}
+          </p>
+        )}
         <div className="mt-10">
-          <MatchList matches={matches} selectedTherapistId={profile.selectedTherapistId} />
+          <MatchList
+            matches={matches}
+            selectedTherapistId={profile.selectedTherapistId}
+            intro={introMode === "intro"}
+          />
         </div>
         <div className="mt-8">
           <Link

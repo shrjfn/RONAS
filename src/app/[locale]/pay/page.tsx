@@ -16,16 +16,19 @@ import {
   whatsappHref,
   type ManualPaymentKind,
 } from "@/features/payments/manual";
+import { quoteUnpaidBooking } from "@/features/payments/manual-quote";
 import { CopyReference } from "@/features/payments/components/copy-reference";
 
 /**
  * Manual payment — the off-Stripe route: the client settles by bank transfer
  * arranged over email or WhatsApp, and a human confirms the session.
  *
- * `?booking=<id>` prices a single session, `?plan=care` the monthly plan,
- * and neither leaves the amount to be agreed in the conversation. A booking
- * that isn't the signed-in client's own (or is already settled) silently
- * falls back to that general mode rather than 404ing on someone else's id.
+ * `?booking=<id>` prices that booking — the session alone, or the whole
+ * package when it was bought as part of one that hasn't been paid for yet —
+ * and `?plan=care` the monthly plan; neither leaves the amount to be agreed
+ * in the conversation. A booking that isn't the signed-in client's own (or is
+ * already settled) silently falls back to the general mode rather than 404ing
+ * on someone else's id.
  */
 export default async function PayPage({
   searchParams,
@@ -59,7 +62,8 @@ export default async function PayPage({
   // Work out what is being paid for. Only outstanding, still-live bookings
   // owned by this client are quotable.
   let kind: ManualPaymentKind = "general";
-  let referenceId = client.id;
+  let reference = paymentReference("general", client.id);
+  let itemKey: "itemSession" | "itemPackage" | "itemPlan" | "itemGeneral" = "itemGeneral";
   let amountCents: number | null = null;
   let currency = CARE_PLAN.currency;
 
@@ -71,18 +75,22 @@ export default async function PayPage({
       booking.paymentStatus === "unpaid" &&
       (booking.status === "pending" || booking.status === "confirmed")
     ) {
-      kind = "session";
-      referenceId = booking.id;
-      amountCents = booking.priceCents;
-      currency = booking.currency;
+      // A session bought inside an unpaid package is quoted as the package.
+      const quote = await quoteUnpaidBooking(booking);
+      kind = quote.kind;
+      reference = quote.reference;
+      itemKey = quote.itemKey;
+      amountCents = quote.amountCents;
+      currency = quote.currency;
     }
   } else if (plan === CARE_PLAN.id || plan === "care") {
     kind = "plan";
+    reference = paymentReference("plan", client.id);
+    itemKey = "itemPlan";
     amountCents = subscriptionPriceForTier(client.budgetTier);
   }
 
-  const reference = paymentReference(kind, referenceId);
-  const item = t(kind === "session" ? "itemSession" : kind === "plan" ? "itemPlan" : "itemGeneral");
+  const item = t(itemKey);
   const amount =
     amountCents === null
       ? null

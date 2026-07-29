@@ -182,6 +182,15 @@ export const clientProfiles = sqliteTable(
     intakeCrisisFlagged: integer("intake_crisis_flagged", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Free 15-minute intro session, offered once between intake and matching.
+    // `answeredAt` records that the offer was shown and decided (either way),
+    // so the step is never asked twice; `optIn` is what they chose. Skipping
+    // only changes the default path — whether the free intro is still
+    // available is decided by the bookings table, never by this flag.
+    introOfferAnsweredAt: integer("intro_offer_answered_at", { mode: "timestamp_ms" }),
+    introSessionOptIn: integer("intro_session_opt_in", { mode: "boolean" })
+      .notNull()
+      .default(false),
     // progress sharing is client-controlled and off by default (PRD 4.6)
     shareProgressWithTherapist: integer("share_progress_with_therapist", { mode: "boolean" })
       .notNull()
@@ -629,6 +638,11 @@ export const bookings = sqliteTable(
       .default("pending"),
     priceCents: integer("price_cents").notNull(),
     currency: text("currency").notNull().default("USD"),
+    // The one free 15-minute intro session a client may take with the
+    // therapist they chose. Priced at zero with no payout, so it never
+    // touches Stripe. At most one live intro row per client — a cancelled
+    // one hands the offer back.
+    isIntroSession: integer("is_intro_session", { mode: "boolean" }).notNull().default(false),
     // Daily.co room URL, created server-side at confirmation time
     videoRoomUrl: text("video_room_url"),
     // ---- payments (Stripe pay-per-session, package or subscription) ----

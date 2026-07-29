@@ -102,6 +102,49 @@ export async function getRecurringSeries(
 }
 
 /**
+ * Whether the client already holds — or has taken — their one free intro
+ * session. A cancelled intro doesn't count, so calling it off hands the offer
+ * back rather than burning it.
+ */
+export async function hasIntroSessionBooking(clientProfileId: string): Promise<boolean> {
+  const existing = await db.query.bookings.findFirst({
+    columns: { id: true },
+    where: and(
+      eq(bookings.clientId, clientProfileId),
+      eq(bookings.isIntroSession, true),
+      inArray(bookings.status, ["pending", "confirmed", "completed"])
+    ),
+  });
+  return Boolean(existing);
+}
+
+/**
+ * The weekly series every open slot would reserve, keyed by the slot's epoch
+ * ms. The booking page picks the plan before the time, so it needs each
+ * candidate up front to preview the four weeks without another round trip.
+ * Scheduling facts are loaded once and every series is pure computation over
+ * them, so this costs the same queries as a single lookup.
+ */
+export async function getRecurringSeriesBySlot(
+  therapistId: string,
+  therapistTimezone: string,
+  slots: Date[],
+  now = new Date(),
+  weeks = RECURRING_WEEKS
+) {
+  const context = await loadScheduling(therapistId, therapistTimezone, now);
+  const out: Record<string, { startsAtMs: number; available: boolean }[]> = {};
+  for (const firstStartsAt of slots) {
+    out[String(firstStartsAt.getTime())] = computeRecurringSeries({
+      ...context,
+      firstStartsAt,
+      weeks,
+    }).map((o) => ({ startsAtMs: o.startsAt.getTime(), available: o.available }));
+  }
+  return out;
+}
+
+/**
  * A therapist's own availability windows, time off and hand-entered busy
  * blocks, for the editor. Blocks are listed from today on — past ones are
  * history the therapist can't act on.
@@ -159,6 +202,7 @@ export async function getUpcomingClientBookings(clientProfileId: string, now = n
       currency: bookings.currency,
       // drives the "pay by transfer" affordance on a still-unpaid booking
       paymentStatus: bookings.paymentStatus,
+      isIntroSession: bookings.isIntroSession,
       counterpartName: user.name,
       counterpartNameFa: therapistProfiles.nameFa,
     })
@@ -185,6 +229,9 @@ export async function getUpcomingTherapistBookings(therapistProfileId: string, n
       status: bookings.status,
       priceCents: bookings.priceCents,
       currency: bookings.currency,
+      // a 15-minute free intro reads differently to a therapist than a full
+      // session — they plan the hour around it
+      isIntroSession: bookings.isIntroSession,
       counterpartName: user.name,
     })
     .from(bookings)

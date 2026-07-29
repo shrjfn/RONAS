@@ -9,6 +9,7 @@ import { RevealSection } from "@/components/motion/reveal-section";
 import { ClientIntakeWizard } from "@/features/onboarding/components/client-intake-wizard";
 import { TherapistProfileForm } from "@/features/onboarding/components/therapist-profile-form";
 import { getClientProfile } from "@/features/onboarding/queries";
+import { needsIntroOffer } from "@/features/onboarding/intro";
 import { IconCheck } from "@/components/icons";
 
 const CREDENTIALS = ["one", "two", "three", "four", "five", "six"] as const;
@@ -24,12 +25,13 @@ export default async function OnboardingPage({
 
   const isTherapist = session?.user.role === "therapist";
 
-  // Clients who already completed intake go straight to their matches
+  // Clients who already completed intake go on to the next step — the free
+  // intro offer if they haven't answered it yet, otherwise their matches
   // (unless they explicitly asked to edit their answers).
   if (session && !isTherapist && edit !== "1") {
     const profile = await getClientProfile(session.user.id);
     if (profile) {
-      redirect({ href: "/matches", locale });
+      redirect({ href: needsIntroOffer(profile) ? "/onboarding/intro" : "/matches", locale });
       return null;
     }
   }

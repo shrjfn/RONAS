@@ -11,6 +11,8 @@ describe("paymentReference", () => {
   it("is stable and kind-tagged for a given id", () => {
     const id = "9f3c1b2a-4d5e-6f70-8192-a3b4c5d6e7f8";
     expect(paymentReference("session", id)).toBe("RNS-S-9F3C1B");
+    // a package is its own kind: it is paid for once, for four sessions
+    expect(paymentReference("package", id)).toBe("RNS-PK-9F3C1B");
     expect(paymentReference("plan", id)).toBe("RNS-P-9F3C1B");
     expect(paymentReference("general", id)).toBe("RNS-G-9F3C1B");
     expect(paymentReference("session", id)).toBe(paymentReference("session", id));

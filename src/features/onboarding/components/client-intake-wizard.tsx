@@ -106,7 +106,9 @@ export function ClientIntakeWizard({
         setCrisisFlagged(true);
         return;
       }
-      router.push("/matches");
+      // Next step of the funnel: the free intro session, which they claim or
+      // skip before seeing their matches.
+      router.push("/onboarding/intro");
     });
   }
 
@@ -123,7 +125,7 @@ export function ClientIntakeWizard({
         <CrisisNotice className="mt-6" />
         <button
           type="button"
-          onClick={() => router.push("/matches")}
+          onClick={() => router.push("/onboarding/intro")}
           className="btn btn-primary mt-8 px-8 py-3 text-sm"
         >
           {t("crisisContinue")}

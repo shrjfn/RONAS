@@ -47,7 +47,7 @@ const TREE: NavNode[] = [
       { label: "Admin.nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
       { label: "Admin.careTeamInbox", href: "/messages", icon: IconHeartMessage },
       // Operational tools trail the reading material.
-      { label: "Admin.nav.vetting", href: "/admin", icon: IconShield },
+      { label: "Admin.nav.vetting", href: "/admin/vetting", icon: IconShield },
       { label: "Admin.nav.giftCodes", href: "/admin/gift-codes", icon: IconGift },
     ],
   },

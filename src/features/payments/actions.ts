@@ -172,7 +172,9 @@ export async function startMonthlyPlan(input: z.infer<typeof monthlyPlanSchema>)
       metadata: recurring,
       subscription_data: { metadata: recurring },
       success_url: `${origin}/${locale}/dashboard?subscribed=1`,
-      cancel_url: `${origin}/${locale}/plans?slot=${parsed.data.startsAtMs}&format=${parsed.data.format}`,
+      // Back to the booking page with the plan, slot and format intact, so an
+      // abandoned payment doesn't cost the client their choices.
+      cancel_url: `${origin}/${locale}/book?plan=monthly&slot=${parsed.data.startsAtMs}&format=${parsed.data.format}`,
     });
     checkoutUrl = checkout.url!;
   } catch {

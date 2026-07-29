@@ -68,6 +68,6 @@ export async function setVettingStep(input: z.infer<typeof stepSchema>) {
     })
     .where(eq(therapistProfiles.id, therapist.id));
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/vetting");
   return { ok: true as const };
 }

@@ -42,7 +42,7 @@ import {
   SESSION_DURATION_MIN,
   todayInZone,
 } from "./slots";
-import { getOpenSlots } from "./queries";
+import { getOpenSlots, hasIntroSessionBooking } from "./queries";
 import { isLateCancellation, MAX_CANCELLATION_WINDOW_HOURS } from "./policy";
 import {
   removeBookingFromCalendars,
@@ -145,7 +145,10 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
     : applySlidingScale(therapist.sessionPriceCents, client.budgetTier);
   const split = computePayoutSplit(priceCents);
 
-  // Without Stripe configured (local dev): confirm immediately, no payment.
+  // Without Stripe configured: hold the slot and leave the booking unpaid —
+  // the confirmation page then asks for the transfer (email/WhatsApp). A
+  // package is held "pending" so its credits only exist once we've been paid;
+  // until then it just tells the payment page to quote the package total.
   if (!stripe) {
     let packageId: string | null = null;
     if (wantsPackage) {
@@ -154,7 +157,7 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
         therapist,
         priceCents,
         autoRenew: parsed.data.autoRenew,
-        status: "active",
+        status: "pending",
       });
       if (parsed.data.autoRenew) await recordAutoRenewConsent(client.id);
     }
@@ -163,7 +166,7 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
       therapist,
       startsAt,
       format: parsed.data.format,
-      packageId,
+      unpaidPackageId: packageId,
       priceCents,
     });
     revalidatePath("/dashboard");
@@ -177,8 +180,8 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
   //
   // Not offered alongside a package: a package is itself a purchase of
   // credit, and settling one credit instrument with another would make a
-  // later refund ambiguous. The dev path above never charges anything, so it
-  // returns before this and leaves the balance untouched.
+  // later refund ambiguous. The off-Stripe path above settles by transfer
+  // instead, so it returns before this and leaves the balance untouched.
   let gift: GiftQuote | null = null;
   if (parsed.data.giftCode) {
     if (wantsPackage) {
@@ -331,9 +334,9 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
       },
       expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_TTL_MIN * 60,
       success_url: `${origin}/${locale}/dashboard?paid=1`,
-      // Back to the plan step for the same slot, so an abandoned payment
-      // doesn't cost the client their choice.
-      cancel_url: `${origin}/${locale}/plans?slot=${startsAt.getTime()}&format=${parsed.data.format}`,
+      // Back to the booking page with the same plan, slot and format, so an
+      // abandoned payment doesn't cost the client their choices.
+      cancel_url: `${origin}/${locale}/book?plan=${parsed.data.payWith}&slot=${startsAt.getTime()}&format=${parsed.data.format}`,
     });
     checkoutUrl = checkout.url!;
     await db
@@ -368,10 +371,71 @@ export async function bookSession(input: z.infer<typeof bookSchema>) {
   return { ok: true as const, bookingId: created.id, checkoutUrl };
 }
 
+const introSchema = z.object({
+  therapistId: z.string().uuid(),
+  startsAtMs: z.number().int().positive(),
+  format: z.enum(["video", "audio", "chat"]).default("video"),
+});
+
+/**
+ * Book the free 15-minute intro session (the offer made between intake and
+ * matching). No price, no payout and no Stripe: the booking is confirmed on
+ * the spot with its video room, like a credit-covered one. Eligibility is
+ * re-decided here from the bookings table — a client gets exactly one live
+ * intro, whatever the browser sends.
+ */
+export async function bookIntroSession(input: z.infer<typeof introSchema>) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session || session.user.role !== "client") {
+    return { ok: false as const, error: "unauthorized" as const };
+  }
+  const parsed = introSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: "invalid" as const };
+
+  const client = await db.query.clientProfiles.findFirst({
+    where: eq(clientProfiles.userId, session.user.id),
+  });
+  if (!client) return { ok: false as const, error: "no_profile" as const };
+  // Clients book only the therapist they accepted from matching.
+  if (client.selectedTherapistId !== parsed.data.therapistId) {
+    return { ok: false as const, error: "invalid" as const };
+  }
+  if (await hasIntroSessionBooking(client.id)) {
+    return { ok: false as const, error: "intro_used" as const };
+  }
+
+  const therapist = await db.query.therapistProfiles.findFirst({
+    where: and(
+      eq(therapistProfiles.id, parsed.data.therapistId),
+      eq(therapistProfiles.vettingStatus, "approved")
+    ),
+  });
+  if (!therapist) return { ok: false as const, error: "invalid" as const };
+
+  // The intro starts at the top of an open slot and simply ends earlier, so
+  // the same server-side slot check applies.
+  const open = await getOpenSlots(therapist.id, therapist.timezone);
+  const startsAt = open.find((s) => s.getTime() === parsed.data.startsAtMs);
+  if (!startsAt) return { ok: false as const, error: "slot_taken" as const };
+
+  const bookingId = await createSettledBooking({
+    client,
+    therapist,
+    startsAt,
+    format: parsed.data.format,
+    intro: true,
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/book");
+  return { ok: true as const, bookingId };
+}
+
 /**
  * Hold a package of session credits for the client. Rows start "pending" and
- * are activated by the Stripe webhook once the charge lands — the dev path
- * (no Stripe) creates them active because nothing is ever charged there.
+ * only become spendable once the money is in: the Stripe webhook activates
+ * them when the charge lands, and off Stripe a human does after reconciling
+ * the transfer. A pending package grants no credits.
  */
 async function createPendingPackage(opts: {
   client: typeof clientProfiles.$inferSelect;

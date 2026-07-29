@@ -140,7 +140,7 @@ export async function issueGiftCode(input: z.infer<typeof issueSchema>) {
         issuedByUserId: session?.user.id ?? null,
         expiresAt,
       });
-      revalidatePath("/admin");
+      revalidatePath("/admin/gift-codes");
       return { ok: true as const, code: formatGiftCode(code) };
     } catch {
       // Unique-index collision on `code` — draw another and retry.
@@ -169,6 +169,6 @@ export async function voidGiftCode(input: z.infer<typeof voidSchema>) {
     .set({ status: "void", updatedAt: new Date() })
     .where(eq(giftCodes.id, parsed.data.id));
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/gift-codes");
   return { ok: true as const };
 }

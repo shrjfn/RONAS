@@ -7,6 +7,7 @@ import { syncBookingToCalendars } from "@/lib/calendar-sync";
 import { computePayoutSplit } from "@/features/payments/fees";
 import { payTherapistForCoveredBooking } from "@/features/payments/payouts";
 import { applySlidingScale } from "@/features/payments/pricing";
+import { INTRO_SESSION_DURATION_MIN } from "@/features/onboarding/intro";
 import { RECURRING_WEEKS, SESSION_DURATION_MIN } from "./slots";
 import { getRecurringSeries } from "./queries";
 
@@ -30,23 +31,41 @@ export async function createSettledBooking(opts: {
   subscriptionId?: string | null;
   /** set when a prepaid package credit pays for this session */
   packageId?: string | null;
+  /**
+   * Set when the session belongs to a package the client still has to pay for
+   * manually. It links the two rows so the payment page can quote the package
+   * total, but nothing is settled: the booking stays unpaid and the therapist
+   * is not paid out until the transfer lands.
+   */
+  unpaidPackageId?: string | null;
   /** value recorded for this session; defaults to the client's session rate */
   priceCents?: number;
+  /**
+   * The client's one free 15-minute intro session: shorter, priced at zero
+   * with no payout, and never charged — so no credit is consumed for it
+   * either.
+   */
+  intro?: boolean;
 }): Promise<string> {
   const { client, therapist, startsAt, format } = opts;
-  const subscriptionId = opts.subscriptionId ?? null;
-  const packageId = opts.packageId ?? null;
+  const intro = opts.intro ?? false;
+  const subscriptionId = intro ? null : (opts.subscriptionId ?? null);
+  const packageId = intro ? null : (opts.packageId ?? null);
+  const unpaidPackageId = intro || packageId ? null : (opts.unpaidPackageId ?? null);
+  const durationMin = intro ? INTRO_SESSION_DURATION_MIN : SESSION_DURATION_MIN;
   // A package credit is worth what the client paid for it, so its bookings
   // are recorded at the package rate rather than the single-session one.
-  const priceCents =
-    opts.priceCents ?? applySlidingScale(therapist.sessionPriceCents, client.budgetTier);
+  // The intro is free: zero price, and therefore a zero split.
+  const priceCents = intro
+    ? 0
+    : (opts.priceCents ?? applySlidingScale(therapist.sessionPriceCents, client.budgetTier));
   const split = computePayoutSplit(priceCents);
 
   let videoRoomUrl: string | null = null;
   try {
     const room = await createSessionRoom({
       startsAt,
-      durationMin: SESSION_DURATION_MIN,
+      durationMin,
       format,
     });
     videoRoomUrl = room?.url ?? null;
@@ -61,14 +80,23 @@ export async function createSettledBooking(opts: {
       clientId: client.id,
       therapistId: therapist.id,
       startsAt,
-      durationMin: SESSION_DURATION_MIN,
+      durationMin,
       format,
       status: "confirmed",
       priceCents,
       currency: therapist.currency,
-      ...(subscriptionId || packageId
-        ? { paymentStatus: "covered" as const, subscriptionId, packageId }
-        : {}),
+      isIntroSession: intro,
+      // "covered" reads the same for both: nothing to charge for this
+      // session. The intro simply has nothing to move afterwards either.
+      // An unpaid package is only linked, never marked covered — the client
+      // still owes the package price.
+      ...(intro
+        ? { paymentStatus: "covered" as const }
+        : subscriptionId || packageId
+          ? { paymentStatus: "covered" as const, subscriptionId, packageId }
+          : unpaidPackageId
+            ? { packageId: unpaidPackageId }
+            : {}),
       platformFeeCents: split.platformFeeCents,
       therapistPayoutCents: split.therapistPayoutCents,
       videoRoomUrl,

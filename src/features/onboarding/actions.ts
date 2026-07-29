@@ -64,6 +64,43 @@ export async function saveClientIntake(input: ClientIntakeInput) {
   return { ok: true as const, crisisFlagged };
 }
 
+const introChoiceSchema = z.object({
+  // true = "I'd like the free intro", false = "skip it for now"
+  optIn: z.boolean(),
+});
+
+/**
+ * Record the client's answer to the free intro-session offer (the step between
+ * intake and matching). Stamping `introOfferAnsweredAt` is what retires the
+ * step — skipping is an answer too. The entitlement itself is not touched
+ * here: it is spent by booking the intro, so someone who skipped can still
+ * change their mind at booking time.
+ */
+export async function chooseIntroSession(input: z.infer<typeof introChoiceSchema>) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session || session.user.role !== "client") {
+    return { ok: false as const, error: "unauthorized" as const };
+  }
+  const parsed = introChoiceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: "invalid" as const };
+
+  const existing = await db.query.clientProfiles.findFirst({
+    where: eq(clientProfiles.userId, session.user.id),
+  });
+  if (!existing) return { ok: false as const, error: "no_profile" as const };
+
+  await db
+    .update(clientProfiles)
+    .set({
+      introSessionOptIn: parsed.data.optIn,
+      introOfferAnsweredAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(clientProfiles.id, existing.id));
+
+  return { ok: true as const };
+}
+
 const therapistProfileSchema = z.object({
   headline: z.string().min(1).max(120),
   bio: z.string().min(1).max(2000),

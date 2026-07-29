@@ -11,7 +11,7 @@
  * WhatsApp draft leaves our infrastructure the moment it is composed.
  */
 
-export type ManualPaymentKind = "session" | "plan" | "general";
+export type ManualPaymentKind = "session" | "package" | "plan" | "general";
 
 export type ManualPaymentChannels = {
   /** support inbox, or null when unconfigured */
@@ -24,6 +24,7 @@ export type ManualPaymentChannels = {
 
 const KIND_PREFIX: Record<ManualPaymentKind, string> = {
   session: "S",
+  package: "PK",
   plan: "P",
   general: "G",
 };

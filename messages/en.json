@@ -139,7 +139,7 @@
         },
         "two": {
           "q": "Is the first conversation really free?",
-          "a": "Yes. The 15-minute intro call is free and needs no card. If your first full session turns out not to be the right fit, it is fully refundable."
+          "a": "Yes. The 15-minute intro session is free and needs no card. If your first full session turns out not to be the right fit, it is fully refundable."
         },
         "three": {
           "q": "How private are the sessions?",
@@ -281,6 +281,25 @@
     "quickLinks": "Quick links"
   },
   "Onboarding": {
+    "intro": {
+      "railEyebrow": "One step before your matches",
+      "railHeadingStart": "Begin with a conversation,",
+      "railHeadingAccent": "not a commitment.",
+      "railLede": "Before anything is booked or paid for, you can sit with a therapist for fifteen minutes — long enough to hear a voice, ask what you came to ask, and decide in your own time.",
+      "eyebrow": "Free intro session",
+      "title": "Your first 15 minutes are free",
+      "body": "A short session with the therapist you choose, so you can see how it feels before anything else follows.",
+      "points": {
+        "one": "15 minutes, by video, audio or text — whichever feels easiest.",
+        "two": "No card, no charge, nothing to cancel.",
+        "three": "If the fit isn't right, changing therapist afterwards is always free."
+      },
+      "claim": "Yes, keep my free intro",
+      "skip": "Skip — show me my matches",
+      "saving": "Saving…",
+      "footnote": "Either answer is fine — you can still change your mind when you book.",
+      "error": "Something went wrong. Please try again."
+    },
     "stepLabel": "Step {current} of {total}",
     "progressLabel": "Your intake progress",
     "back": "Back",
@@ -373,6 +392,8 @@
     "perSession": "{price} / session",
     "select": "Choose this therapist",
     "bookCta": "Book a session",
+    "bookIntroCta": "Book my free intro",
+    "introNote": "Your free {minutes}-minute intro session is waiting — choose a therapist and book it whenever you're ready.",
     "rematch": "Rematch — choose someone else",
     "editIntake": "Update my answers",
     "empty": "No therapists match your preferences yet. We're growing our network — check back soon, or update your answers.",
@@ -384,13 +405,25 @@
     "en": "English"
   },
   "Booking": {
+    "intro": {
+      "eyebrow": "Free intro session",
+      "heading": "Meet {name} for {minutes} minutes",
+      "subheading": "A free {minutes}-minute conversation — no card, nothing to pay. Times are shown in your timezone.",
+      "cancelNote": "Cancel or move it any time before it starts.",
+      "confirm": "Book my free intro",
+      "alreadyUsed": "Your free intro session is already booked — see your dashboard.",
+      "fullInstead": "Would you rather start with a full session?",
+      "fullInsteadLink": "Book a full session instead",
+      "available": "Your free {minutes}-minute intro session is still available.",
+      "availableLink": "Start with the free intro"
+    },
     "eyebrow": "Book a session",
     "heading": "Schedule with {name}",
     "subheading": "50-minute video session, {price}. Times are shown in your timezone.",
     "timezoneNote": "All times shown in {timezone}",
     "noSlots": "No open times in the next two weeks. Please check back soon.",
-    "stepDate": "1. Choose a date",
-    "stepTime": "2. Choose a time",
+    "stepDate": "Choose a date",
+    "stepTime": "Choose a time",
     "pickDateFirst": "Pick a date above to see the available times.",
     "openTimes": "{count, plural, one {# time} other {# times}}",
     "dayFull": "No times available",
@@ -408,9 +441,8 @@
     },
     "rescheduleSubheading": "Pick a new time for your session. Your payment carries over.",
     "cancellationPolicy": "Free cancellation until {hours} hours before the session; after that the payment is not refunded.",
-    "continue": "Continue",
-    "continuing": "Continuing…",
-    "planStepNote": "Next: choose how you'd like to pay."
+    "pickTimeFirst": "Pick a day and a time above to continue.",
+    "slotGoneNotice": "The time you had chosen is no longer free. Please pick another one below."
   },
   "BookingConfirmed": {
     "eyebrow": "Booking received",
@@ -422,9 +454,11 @@
     "viewDetails": "Full payment instructions",
     "paidNote": "Your payment is complete — see you at the session.",
     "coveredNote": "This session is covered by your plan or package — there's nothing to pay.",
+    "introNote": "Your free {minutes}-minute intro session is booked — there's nothing to pay.",
     "dashboard": "Go to dashboard"
   },
   "Sessions": {
+    "introBadge": "Free intro · {minutes} min",
     "upcoming": "Upcoming sessions",
     "empty": "No upcoming sessions yet.",
     "join": "Join session",
@@ -469,12 +503,9 @@
     "editAvailability": "Edit availability",
     "payManually": "Pay by bank transfer",
     "manualHint": "Payment is settled by bank transfer, arranged over email or WhatsApp.",
-    "chooseHeading": "How would you like to pay?",
-    "chooseSubheading": "Your session with {name}, {when}.",
-    "changeTime": "Change time",
     "singlePlanName": "Single session",
     "priceOnce": "{price} once",
-    "singleFeatureOne": "One 50-minute session at the time you picked",
+    "singleFeatureOne": "One 50-minute session at the time you choose",
     "singleFeatureNoCommit": "No commitment — book again whenever you like",
     "coveredByPlan": "Covered by your plan",
     "planIncluded": "Included in your plan",
@@ -489,9 +520,6 @@
     "confirmSingleCovered": "Reserve this session",
     "confirmMonthly": "{count, plural, one {Subscribe and reserve # session} other {Subscribe and reserve # sessions}}",
     "confirmMonthlyCovered": "{count, plural, one {Reserve # session} other {Reserve # sessions}}",
-    "slotTakenHeading": "That time is no longer free",
-    "slotTakenBody": "Someone booked it while you were choosing a plan. Pick another time and we'll pick up right here.",
-    "pickAnotherTime": "Choose another time",
     "slotTakenError": "That time was just taken — please pick another.",
     "noCreditsError": "You've used every session in this month's plan.",
     "paymentFailedError": "We couldn't start the payment. Please try again.",
@@ -512,7 +540,11 @@
     "autoRenewOff": "Turn this on to continue on the monthly plan once your prepaid sessions run out.",
     "autoRenewEnable": "Turn on",
     "autoRenewDisable": "Turn off",
-    "autoRenewActivated": "Your monthly plan is now active."
+    "autoRenewActivated": "Your monthly plan is now active.",
+    "stepPlan": "Choose how you pay",
+    "pickPlanFirst": "Choose how you'd like to pay to continue.",
+    "monthlyFeatureSeriesAny": "The same weekday and time, reserved for {weeks} weeks in a row",
+    "bookInstead": "Book a session instead"
   },
   "ManualPayment": {
     "eyebrow": "Payment",
@@ -522,6 +554,7 @@
     "amountUnknown": "We'll confirm the amount when you write to us.",
     "slidingScaleApplied": "Your sliding-scale rate is applied.",
     "itemSession": "RONAS session",
+    "itemPackage": "RONAS 4-session package",
     "itemPlan": "RONAS Care — monthly plan",
     "itemGeneral": "RONAS payment",
     "referenceLabel": "Your payment reference",
