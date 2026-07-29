@@ -89,7 +89,7 @@ export default async function LandingPage({
     <>
       <SiteHeader locale={locale} />
 
-      <main>
+      <main className="landing-page">
         {/*
           Hero: the photograph fills the viewport under a moss-to-sage veil. The
           section is a column — a spacer for the fixed masthead, the copy taking

@@ -227,6 +227,14 @@ body {
     font-weight: 600;
   }
 
+  /*
+    Every action on the landing page takes the reference's pill silhouette.
+    Scoped to the marketing page — the app's own buttons keep --radius-btn.
+  */
+  .landing-page .btn {
+    border-radius: 9999px;
+  }
+
   .hero-ref .btn-primary {
     background: #7d9a6d;
     color: #fbf9f2;
