@@ -7,13 +7,16 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { RevealSection } from "@/components/motion/reveal-section";
 import { ClientIntakeWizard } from "@/features/onboarding/components/client-intake-wizard";
-import { TherapistProfileForm } from "@/features/onboarding/components/therapist-profile-form";
 import { getClientProfile } from "@/features/onboarding/queries";
 import { needsIntroOffer } from "@/features/onboarding/intro";
-import { IconCheck } from "@/components/icons";
 
-const CREDENTIALS = ["one", "two", "three", "four", "five", "six"] as const;
-
+/**
+ * The client intake — what every "find your therapist" CTA opens on. Only
+ * client accounts can answer it (`saveClientIntake` refuses any other role),
+ * so a signed-in therapist is sent back to their own side of the app rather
+ * than shown a form they cannot submit. Their practice profile lives at
+ * `/onboarding/therapist`.
+ */
 export default async function OnboardingPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ edit?: string }> }>) {
@@ -23,12 +26,15 @@ export default async function OnboardingPage({
   // name/email and creates the account on its final step.
   const session = await auth.api.getSession({ headers: await headers() });
 
-  const isTherapist = session?.user.role === "therapist";
+  if (session?.user.role === "therapist") {
+    redirect({ href: "/dashboard", locale });
+    return null;
+  }
 
   // Clients who already completed intake go on to the next step — the free
   // intro offer if they haven't answered it yet, otherwise their matches
   // (unless they explicitly asked to edit their answers).
-  if (session && !isTherapist && edit !== "1") {
+  if (session && edit !== "1") {
     const profile = await getClientProfile(session.user.id);
     if (profile) {
       redirect({ href: needsIntroOffer(profile) ? "/onboarding/intro" : "/matches", locale });
@@ -53,30 +59,14 @@ export default async function OnboardingPage({
               the wizard should be the first thing a phone shows.
             */}
             <RevealSection as="aside" className="lg:sticky lg:top-32 lg:self-start">
-              <span className="eyebrow">
-                {isTherapist ? t("footer.joinNetwork") : t("closing.eyebrow")}
-              </span>
+              <span className="eyebrow">{t("closing.eyebrow")}</span>
               <h1 className="display section-title mt-3 text-balance">
-                {isTherapist ? (
-                  <>
-                    {t("stepsHeadingStart")}{" "}
-                    <span className="accent">{t("stepsHeadingAccent")}</span>
-                  </>
-                ) : (
-                  <>
-                    {t("closing.headingStart")}{" "}
-                    <span className="accent">{t("closing.headingAccent")}</span>
-                  </>
-                )}
+                {t("closing.headingStart")}{" "}
+                <span className="accent">{t("closing.headingAccent")}</span>
               </h1>
-              <p className="mt-4 max-w-md leading-relaxed text-mist">
-                {isTherapist ? t("stepsLede") : t("closing.lede")}
-              </p>
+              <p className="mt-4 max-w-md leading-relaxed text-mist">{t("closing.lede")}</p>
 
-              {/* The client path and its reassurances are client-facing copy —
-                  a therapist filling in their profile gets the roster's
-                  credential promise instead. */}
-              <div className={isTherapist ? "hidden" : "hidden lg:block"}>
+              <div className="hidden lg:block">
                 <div className="relative mt-10 max-w-sm">
                   <div className="relative aspect-[4/3] overflow-hidden rounded-card shadow-xl">
                     <Image
@@ -96,27 +86,11 @@ export default async function OnboardingPage({
                   </div>
                 </div>
               </div>
-
-              {isTherapist ? (
-                <div className="mt-10 hidden border-t border-line pt-8 lg:block">
-                  <h2 className="text-sm font-semibold text-ink">{t("credentialsHeading")}</h2>
-                  <ul className="mt-4 space-y-2.5">
-                    {CREDENTIALS.map((key) => (
-                      <li key={key} className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-deep">
-                          <IconCheck />
-                        </span>
-                        <span className="text-sm text-mist">{t(`credentials.${key}`)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
             </RevealSection>
 
             <RevealSection delay={0.12}>
               <div className="card p-6 shadow-xl sm:p-9">
-                {isTherapist ? <TherapistProfileForm /> : <ClientIntakeWizard needsAccount={!session} />}
+                <ClientIntakeWizard needsAccount={!session} />
               </div>
             </RevealSection>
           </div>

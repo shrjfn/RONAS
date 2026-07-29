@@ -90,7 +90,6 @@ export default async function BookingConfirmedPage({
   const body = tManual("messageBody", { reference, item, amount });
 
   const channels = manualPaymentChannels();
-  const hasChannel = Boolean(channels.email || channels.whatsapp);
 
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -133,7 +132,6 @@ export default async function BookingConfirmedPage({
               {tManual("amountLabel")}
             </h3>
             <p className="mt-2 text-3xl font-bold">{amount}</p>
-            <p className="mt-1 text-sm text-mist">{item}</p>
 
             <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-mist">
               {tManual("referenceLabel")}
@@ -147,32 +145,22 @@ export default async function BookingConfirmedPage({
             </div>
             <p className="mt-3 text-sm text-mist">{tManual("referenceHint")}</p>
 
-            {hasChannel ? (
-              <div className="mt-6 flex flex-wrap gap-3">
-                {channels.email && (
-                  <a
-                    href={mailtoHref({ email: channels.email, subject, body })}
-                    className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
-                  >
-                    {tManual("emailCta")}
-                  </a>
-                )}
-                {channels.whatsapp && (
-                  <a
-                    href={whatsappHref({ phone: channels.whatsapp, text: `${subject}\n\n${body}` })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-full border border-line bg-canvas px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
-                  >
-                    {tManual("whatsappCta")}
-                  </a>
-                )}
-              </div>
-            ) : (
-              <p role="alert" className="mt-6 rounded-xl border border-line bg-brand-soft p-4 text-sm">
-                {tManual("channelsUnavailable")}
-              </p>
-            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href={mailtoHref({ email: channels.email, subject, body })}
+                className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+              >
+                {tManual("emailCta")}
+              </a>
+              <a
+                href={whatsappHref({ phone: channels.whatsapp, text: `${subject}\n\n${body}` })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-line bg-canvas px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
+              >
+                {tManual("whatsappCta")}
+              </a>
+            </div>
 
             <p className="mt-4 max-w-prose text-sm text-mist">{tManual("pendingNotice")}</p>
             <p className="mt-2 max-w-prose text-sm text-mist">{tManual("privacyNote")}</p>

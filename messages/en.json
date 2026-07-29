@@ -300,6 +300,20 @@
       "footnote": "Either answer is fine — you can still change your mind when you book.",
       "error": "Something went wrong. Please try again."
     },
+    "therapistRail": {
+      "headingStart": "Three steps to a practice",
+      "headingAccent": "that already speaks your language.",
+      "lede": "No cold outreach and no marketing of your own. A short profile, credential verification, and clients matched to your license, dialect and open hours.",
+      "promisesHeading": "What RONAS carries for you",
+      "promises": {
+        "one": "Clients matched only where you are licensed",
+        "two": "Scheduling across time zones that survives DST",
+        "three": "End-to-end encrypted video, never recorded",
+        "four": "Payments collected and payouts sent automatically",
+        "five": "Your notes encrypted, every access audit-logged",
+        "six": "Two-factor sign-in on every therapist account"
+      }
+    },
     "stepLabel": "Step {current} of {total}",
     "progressLabel": "Your intake progress",
     "back": "Back",
@@ -377,6 +391,9 @@
       "licenseNumber": "License number",
       "price": "Session price (USD)",
       "submit": "Submit for review",
+      "accountHeading": "Your account",
+      "accountBody": "You will sign in with this email and follow your application through review.",
+      "createAccount": "Create account & submit for review",
       "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching."
     },
     "crisisDetectedTitle": "Please pause for a moment",
@@ -565,7 +582,6 @@
     "channelsHeading": "Send us your payment",
     "emailCta": "Pay via email",
     "whatsappCta": "Pay via WhatsApp",
-    "channelsUnavailable": "Payment isn't available yet. Please write to your therapist to arrange it.",
     "stepsHeading": "How it works",
     "step1": "Message us on email or WhatsApp with your reference.",
     "step2": "We reply with the transfer details and confirm the amount.",

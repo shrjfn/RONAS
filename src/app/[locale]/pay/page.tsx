@@ -108,7 +108,6 @@ export default async function PayPage({
     : t("messageBodyNoAmount", { reference, item });
 
   const channels = manualPaymentChannels();
-  const hasChannel = Boolean(channels.email || channels.whatsapp);
 
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -170,32 +169,22 @@ export default async function PayPage({
         </div>
 
         <h2 className="mt-12 text-lg font-semibold">{t("channelsHeading")}</h2>
-        {hasChannel ? (
-          <div className="mt-4 flex flex-wrap gap-3">
-            {channels.email && (
-              <a
-                href={mailtoHref({ email: channels.email, subject, body })}
-                className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
-              >
-                {t("emailCta")}
-              </a>
-            )}
-            {channels.whatsapp && (
-              <a
-                href={whatsappHref({ phone: channels.whatsapp, text: `${subject}\n\n${body}` })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border border-line bg-surface px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
-              >
-                {t("whatsappCta")}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p role="alert" className="mt-4 rounded-xl border border-line bg-brand-soft p-4 text-sm">
-            {t("channelsUnavailable")}
-          </p>
-        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href={mailtoHref({ email: channels.email, subject, body })}
+            className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
+          >
+            {t("emailCta")}
+          </a>
+          <a
+            href={whatsappHref({ phone: channels.whatsapp, text: `${subject}\n\n${body}` })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full border border-line bg-surface px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
+          >
+            {t("whatsappCta")}
+          </a>
+        </div>
         <p className="mt-4 max-w-prose text-sm text-mist">{t("privacyNote")}</p>
 
         <h2 className="mt-12 text-lg font-semibold">{t("stepsHeading")}</h2>

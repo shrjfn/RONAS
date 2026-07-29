@@ -252,7 +252,10 @@ body {
     font-size: clamp(2rem, 2.2vw + 1.25rem, 3rem);
     line-height: 1.15;
   }
+  /* Vazirmatn sits visually larger than the Latin face at the same size, so the
+     Persian headline steps down to match the English one optically. */
   html[lang="fa"] .section-title {
+    font-size: clamp(1.5rem, 1.5vw + 0.95rem, 2.125rem);
     line-height: 1.45;
   }
 

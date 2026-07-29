@@ -25,7 +25,7 @@ export default async function AvailabilityPage() {
   }
   const profile = await getTherapistProfile(session.user.id);
   if (!profile) {
-    redirect({ href: "/onboarding", locale });
+    redirect({ href: "/onboarding/therapist", locale });
     return null;
   }
 

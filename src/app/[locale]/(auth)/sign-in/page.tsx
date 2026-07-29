@@ -111,7 +111,7 @@ export default function SignInPage() {
       <p className="mt-6 text-center text-sm text-mist">
         {role === "client" ? t("noAccount") : t("therapistNoAccount")}{" "}
         <Link
-          href={role === "client" ? "/onboarding" : "/sign-up?role=therapist"}
+          href={role === "client" ? "/onboarding" : "/onboarding/therapist"}
           className="font-semibold text-brand hover:underline"
         >
           {role === "client" ? t("startIntake") : t("applyAsTherapist")}

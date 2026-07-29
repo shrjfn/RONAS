@@ -19,7 +19,7 @@ export default async function GroupsPage() {
   const clientProfile = isTherapist ? null : await getClientProfile(session.user.id);
   const therapistProfile = isTherapist ? await getTherapistProfile(session.user.id) : null;
   if (!clientProfile && !therapistProfile) {
-    redirect({ href: "/onboarding", locale });
+    redirect({ href: isTherapist ? "/onboarding/therapist" : "/onboarding", locale });
     return null;
   }
 

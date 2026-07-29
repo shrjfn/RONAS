@@ -2,18 +2,26 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
+import { Link, useRouter } from "@/i18n/navigation";
 import { saveTherapistProfile } from "../actions";
 import { CONCERNS, DIALECTS, type Concern, type Dialect } from "../constants";
 
-export function TherapistProfileForm() {
+/**
+ * `needsAccount` is the anonymous applicant arriving from "apply as a
+ * therapist": they fill in the profile first and the account is created on
+ * submit, mirroring how clients answer the intake before signing up.
+ */
+export function TherapistProfileForm({
+  needsAccount = false,
+}: Readonly<{ needsAccount?: boolean }>) {
   const t = useTranslations("Onboarding");
-  const tLanding = useTranslations("Landing");
+  const tAuth = useTranslations("Auth");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [specialties, setSpecialties] = useState<Concern[]>([]);
   const [dialects, setDialects] = useState<Dialect[]>(["farsi"]);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"generic" | "accountExists" | false>(false);
 
   function toggle<T>(list: T[], setList: (v: T[]) => void, item: T) {
     setList(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
@@ -24,6 +32,18 @@ export function TherapistProfileForm() {
     setError(false);
     const form = new FormData(e.currentTarget);
     startTransition(async () => {
+      if (needsAccount) {
+        const { error: signUpError } = await authClient.signUp.email({
+          name: String(form.get("name")).trim(),
+          email: String(form.get("email")).trim(),
+          password: String(form.get("password")),
+          role: "therapist",
+        });
+        if (signUpError) {
+          setError(signUpError.status === 422 ? "accountExists" : "generic");
+          return;
+        }
+      }
       const result = await saveTherapistProfile({
         headline: String(form.get("headline")),
         bio: String(form.get("bio")),
@@ -41,7 +61,7 @@ export function TherapistProfileForm() {
       if (result.ok) {
         router.push("/dashboard");
       } else {
-        setError(true);
+        setError("generic");
       }
     });
   }
@@ -54,8 +74,10 @@ export function TherapistProfileForm() {
   return (
     <form onSubmit={handleSubmit} className="w-full space-y-5">
       <div>
-        <span className="eyebrow">{tLanding("footer.joinNetwork")}</span>
-        <h2 className="display mt-3 text-3xl text-balance">{t("therapist.title")}</h2>
+        {/* The rail beside this card already carries "join our network" as its
+            eyebrow — repeating it here reads as a stutter, so the card opens on
+            its own title. */}
+        <h2 className="display text-3xl text-balance">{t("therapist.title")}</h2>
         <p className="mt-3 leading-relaxed text-mist">{t("therapist.body")}</p>
       </div>
 
@@ -155,9 +177,57 @@ export function TherapistProfileForm() {
         />
       </label>
 
+      {needsAccount && (
+        <fieldset className="space-y-4 border-t border-line pt-6">
+          <legend className="sr-only">{t("therapist.accountHeading")}</legend>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">{t("therapist.accountHeading")}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-mist">
+              {t("therapist.accountBody")}
+            </p>
+          </div>
+          <label className="block text-sm">
+            <span className="font-medium">{tAuth("name")}</span>
+            <input name="name" required autoComplete="name" className={inputClass} />
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium">{tAuth("email")}</span>
+            <input
+              name="email"
+              type="email"
+              required
+              dir="ltr"
+              autoComplete="email"
+              className={inputClass}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium">{tAuth("password")}</span>
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              dir="ltr"
+              autoComplete="new-password"
+              className={inputClass}
+            />
+          </label>
+        </fieldset>
+      )}
+
       {error && (
         <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
-          {t("genericError")}
+          {error === "accountExists" ? (
+            <>
+              {t("accountExists")}{" "}
+              <Link href="/sign-in" className="font-semibold underline">
+                {t("signInInstead")}
+              </Link>
+            </>
+          ) : (
+            t("genericError")
+          )}
         </p>
       )}
 
@@ -166,7 +236,7 @@ export function TherapistProfileForm() {
         disabled={pending || specialties.length === 0 || dialects.length === 0}
         className="btn btn-primary w-full py-3.5 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
       >
-        {t("therapist.submit")}
+        {needsAccount ? t("therapist.createAccount") : t("therapist.submit")}
       </button>
       <p className="text-sm leading-relaxed text-mist">{t("therapist.vettingNote")}</p>
     </form>

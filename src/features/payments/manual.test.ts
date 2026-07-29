@@ -46,14 +46,20 @@ describe("manualPaymentChannels", () => {
     process.env.MANUAL_PAYMENT_DETAILS = original.MANUAL_PAYMENT_DETAILS;
   });
 
-  it("degrades every unset or malformed field to null", () => {
+  // Both buttons always render, so an unset channel falls back to a placeholder
+  // rather than disappearing; only `details` (free text, no button) goes null.
+  it("degrades unset or malformed contact channels to the placeholders", () => {
     delete process.env.MANUAL_PAYMENT_EMAIL;
     delete process.env.MANUAL_PAYMENT_DETAILS;
     process.env.MANUAL_PAYMENT_WHATSAPP = "  ";
-    expect(manualPaymentChannels()).toEqual({ email: null, whatsapp: null, details: null });
+    expect(manualPaymentChannels()).toEqual({
+      email: "pay@ronas.care",
+      whatsapp: "447700900123",
+      details: null,
+    });
 
     process.env.MANUAL_PAYMENT_EMAIL = "pay-at-ronas";
-    expect(manualPaymentChannels().email).toBeNull();
+    expect(manualPaymentChannels().email).toBe("pay@ronas.care");
   });
 
   it("reads a configured pair", () => {

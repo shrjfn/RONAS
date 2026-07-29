@@ -20,7 +20,7 @@ export default async function ClientsPage() {
   }
   const profile = await getTherapistProfile(session.user.id);
   if (!profile) {
-    redirect({ href: "/onboarding", locale });
+    redirect({ href: "/onboarding/therapist", locale });
     return null;
   }
 

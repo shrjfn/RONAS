@@ -14,10 +14,10 @@
 export type ManualPaymentKind = "session" | "package" | "plan" | "general";
 
 export type ManualPaymentChannels = {
-  /** support inbox, or null when unconfigured */
-  email: string | null;
-  /** digits only, ready to drop into a wa.me link; null when unconfigured */
-  whatsapp: string | null;
+  /** support inbox — the configured address, or the placeholder fallback */
+  email: string;
+  /** digits only, ready to drop into a wa.me link */
+  whatsapp: string;
   /** transfer details (IBAN, account holder…) shown verbatim, if provided */
   details: string | null;
 };
@@ -58,14 +58,25 @@ export function normalizeWhatsAppNumber(raw: string): string | null {
   return digits;
 }
 
-/** Reads the manual-payment configuration; every field degrades to null. */
+/**
+ * Both payment buttons are always offered, so each channel has a fallback for
+ * when its variable is unset or malformed. These are placeholders, not live
+ * contact points — the number is in Ofcom's reserved 07700 900xxx range, which
+ * is never assigned, so a mis-set deploy shows WhatsApp's "invalid number"
+ * screen instead of messaging a stranger. Set both variables before launch.
+ */
+const FALLBACK_EMAIL = "pay@ronas.care";
+const FALLBACK_WHATSAPP = "447700900123";
+
+/** Reads the manual-payment configuration; contact channels degrade to the
+ * placeholders above, `details` (free text, no button) still degrades to null. */
 export function manualPaymentChannels(): ManualPaymentChannels {
   const email = process.env.MANUAL_PAYMENT_EMAIL?.trim();
   const whatsapp = process.env.MANUAL_PAYMENT_WHATSAPP?.trim();
   const details = process.env.MANUAL_PAYMENT_DETAILS?.trim();
   return {
-    email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
-    whatsapp: whatsapp ? normalizeWhatsAppNumber(whatsapp) : null,
+    email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : FALLBACK_EMAIL,
+    whatsapp: (whatsapp ? normalizeWhatsAppNumber(whatsapp) : null) ?? FALLBACK_WHATSAPP,
     details: details ? details : null,
   };
 }

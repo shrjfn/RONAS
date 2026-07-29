@@ -25,7 +25,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     return null;
   }
   if (account.role === "onboarding") {
-    redirect({ href: "/onboarding", locale });
+    // Therapists finish their practice profile; everyone else answers intake.
+    const href = account.user.role === "therapist" ? "/onboarding/therapist" : "/onboarding";
+    redirect({ href, locale });
     return null;
   }
 

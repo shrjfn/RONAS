@@ -7,22 +7,9 @@ import { startMonthlyPlan } from "@/features/payments/actions";
 import type { GiftPreview } from "@/features/payments/gift-actions";
 import { GiftCodeField } from "@/features/payments/components/gift-code-field";
 import { bookSession } from "../actions";
+import { FORMATS, type Choice, type SessionFormat } from "../choices";
 import { RecurringCalendar, type RecurringOccurrenceView } from "./recurring-calendar";
 import { SlotCalendar } from "./slot-calendar";
-
-const FORMATS = ["video", "audio", "chat"] as const;
-type SessionFormat = (typeof FORMATS)[number];
-
-const CHOICES = ["single", "package", "monthly"] as const;
-type Choice = (typeof CHOICES)[number];
-
-export function isChoice(value: unknown): value is Choice {
-  return CHOICES.includes(value as Choice);
-}
-
-export function isFormat(value: unknown): value is SessionFormat {
-  return FORMATS.includes(value as SessionFormat);
-}
 
 type Props = {
   therapistId: string;

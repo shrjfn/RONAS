@@ -128,7 +128,7 @@ export default async function LandingPage({
             <p className="rise rise-4 text-sm text-white/70">
               {t("ctaTherapistPrompt")}{" "}
               <Link
-                href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+                href="/onboarding/therapist"
                 className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-white"
               >
                 {t("ctaTherapistLink")}
@@ -260,7 +260,7 @@ export default async function LandingPage({
         </section>
 
         {/* Therapists: arch-framed portrait beside the words, two to a row,
-            each entry opened by a hairline rule rather than a card edge */}
+            held together by spacing alone — no rule, no card edge */}
         <section id="therapists" className="bg-canvas py-24 sm:py-28">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <RevealSection className="mx-auto mb-14 max-w-2xl text-center">
@@ -274,7 +274,7 @@ export default async function LandingPage({
             <div className="grid gap-x-14 gap-y-12 sm:grid-cols-2">
               {PEOPLE.map(({ key, src }, i) => (
                 <RevealSection key={key} className="h-full" delay={i * 0.07}>
-                  <article className="group flex h-full flex-col gap-6 border-t border-line pt-9 sm:flex-row sm:items-start sm:gap-7">
+                  <article className="group flex h-full flex-col gap-6 sm:flex-row sm:items-start sm:gap-7">
                     <div className="portrait-arch relative aspect-[4/5] w-40 shrink-0 overflow-hidden bg-brand-wash sm:w-44">
                       <Image
                         src={src}

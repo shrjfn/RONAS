@@ -72,7 +72,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
               </li>
               <li>
                 <Link
-                  href={{ pathname: "/sign-up", query: { role: "therapist" } }}
+                  href="/onboarding/therapist"
                   className="text-sm transition-colors hover:text-white"
                 >
                   {t("footer.joinNetwork")}

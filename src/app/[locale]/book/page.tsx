@@ -15,11 +15,8 @@ import {
 import { INTRO_SESSION_DURATION_MIN } from "@/features/onboarding/intro";
 import { RECURRING_WEEKS } from "@/features/booking/slots";
 import { SlotPicker } from "@/features/booking/components/slot-picker";
-import {
-  BookingFlow,
-  isChoice,
-  isFormat,
-} from "@/features/booking/components/booking-flow";
+import { BookingFlow } from "@/features/booking/components/booking-flow";
+import { isChoice, isFormat } from "@/features/booking/choices";
 import { CrisisNotice } from "@/features/onboarding/components/crisis-notice";
 import { applySlidingScale, CARE_PLAN, SESSION_PACKAGE } from "@/features/payments/pricing";
 import { getSessionModelState } from "@/features/payments/queries";
