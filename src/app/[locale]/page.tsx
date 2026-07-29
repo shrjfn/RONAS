@@ -95,7 +95,7 @@ export default async function LandingPage({
           everything — badge, headline, lede, both actions — sits dead centre.
           The masthead floats over it transparently until you scroll away.
         */}
-        <section className="relative flex h-[100dvh] min-h-[40rem] items-center justify-center overflow-hidden">
+        <section className="hero-ref relative flex h-[100dvh] min-h-[40rem] items-center justify-center overflow-hidden">
           <Image
             src="/hero.webp"
             alt={t("heroImageAlt")}

@@ -200,6 +200,45 @@ body {
     line-height: 1.45;
   }
 
+  /*
+    Hero type and colour taken from the Roshan Mind reference. Scoped to the
+    hero alone — every other section keeps the RONAS palette and Playfair /
+    Markazi pairing. Persian drops the serif for Vazirmatn at 600, the accent
+    phrase is the reference's pale sage, and the two actions take its greens.
+  */
+  .hero-ref .hero-title {
+    font-size: clamp(2.75rem, 7vw, 5rem);
+    line-height: 1.05;
+  }
+  html[lang="fa"] .hero-ref .display {
+    font-family: var(--font-vazirmatn), sans-serif;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  html[lang="fa"] .hero-ref .hero-title {
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    line-height: 1.18;
+  }
+  .hero-ref .display .accent,
+  html[lang="fa"] .hero-ref .display .accent {
+    color: #cddbc0;
+  }
+  html[lang="fa"] .hero-ref .display .accent {
+    font-weight: 600;
+  }
+
+  .hero-ref .btn-primary {
+    background: #7d9a6d;
+    color: #fbf9f2;
+  }
+  .hero-ref .btn-primary:hover {
+    background: #5c7b52;
+  }
+  .hero-ref .btn-outline-band {
+    border-color: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(4px);
+  }
+
   /* Section headline — one step down from the hero */
   .section-title {
     font-size: clamp(2rem, 2.2vw + 1.25rem, 3rem);
