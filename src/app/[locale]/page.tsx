@@ -346,61 +346,119 @@ export default async function LandingPage({
           </div>
         </section>
 
-        {/* Pricing: one solid sage rate card carrying every tier as a row, the
-            sliding-scale note beneath it, then the questions. */}
+        {/* Pricing: premium card grid, each tier distinct with visual hierarchy.
+            The single session ($55) stands out as the most accessible entry point. */}
         <section id="pricing" className="bg-canvas py-24 sm:py-28">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-            <RevealSection className="mx-auto mb-12 max-w-2xl text-center">
-              <span className="eyebrow">{t("pricing.eyebrow")}</span>
-              <h2 className="display section-title mt-3 text-balance">
+            <RevealSection className="mx-auto mb-16 max-w-2xl text-center">
+              <h2 className="display section-title text-balance">
                 {t("pricing.headingStart")}{" "}
                 <span className="accent">{t("pricing.headingAccent")}</span>{" "}
                 {t("pricing.headingEnd")}
               </h2>
-              <p className="mt-4 text-mist">{t("pricing.sessionLength")}</p>
+              <p className="mt-4 text-sm leading-relaxed text-mist">
+                {t("pricing.sessionLength")}
+              </p>
             </RevealSection>
 
-            <RevealSection delay={0.1}>
-              <div className="mx-auto mb-10 max-w-2xl overflow-hidden rounded-card bg-brand text-on-brand shadow-xl">
-                {rates.map((rate, i) => (
-                  <div key={rate.key}>
-                    {i > 0 ? <div aria-hidden className="mx-6 border-t border-white/15 sm:mx-8" /> : null}
-                    <div className="flex items-center justify-between gap-4 px-6 py-5 sm:px-8">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold leading-snug">
-                          {t(`pricing.tiers.${rate.key}.title`)}
-                        </p>
-                        <p className="mt-0.5 text-xs text-white/65">{rate.detail}</p>
-                        {rate.note ? (
-                          <p className="mt-1 text-xs text-white/80">
-                            {rate.note}{" "}
-                            <s className="text-white/50">{money.format(55)}</s>
-                          </p>
-                        ) : null}
-                      </div>
-                      <span className="display whitespace-nowrap text-2xl text-white">
-                        {rate.price}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+            {/* Pricing cards: 4 tiers in a single horizontal line */}
+            <RevealSection delay={0.1} className="mb-16">
+              <div className="flex justify-center gap-4 overflow-x-auto pb-2">
+                {rates.map((rate, i) => {
+                  const isSingleSession = rate.key === "single";
+                  const isIntro = rate.key === "intro";
 
-                <div aria-hidden className="mx-6 border-t border-white/15 sm:mx-8" />
-                <div className="px-6 py-5 sm:px-8">
-                  <p className="mb-4 text-center text-xs leading-relaxed text-white/75">
-                    {t("pricing.guarantee")}
-                  </p>
-                  <Link href="/onboarding" className="btn btn-light w-full py-3 text-sm">
-                    {t("pricing.choose")}
-                  </Link>
-                </div>
+                  return (
+                    <RevealSection
+                      key={rate.key}
+                      delay={0.08 + i * 0.06}
+                      className="flex flex-col"
+                    >
+                      <div
+                        className={`group flex w-56 flex-1 flex-col rounded-card border transition-all duration-300 ${
+                          isSingleSession
+                            ? "border-brand bg-gradient-to-br from-surface via-surface to-brand-wash shadow-lg ring-1 ring-brand/10"
+                            : "border-line bg-surface hover:border-line-strong hover:shadow-md"
+                        }`}
+                      >
+                        {/* Price tier header */}
+                        <div className="flex flex-col border-b border-line/50 px-5 py-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1">
+                              <p className="font-semibold leading-snug text-ink">
+                                {t(`pricing.tiers.${rate.key}.title`)}
+                              </p>
+                            </div>
+                            {isSingleSession ? (
+                              <span className="ms-2 shrink-0 whitespace-nowrap rounded-full bg-gold/15 px-2.5 py-1 text-xs font-semibold text-gold-ink">
+                                {t("pricing.popular")}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-2 text-xs leading-relaxed text-mist">
+                            {rate.detail}
+                          </p>
+                        </div>
+
+                        {/* Price display */}
+                        <div className="flex items-baseline gap-2 px-5 py-5">
+                          <span
+                            className={`${
+                              isSingleSession ? "text-brand" : "text-ink"
+                            } display text-3xl leading-none`}
+                          >
+                            {rate.price}
+                          </span>
+                          {!isIntro ? (
+                            <span className="text-xs text-mist">
+                              {t("pricing.perSession")}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {/* Package note (if applicable) */}
+                        {rate.note ? (
+                          <div className="mb-3 px-5">
+                            <p className="text-xs leading-relaxed text-mist">
+                              {rate.note}{" "}
+                              <s className="text-mist/50">{money.format(55)}</s>
+                            </p>
+                          </div>
+                        ) : null}
+
+                        {/* CTA Button */}
+                        <div className="flex-1" aria-hidden />
+                        <div className="px-5 py-3">
+                          <Link
+                            href="/onboarding"
+                            className={`block w-full rounded-lg py-2.5 text-center text-xs font-semibold transition-all ${
+                              isSingleSession
+                                ? "bg-brand text-on-brand shadow-md hover:bg-brand-deep hover:shadow-lg"
+                                : "border border-line bg-surface text-ink hover:border-brand hover:text-brand"
+                            }`}
+                          >
+                            {t("pricing.choose")}
+                          </Link>
+                        </div>
+                      </div>
+                    </RevealSection>
+                  );
+                })}
               </div>
             </RevealSection>
 
-            <RevealSection delay={0.2} className="mx-auto mb-20 max-w-2xl">
-              <p className="text-sm leading-relaxed text-mist">{t("pricing.slidingScaleOne")}</p>
-              <p className="mt-4 text-sm leading-relaxed text-mist">
-                {t("pricing.slidingScaleTwo")}
+            {/* Sliding scale and guarantee section: flowing prose, no box */}
+            <RevealSection delay={0.4} className="mx-auto mb-16 max-w-2xl text-center">
+              <p className="text-sm leading-relaxed text-mist">
+                {t("pricing.slidingScaleOne")}
+              </p>
+              {t("pricing.slidingScaleTwo") ? (
+                <p className="mt-5 text-sm leading-relaxed text-mist">
+                  {t("pricing.slidingScaleTwo")}
+                </p>
+              ) : null}
+              <p className="mt-6 text-xs leading-relaxed text-mist/75">
+                {t("pricing.guarantee")}
               </p>
             </RevealSection>
 
@@ -430,7 +488,7 @@ export default async function LandingPage({
                 <div className="cta-veil" aria-hidden />
 
                 <div className="relative flex min-h-[20rem] flex-col items-center justify-center px-6 py-20 text-center sm:min-h-[24rem] sm:px-10">
-                  <h2 className="display section-title max-w-3xl text-balance text-white">
+                  <h2 className="display section-title max-w-3xl text-balance text-white/80">
                     {t("closingBand.heading")}
                   </h2>
                   <Link

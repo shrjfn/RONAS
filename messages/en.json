@@ -104,12 +104,14 @@
       "sessionLength": "No hidden costs. A free intro session is always available.",
       "packageDetail": "Package of {count} sessions",
       "packagePerSession": "cost per session",
+      "perSession": "per session",
+      "popular": "Most popular",
       "wasPrice": "previous price {price}",
       "guarantee": "Start risk-free. Full refund available after your first session.",
       "choose": "Choose a therapist",
       "free": "Free",
-      "slidingScaleOne": "Fees reflect the training, preparation and care behind each session. At the same time, support shouldn't depend only on what you can afford — so a limited number of reduced-fee places is held open at all times.",
-      "slidingScaleTwo": "If the standard rate is out of reach right now, say so when you sign up. Wherever we can, we will find a workable arrangement together.",
+      "slidingScaleOne": "Fees reflect the training, preparation and care behind each session. At the same time, support shouldn't depend only on what you can afford — so a limited number of reduced-fee places is held open at all times. If the standard rate is out of reach right now, say so when you sign up. Wherever we can, we will find a workable arrangement together.",
+      "slidingScaleTwo": "",
       "tiers": {
         "intro": {
           "title": "Intro session",
