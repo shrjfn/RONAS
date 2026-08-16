@@ -30,6 +30,21 @@ export function applySlidingScale(priceCents: number, tier: BudgetTier): number 
 }
 
 /**
+ * The standard per-session rate, in minor units.
+ *
+ * Therapists may set their own rate, so this is not what every session costs —
+ * it is the figure a new therapist profile is created with (the `default(5000)`
+ * on `therapistProfiles.sessionPriceCents` in `src/db/schema.ts`) and therefore
+ * the rate the marketing site is entitled to quote. The landing page derives
+ * every price it prints from this constant via the functions in this module,
+ * so the advertised numbers cannot drift from what the billing engine charges.
+ *
+ * Changing it means changing what the site advertises: keep the schema default
+ * in step (`pricing.test.ts` asserts the two match).
+ */
+export const LIST_SESSION_PRICE_CENTS = 5_000;
+
+/**
  * The launch subscription plan (PRD: "from $129/month"). Sessions are
  * consumed as credits within the current billing period; unused credits
  * do not roll over.

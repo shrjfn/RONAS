@@ -9,6 +9,13 @@ import { PostCard } from "@/features/blog/components/post-card";
 import { listPosts } from "@/features/blog/queries";
 import type { Locale } from "@/i18n/routing";
 import {
+  LIST_SESSION_PRICE_CENTS,
+  SESSION_PACKAGE,
+  applySlidingScale,
+  packagePriceCents,
+  packageSessionPriceCents,
+} from "@/features/payments/pricing";
+import {
   IconCheck,
   IconChevronDown,
   IconGlobe,
@@ -58,29 +65,44 @@ export default async function LandingPage({
     answer: t(`faq.items.${key}.a`),
   }));
 
+  // Every advertised figure is derived from the billing engine rather than
+  // typed in, so the pricing section cannot drift away from what a client is
+  // actually charged. `money` prints major units, hence the /100.
+  const dollars = (cents: number) => money.format(cents / 100);
+  const packageUnitCents = packageSessionPriceCents(LIST_SESSION_PRICE_CENTS, "standard");
+  // "For students" is the `reduced` budget tier, not a separate price list.
+  const studentCents = applySlidingScale(LIST_SESSION_PRICE_CENTS, "reduced");
+
+  // `unit` labels the headline figure, and has to be carried per tier rather
+  // than inferred: the package headline is a total for all
+  // `SESSION_PACKAGE.sessions`, not a per-session rate like the others.
   const rates = [
     {
       key: "intro",
       detail: t("pricing.tiers.intro.detail"),
       price: t("pricing.free"),
+      unit: null,
       note: null,
     },
     {
       key: "single",
       detail: t("pricing.tiers.single.detail"),
-      price: money.format(55),
+      price: dollars(LIST_SESSION_PRICE_CENTS),
+      unit: t("pricing.perSession"),
       note: null,
     },
     {
       key: "package",
-      detail: t("pricing.packageDetail", { count: num.format(5) }),
-      price: money.format(245),
-      note: `${t("pricing.packagePerSession")} ${money.format(49)}`,
+      detail: t("pricing.packageDetail", { count: num.format(SESSION_PACKAGE.sessions) }),
+      price: dollars(packagePriceCents(LIST_SESSION_PRICE_CENTS, "standard")),
+      unit: t("pricing.total"),
+      note: `${t("pricing.packagePerSession")} ${dollars(packageUnitCents)}`,
     },
     {
       key: "student",
       detail: t("pricing.tiers.student.detail"),
-      price: money.format(40),
+      price: dollars(studentCents),
+      unit: t("pricing.perSession"),
       note: null,
     },
   ] as const;
@@ -366,7 +388,6 @@ export default async function LandingPage({
               <div className="flex justify-center gap-4 overflow-x-auto pb-2">
                 {rates.map((rate, i) => {
                   const isSingleSession = rate.key === "single";
-                  const isIntro = rate.key === "intro";
 
                   return (
                     <RevealSection
@@ -409,10 +430,8 @@ export default async function LandingPage({
                           >
                             {rate.price}
                           </span>
-                          {!isIntro ? (
-                            <span className="text-xs text-mist">
-                              {t("pricing.perSession")}
-                            </span>
+                          {rate.unit ? (
+                            <span className="text-xs text-mist">{rate.unit}</span>
                           ) : null}
                         </div>
 
@@ -421,7 +440,19 @@ export default async function LandingPage({
                           <div className="mb-3 px-5">
                             <p className="text-xs leading-relaxed text-mist">
                               {rate.note}{" "}
-                              <s className="text-mist/50">{money.format(55)}</s>
+                              {/*
+                                The single-session rate, struck through: what the
+                                package saves against paying per session. Announced
+                                for screen readers, which do not convey <s>.
+                              */}
+                              <s className="text-mist/50">
+                                <span className="sr-only">
+                                  {t("pricing.insteadOf", {
+                                    price: dollars(LIST_SESSION_PRICE_CENTS),
+                                  })}
+                                </span>
+                                <span aria-hidden>{dollars(LIST_SESSION_PRICE_CENTS)}</span>
+                              </s>
                             </p>
                           </div>
                         ) : null}
@@ -431,7 +462,7 @@ export default async function LandingPage({
                         <div className="px-5 py-3">
                           <Link
                             href="/onboarding"
-                            className={`block w-full rounded-lg py-2.5 text-center text-xs font-semibold transition-all ${
+                            className={`block w-full rounded-btn py-2.5 text-center text-xs font-semibold transition-all ${
                               isSingleSession
                                 ? "bg-brand text-on-brand shadow-md hover:bg-brand-deep hover:shadow-lg"
                                 : "border border-line bg-surface text-ink hover:border-brand hover:text-brand"
@@ -452,11 +483,6 @@ export default async function LandingPage({
               <p className="text-sm leading-relaxed text-mist">
                 {t("pricing.slidingScaleOne")}
               </p>
-              {t("pricing.slidingScaleTwo") ? (
-                <p className="mt-5 text-sm leading-relaxed text-mist">
-                  {t("pricing.slidingScaleTwo")}
-                </p>
-              ) : null}
               <p className="mt-6 text-xs leading-relaxed text-mist/75">
                 {t("pricing.guarantee")}
               </p>

@@ -48,6 +48,21 @@
   --gold-soft: #e2ce82;
   --gold-ink: #8a6f1e;
 
+  /* --- Status --------------------------------------------------------- */
+  /*
+    Warm reds and greens chosen to sit inside the sage/cream palette rather
+    than shout over it — Tailwind's cold `red-700` fights this ground. Every
+    `-ink` value clears 4.5:1 on both --canvas and --surface in both modes.
+    Use these for errors, destructive confirmations, failed payouts, expired
+    licences and session states — never a raw palette colour.
+  */
+  --danger: #b3402f;
+  --danger-ink: #8f2f26;
+  --danger-wash: #fdf3f1;
+  --success-ink: #2f6b3d;
+  --warning-ink: #7a5c12;
+  --info-ink: #2b5c73;
+
   /* --- Geometry ------------------------------------------------------- */
   --radius-btn: 10px;
   --radius-card: 8px;
@@ -78,6 +93,13 @@
     --gold: #d4b85a;
     --gold-soft: #e2ce82;
     --gold-ink: #e2ce82;
+
+    --danger: #e08b7f;
+    --danger-ink: #f2a89f;
+    --danger-wash: #2b1a18;
+    --success-ink: #9ed3a8;
+    --warning-ink: #e2ce82;
+    --info-ink: #9ec9dd;
   }
 }
 
@@ -104,6 +126,13 @@
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);
+
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-wash: var(--danger-wash);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-info-ink: var(--info-ink);
 
   --radius-btn: var(--radius-btn);
   --radius-card: var(--radius-card);
@@ -161,12 +190,10 @@ body {
   }
 
   /* Headings on a moss band take the band's ink and its lighter accent */
-  .on-band-type .display,
   .bg-band .display,
   .bg-band-2 .display {
     color: var(--on-band);
   }
-  .on-band-type .display .accent,
   .bg-band .display .accent,
   .bg-band-2 .display .accent {
     color: var(--highlight);
@@ -180,9 +207,6 @@ body {
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--brand-deep);
-  }
-  .eyebrow-on-band {
-    color: var(--highlight);
   }
   html[lang="fa"] .eyebrow {
     letter-spacing: 0.05em;
@@ -407,23 +431,6 @@ body {
     background:
       linear-gradient(to bottom, rgba(17, 29, 18, 0.2), rgba(17, 29, 18, 0.34)),
       radial-gradient(ellipse 65% 75% at 50% 50%, rgba(17, 29, 18, 0.3), transparent 78%);
-  }
-
-  /* A softer version for a photo used as texture behind a dark band */
-  .band-veil {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom right, rgba(17, 29, 18, 0.94), rgba(31, 53, 32, 0.9));
-  }
-
-  /* The oversized decorative quotation mark behind the voices carousel */
-  .quote-glyph {
-    font-family: var(--font-display), Georgia, serif;
-    font-size: 10rem;
-    line-height: 1;
-    color: rgba(163, 195, 163, 0.22);
-    user-select: none;
-    pointer-events: none;
   }
 
   /*

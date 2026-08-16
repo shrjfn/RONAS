@@ -2,11 +2,13 @@
 
 RONAS is an online mental-health therapy platform for the Persian-speaking diaspora: licensed Persian-speaking therapists, timezone-native scheduling, E2EE video sessions, and GDPR-aligned privacy. Product requirements live in `prd.md` — read it before building any feature; the business plan source is `Online therapy.pdf`.
 
+**Before writing any UI, read `RULES.md` (hard design invariants + pre-merge checks) and `SKILLS.md` (how to build a screen here).** The design system itself lives in `src/app/globals.css`.
+
 ## Stack
 
 - **Next.js 16 (App Router) + React 19 + TypeScript** — strict mode, server components by default, client components only when interactive.
 - **Tailwind CSS v4 + shadcn/ui (Radix)** for UI.
-- **Drizzle ORM** — schema in `src/db/schema.ts`. Dev database is **SQLite** (`roshan.db` via better-sqlite3, `pnpm db:push` for schema sync); production target is **PostgreSQL on Neon (EU region)** — migrate before launch.
+- **Drizzle ORM** — schema in `src/db/schema.ts`. Dev database is **remote Turso/libSQL** (`@libsql/client`, `TURSO_DATABASE_URL` in `.env.local`); run `pnpm db:push` after any `schema.ts` change or the app 500s. `drizzle.config.ts` falls back to a local SQLite file only when `TURSO_DATABASE_URL` is unset. Production target is **PostgreSQL on Neon (EU region)** — migrate before launch.
 - **Better Auth** for authentication (self-hosted user store; 2FA required for therapist accounts).
 - **Daily.co** for video sessions (E2EE rooms, created server-side only).
 - **Stripe Billing + Connect** for subscriptions, per-session payments, sliding-scale price tiers, and therapist payouts (25–30% platform fee).
@@ -20,8 +22,7 @@ pnpm dev          # dev server
 pnpm build        # production build — must pass before committing
 pnpm lint         # eslint + prettier check
 pnpm typecheck    # tsc --noEmit
-pnpm test         # vitest unit tests
-pnpm test:e2e     # playwright
+pnpm test         # vitest unit tests (27 files, ~970 tests)
 pnpm db:generate  # drizzle-kit generate migrations from schema
 pnpm db:migrate   # apply migrations
 ```
@@ -55,4 +56,4 @@ pnpm db:migrate   # apply migrations
 
 - Unit-test all scheduling logic against DST transitions and cross-timezone cases (LA/London/Dubai/Tehran fixtures).
 - Stripe flows tested against fixtures/test-mode; payout-split math has dedicated unit tests.
-- E2E happy path: onboarding → match → book → join session → pay. Run in both `fa` and `en`.
+- E2E is **not set up yet** (no Playwright, no `test:e2e` script). When added, the happy path is onboarding → match → book → join session → pay, run in both `fa` and `en`. Until then, verify flows by smoke-testing the running app in both locales.

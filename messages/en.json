@@ -76,7 +76,6 @@
       "people": {
         "one": {
           "name": "Dr. Leila Ahmadi",
-          "initials": "LA",
           "title": "Clinical psychologist",
           "focus": "Anxiety & migration adjustment",
           "quote": "Homesickness isn't weakness. It's love that hasn't found the ground yet.",
@@ -86,7 +85,6 @@
         },
         "two": {
           "name": "Dr. Kaveh Rostami",
-          "initials": "KR",
           "title": "Psychotherapist",
           "focus": "Relationships & family dynamics",
           "quote": "Every family speaks a language of its own. We learn to translate it together.",
@@ -104,14 +102,14 @@
       "sessionLength": "No hidden costs. A free intro session is always available.",
       "packageDetail": "Package of {count} sessions",
       "packagePerSession": "cost per session",
+      "insteadOf": "instead of {price}",
       "perSession": "per session",
+      "total": "total",
       "popular": "Most popular",
-      "wasPrice": "previous price {price}",
       "guarantee": "Start risk-free. Full refund available after your first session.",
       "choose": "Choose a therapist",
       "free": "Free",
       "slidingScaleOne": "Fees reflect the training, preparation and care behind each session. At the same time, support shouldn't depend only on what you can afford — so a limited number of reduced-fee places is held open at all times. If the standard rate is out of reach right now, say so when you sign up. Wherever we can, we will find a workable arrangement together.",
-      "slidingScaleTwo": "",
       "tiers": {
         "intro": {
           "title": "Intro session",
@@ -122,13 +120,11 @@
           "detail": "45–50 minutes"
         },
         "package": {
-          "title": "Professional start",
-          "detail": "5 × 45–50 minutes"
+          "title": "Professional start"
         },
         "student": {
           "title": "For students",
-          "detail": "45–50 minutes · reduced rate",
-          "cta": "Learn more"
+          "detail": "45–50 minutes · reduced rate"
         }
       }
     },
@@ -177,13 +173,11 @@
         }
       }
     },
-    "forTherapists": "Are you a therapist? Join our network",
     "footer": {
       "mission": "Therapy in Persian, wherever life has taken you.",
       "navLabel": "Footer",
       "explore": "Explore",
       "account": "Account",
-      "therapistsCol": "For therapists",
       "joinNetwork": "Join our network",
       "adminPanel": "Admin panel",
       "rights": "© {year} RONAS"
@@ -255,12 +249,10 @@
     "roleClient": "Client",
     "roleTherapist": "Therapist",
     "viewMatches": "View your matches",
-    "comingSoon": "Booking and sessions are on their way.",
     "bookSession": "Book a session",
     "viewProgress": "My progress",
     "viewMessages": "Messages",
     "viewGroups": "Group therapy",
-    "viewClients": "My clients",
     "nav": {
       "label": "Dashboard sections",
       "overview": "Overview",
@@ -511,12 +503,10 @@
     "viewPlans": "View plans",
     "manageBilling": "Manage billing",
     "payoutsHeading": "Payouts",
-    "payoutsEnabled": "Payouts are active. You receive your share of each session automatically.",
     "payoutsPending": "Connect your bank account with Stripe to receive session payouts.",
     "setUpPayouts": "Set up payouts",
     "resumePayoutSetup": "Continue payout setup",
     "actionError": "Something went wrong. Please try again.",
-    "earningsHeading": "Earnings",
     "earningsDelivered": "Earned to date",
     "earningsUpcoming": "Upcoming sessions",
     "editAvailability": "Edit availability",
@@ -551,9 +541,6 @@
     "autoRenewLabel": "Continue on the monthly plan at {price} after these {count, number} sessions",
     "autoRenewNote": "Your plan starts only once all {count, number} sessions in this package have taken place, and renews one package of sessions each month. Cancel any time from your billing portal.",
     "planReadyNote": "You have completed {count, number} sessions, so the monthly plan can take over whenever you want it to.",
-    "packageCreditsHeading": "Your sessions",
-    "packageCreditsRemaining": "{remaining, number} of {total, number} prepaid sessions left",
-    "packageExpires": "Valid until {date}",
     "autoRenewToggleHeading": "Continue automatically",
     "autoRenewOn": "When your prepaid sessions run out, the monthly plan takes over at {price}.",
     "autoRenewOff": "Turn this on to continue on the monthly plan once your prepaid sessions run out.",
@@ -743,13 +730,9 @@
       "heading": "Docs & previews",
       "note": "Email templates, journey maps, and build reports — readable right here in the panel.",
       "emails": "Email templates",
-      "emailsDesc": "All app emails, in both languages.",
       "userJourneys": "User journeys",
-      "userJourneysDesc": "Client and therapist journeys, step by step.",
       "productDiagram": "Product diagram",
-      "productDiagramDesc": "How the pieces of the platform fit together.",
-      "implementationReport": "Implementation report",
-      "implementationReportDesc": "Detailed report of what has been built and how."
+      "implementationReport": "Implementation report"
     },
     "marketing": {
       "heading": "Marketing templates"
@@ -846,7 +829,6 @@
     "send": "Send",
     "sendError": "Your message could not be sent. Please try again.",
     "crisisBanner": "If you are in crisis or thinking about harming yourself, please contact local emergency services or a crisis line right now — see the emergency resources below. Our care team is not a crisis service.",
-    "replyEmailSubject": "You have a new message on RONAS",
     "replyNotificationBody": "Our care team replied to you. Sign in to read the message:"
   },
   "Security": {

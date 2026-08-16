@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+// Relative, not "@/db/schema": vitest has no path alias configured.
+import { therapistProfiles } from "../../db/schema";
 import {
   applySlidingScale,
   subscriptionPriceForTier,
   CARE_PLAN,
+  LIST_SESSION_PRICE_CENTS,
   TIER_DISCOUNT_BPS,
 } from "./pricing";
 
@@ -49,5 +52,14 @@ describe("subscriptionPriceForTier", () => {
   it("discounts the plan for reduced and sliding tiers", () => {
     expect(subscriptionPriceForTier("reduced")).toBe(10_320);
     expect(subscriptionPriceForTier("sliding")).toBe(7_740);
+  });
+});
+
+describe("LIST_SESSION_PRICE_CENTS", () => {
+  // The landing page quotes this constant as the standard rate, so a therapist
+  // created with the schema default must actually be charged that amount.
+  // If these drift, the marketing site advertises a price nobody pays.
+  it("matches the therapistProfiles.sessionPriceCents schema default", () => {
+    expect(therapistProfiles.sessionPriceCents.default).toBe(LIST_SESSION_PRICE_CENTS);
   });
 });
