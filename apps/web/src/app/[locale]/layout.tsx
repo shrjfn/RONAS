@@ -32,7 +32,7 @@ const playfair = Playfair_Display({
 const markazi = Markazi_Text({
   variable: "--font-markazi",
   subsets: ["arabic", "latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
