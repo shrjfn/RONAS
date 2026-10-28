@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSessionUser } from "@/lib/session";
 import { redirect } from "@/i18n/navigation";
+import { isStaff } from "@/features/account/roles";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { RevealSection } from "@/components/motion/reveal-section";
@@ -23,6 +24,10 @@ export default async function TherapistOnboardingPage() {
   // the form creates the therapist account on submit, mirroring how clients
   // answer the intake before signing up. A signed-in client, though, belongs
   // in the intake — only therapist accounts build a practice profile.
+  if (session && isStaff(session.role)) {
+    redirect({ href: "/admin", locale });
+    return null;
+  }
   if (session && session.role !== "therapist") {
     redirect({ href: "/onboarding", locale });
     return null;

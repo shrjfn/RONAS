@@ -23,6 +23,7 @@ func TestPhase5(t *testing.T) {
 		{"therapist profile", testTherapistProfile},
 		{"therapist profile update resets vetting", testTherapistProfileUpdateResetsVetting},
 		{"admin vetting queue", testAdminVettingQueue},
+		{"admin overview", testAdminOverview},
 		{"set vetting step", testSetVettingStep},
 		{"set vetting step concurrent writes", testSetVettingStepConcurrentWrites},
 		{"matches need a profile", testMatchesNeedsAProfile},

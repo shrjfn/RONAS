@@ -15,7 +15,7 @@ export default async function AdminGiftCodesPage() {
     "/api/v1/admin/gift-codes"
   );
   if (!res.ok) {
-    redirect({ href: "/dashboard", locale });
+    redirect({ href: "/admin", locale });
     return null;
   }
 

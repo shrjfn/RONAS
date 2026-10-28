@@ -30,7 +30,7 @@ const TEXT_KEYS = [
 ] as const;
 
 const fieldClass =
-  "mt-1 w-full rounded-2xl border border-line bg-canvas px-4 py-2 text-sm disabled:opacity-50";
+  "mt-1 w-full rounded-card border border-line bg-canvas px-4 py-2 text-sm disabled:opacity-50";
 
 /**
  * Edits the payment-gateway settings (roadmap section 8.1). Secrets are
@@ -150,7 +150,7 @@ export function AdminSettingsForm({ initial }: { initial: AdminSettingsView }) {
     );
   };
 
-  const card = "mt-6 rounded-2xl bg-surface p-5 ring-1 ring-line";
+  const card = "mt-6 rounded-card bg-surface p-5 ring-1 ring-line";
 
   return (
     <section>
@@ -304,7 +304,7 @@ export function AdminSettingsForm({ initial }: { initial: AdminSettingsView }) {
         </p>
       )}
       {(status === "invalid" || status === "failed") && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-4 text-sm font-medium text-danger-ink">
           {status === "invalid" ? t("invalid") : t("failed")}
         </p>
       )}

@@ -12,7 +12,7 @@ export default async function AdminSettingsPage() {
   const locale = await getLocale();
   const res = await apiFetch<AdminSettingsView>("/api/v1/admin/settings");
   if (!res.ok) {
-    redirect({ href: "/dashboard", locale });
+    redirect({ href: "/admin", locale });
     return null;
   }
   return <AdminSettingsForm initial={res} />;

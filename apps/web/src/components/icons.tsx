@@ -236,6 +236,36 @@ export function IconMegaphone(props: IconProps) {
   );
 }
 
+/** Four tiles — the admin cockpit overview */
+export function IconGrid(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.75" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.75" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.75" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.75" />
+    </Svg>
+  );
+}
+
+/** Three bars — opens a navigation drawer */
+export function IconMenu(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Svg>
+  );
+}
+
+/** A cross — closes a drawer or dialog */
+export function IconClose(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m6 6 12 12M18 6 6 18" />
+    </Svg>
+  );
+}
+
 /** Carousel arrow. `direction` is resolved by the caller so it can mirror in RTL. */
 export function IconArrow({
   direction,

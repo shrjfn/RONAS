@@ -69,4 +69,6 @@ export type AccountContext =
   | { user: SessionUser; account: AccountDetails; role: "client"; profile: ClientProfile }
   | { user: SessionUser; account: AccountDetails; role: "therapist"; profile: TherapistProfile }
   /** signed in, but the intake or practice profile does not exist yet */
-  | { user: SessionUser; account: AccountDetails; role: "onboarding"; profile: null };
+  | { user: SessionUser; account: AccountDetails; role: "onboarding"; profile: null }
+  /** staff: no profile, nothing to onboard — they live in the admin area */
+  | { user: SessionUser; account: AccountDetails; role: "admin"; profile: null };

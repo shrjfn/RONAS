@@ -26,6 +26,23 @@ func (h *Handler) Mount(r *gin.Engine) {
 	g.Use(httpserver.NoStore, authz.RequireAdmin(h.parse))
 	g.GET("", h.list)
 	g.POST("/:id/vetting", h.setStep)
+
+	// The cockpit's opening numbers. Counts only; read-only.
+	o := r.Group("/api/v1/admin/overview")
+	o.Use(httpserver.NoStore, authz.RequireAdmin(h.parse))
+	o.GET("", h.overview)
+}
+
+func (h *Handler) overview(c *gin.Context) {
+	out, err := h.svc.Overview(c.Request.Context())
+	if err != nil {
+		httpserver.Internal(c, "admin_failed")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok": true, "accounts": out.Accounts, "therapists": out.Therapist,
+		"bookings": out.Bookings, "care": out.Care, "billing": out.Billing,
+	})
 }
 
 func (h *Handler) list(c *gin.Context) {

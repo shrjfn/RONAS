@@ -29,6 +29,8 @@ type AccountView struct {
 }
 
 // MeView is GET /me. Profile is a ClientView, a TherapistView, or null.
+// ContextRole is client, therapist, onboarding (the profile row is missing), or
+// admin (staff, which has no profile and never onboards).
 type MeView struct {
 	OK          bool        `json:"ok"`
 	User        UserView    `json:"user"`

@@ -100,14 +100,14 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
   };
 
   const fieldClass =
-    "mt-1 w-full rounded-2xl border border-line bg-canvas px-4 py-2 text-sm disabled:opacity-50";
+    "mt-1 w-full rounded-card border border-line bg-canvas px-4 py-2 text-sm disabled:opacity-50";
 
   return (
     <section>
       <h1 className="display text-3xl font-semibold">{t("gift.heading")}</h1>
       <p className="mt-3 max-w-prose text-sm text-mist">{t("gift.note")}</p>
 
-      <div className="mt-6 rounded-2xl bg-surface p-5 ring-1 ring-line">
+      <div className="mt-6 rounded-card bg-surface p-5 ring-1 ring-line">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             <span className="font-medium">{t("gift.amount")}</span>
@@ -186,7 +186,7 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
         </button>
 
         {issued && (
-          <div className="mt-5 rounded-2xl bg-canvas p-4 ring-1 ring-brand/40">
+          <div className="mt-5 rounded-card bg-canvas p-4 ring-1 ring-brand/40">
             <p className="text-sm font-semibold">{t("gift.issuedOnce")}</p>
             <p className="mt-2 font-mono text-lg tracking-widest" dir="ltr">
               {issued}
@@ -194,7 +194,7 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+          <p role="alert" className="mt-4 text-sm font-medium text-danger-ink">
             {error}
           </p>
         )}
@@ -204,7 +204,7 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
         {codes.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface p-4 ring-1 ring-line"
           >
             <div>
               <p className="font-mono text-sm tracking-wider" dir="ltr">
@@ -231,7 +231,7 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
                   type="button"
                   onClick={() => revoke(row.id)}
                   disabled={pending}
-                  className="text-sm font-medium text-red-700 underline-offset-4 hover:underline disabled:opacity-50"
+                  className="text-sm font-medium text-danger-ink underline-offset-4 hover:underline disabled:opacity-50"
                 >
                   {t("gift.void")}
                 </button>

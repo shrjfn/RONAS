@@ -1,28 +1,38 @@
 import { getLocale } from "next-intl/server";
 import { getSessionUser } from "@/lib/session";
 import { redirect } from "@/i18n/navigation";
-import { isStaff } from "@/features/account/roles";
-import { AdminSidebar } from "@/features/admin/components/admin-sidebar";
+import { getAdminOverview } from "@/features/admin/server";
+import { AdminShell } from "@/features/admin/components/admin-shell";
 
 /**
- * The admin shell: sidebar plus the ground every admin route sits on.
- * Access is decided once here from the signed-in role; the admin API
- * endpoints behind each page re-check it on every call.
+ * The admin cockpit's frame. Access is decided once here from the signed-in
+ * role; the admin API endpoints behind each page re-check it on every call.
+ * Staff have no profile to finish, so nothing here ever sends them to an
+ * onboarding screen.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const user = await getSessionUser();
-  if (!isStaff(user?.role)) {
+  if (!user) {
+    redirect({ href: "/sign-in", locale });
+    return null;
+  }
+  if (user.role !== "admin" && user.role !== "super_admin") {
     redirect({ href: "/dashboard", locale });
     return null;
   }
 
+  // The sidebar counts come from the same call the overview page makes, so
+  // the request is shared. A failure just hides the counts.
+  const overview = await getAdminOverview();
+  const badges = {
+    vetting: overview?.therapists.awaiting ?? 0,
+    inbox: overview?.care.awaitingReply ?? 0,
+  };
+
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
-      <div className="flex w-full flex-col gap-6 px-4 py-10 sm:px-5 lg:flex-row lg:gap-8 lg:py-14">
-        <AdminSidebar />
-        <main className="min-w-0 flex-1">{children}</main>
-      </div>
-    </div>
+    <AdminShell user={{ name: user.name, role: user.role }} badges={badges}>
+      {children}
+    </AdminShell>
   );
 }

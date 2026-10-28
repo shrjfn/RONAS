@@ -27,7 +27,7 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const account = await getAccountContext();
   // The shell has already guarded these; this is the type narrowing.
-  if (!account || account.role === "onboarding") {
+  if (!account || account.role === "onboarding" || account.role === "admin") {
     redirect({ href: "/sign-in", locale });
     return null;
   }

@@ -120,7 +120,7 @@ The roadmap or the inventory disagreed with the code. The contract follows the c
 18. **Calendar settings need a connection list.** The dashboard and settings pages read which of `google` and `outlook` are configured and which are connected. Section 8 has disconnect and the OAuth redirects, not that read. This contract adds `GET /api/v1/calendar/connections`. Tokens are not in the body.
 19. **OAuth callback goes to `/dashboard`.** The source sets `?calendar=connected` or `?calendar=error` on `/dashboard`, not on the settings page. Unknown provider is 404 `{ "error": "unknown provider" }`. Unconfigured is 503 `{ "error": "not configured" }`. No session redirects to `/sign-in` rather than returning JSON.
 20. **Group detail is not public.** The group page redirects anyone who is not an active member or the facilitator, including away from the session list. `GET /api/v1/groups/{id}` is that same gate (`not_found` otherwise). Browsing open groups is `GET /api/v1/groups`.
-21. **`getAccountContext` has no admin branch.** A signed-in admin is handled like a client: client profile, or `contextRole: "onboarding"` when that row is missing. `user.role` on the session is still `admin`. `GET /api/v1/me` keeps both.
+21. **Staff have their own context.** *Changed after the refactor.* The source handled a signed-in admin like a client, so an admin without a client profile was sent to the client intake. `GET /api/v1/me` now answers `contextRole: "admin"` with `profile: null` for `admin` and `super_admin`, and never `"onboarding"`. Staff have no profile to finish, and the web app sends them to `/admin`, not to an onboarding screen. `user.role` on the session is unchanged.
 22. **Matches need `introMode`.** `findMatches` returns candidates only. The matches page also computes `introBookingMode` (`intro` or `full`) from the profile and `hasIntroSessionBooking`. The endpoint returns that flag. It does not redirect to the intro offer; the page does.
 23. **Current 2FA calls are not the new routes.** The security page calls Better Auth `twoFactor.enable({ password })` (otpauth URI and backup codes) and then `verifyTotp({ code })`. Sign-in looks for `twoFactorRedirect`. There is no disable control and no backup-code regenerate control. The new routes are the ones in section 6 of the roadmap. Setup still takes the password the page collects today.
 24. **Client JSON omits provider charge ids and ciphertext.** `getBookingById` returns Stripe ids. No page renders them. Booking JSON omits `stripeCheckoutSessionId`, `stripePaymentIntentId`, and `stripeTransferId`. Profile JSON omits `intakeNoteEncrypted` and `stripeAccountId`. The intake note is plaintext `note` on `GET /api/v1/me/intake` only, and only for the owner.
@@ -303,7 +303,7 @@ Success:
 }
 ```
 
-`contextRole` is `client`, `therapist`, or `onboarding`. `profile` is the client or therapist profile object (the field lists on the intake and therapist-profile reads, without `note` plaintext and without ciphertext), or `null` when `contextRole` is `onboarding`. Errors: `unauthorized`.
+`contextRole` is `client`, `therapist`, `onboarding`, or `admin`. `profile` is the client or therapist profile object (the field lists on the intake and therapist-profile reads, without `note` plaintext and without ciphertext), or `null` when `contextRole` is `onboarding` or `admin`. `admin` is for `admin` and `super_admin` only; it has no profile and nothing to onboard (correction 21). Errors: `unauthorized`.
 
 ### `PATCH /api/v1/me/profile`
 
@@ -785,6 +785,20 @@ Admin. Replaces `voidGiftCode`. No body. Sets `status` to `void`. Credit already
 Admin. Not in section 8. The gift-code page needs it. See correction 17.
 
 Success `{ ok: true, codes, currencies }`. `codes` is the newest 50: `id`, `code` (the page renders `formatGiftCode`), `amountCents`, `remainingCents`, `currency`, `recipientEmail`, `note`, `status`, `expiresAt`, `createdAt`. `currencies` is the sorted set of therapist profile currencies, or `["USD"]` when none exist. Do not log codes. Errors: `unauthorized`.
+
+### `GET /api/v1/admin/overview`
+
+Admin (`admin` or `super_admin`). New after the refactor; the admin cockpit opens on it. Counts only: no name, email, or content field appears.
+
+Success `{ ok: true, accounts, therapists, bookings, care, billing }`:
+
+- `accounts`: `clients`, `therapists`, `staff`, `newLast7Days`, `newLast30Days` (accounts by role, and sign-ups).
+- `therapists`: `pending`, `inReview`, `approved`, `rejected`, `awaiting` (pending plus in review), `payoutsNotSet` (approved without payouts connected).
+- `bookings`: `upcomingConfirmed`, `next7Days`, `completed30Days`, `cancelled30Days`.
+- `care`: `threads`, `awaitingReply` (threads whose newest message is from a client), `openReports`, `crisisFlagged30d` (flagged messages and reports in the last 30 days).
+- `billing`: `activeGiftCodes`, `activeSubscriptions`, `payoutsOwed` (bookings with `payout_state = owed`).
+
+Errors: `unauthorized`.
 
 ## Calendars and dev
 

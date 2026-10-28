@@ -124,8 +124,14 @@ func testMe(t *testing.T, e *env) {
 	admin := e.admin()
 	res = e.do(http.MethodGet, "/api/v1/me", admin.token, nil)
 	e.expectOK(res, "admin me")
-	if res.body["contextRole"] != "onboarding" || res.body["user"].(map[string]any)["role"] != "admin" {
-		t.Fatalf("admin is handled like a client without a profile: %s", res.raw)
+	if res.body["contextRole"] != "admin" || res.body["profile"] != nil || res.body["user"].(map[string]any)["role"] != "admin" {
+		t.Fatalf("an admin has no profile and never onboards: %s", res.raw)
+	}
+	super := e.newUser("super_admin", false)
+	res = e.do(http.MethodGet, "/api/v1/me", super.token, nil)
+	e.expectOK(res, "super admin me")
+	if res.body["contextRole"] != "admin" || res.body["profile"] != nil {
+		t.Fatalf("the super admin never onboards either: %s", res.raw)
 	}
 
 	therapist := e.therapist()

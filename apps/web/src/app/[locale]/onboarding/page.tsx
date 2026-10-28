@@ -28,6 +28,11 @@ export default async function OnboardingPage({
     redirect({ href: "/dashboard", locale });
     return null;
   }
+  // Staff never answer an intake — they have no client profile to build.
+  if (account?.role === "admin") {
+    redirect({ href: "/admin", locale });
+    return null;
+  }
 
   // Clients who already completed intake go on to the next step — the free
   // intro offer if they haven't answered it yet, otherwise their matches

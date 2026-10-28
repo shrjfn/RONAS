@@ -5,8 +5,13 @@ import { useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { getChallengeToken, setChallengeToken } from "@/lib/two-factor-challenge";
 import { useRouter } from "@/i18n/navigation";
+import { landingFor } from "@/features/account/roles";
+import type { SessionUser } from "@/features/account/types";
 
-/** Second sign-in step for accounts with TOTP 2FA enabled. */
+/**
+ * Second sign-in step for accounts with TOTP 2FA enabled. The verified session
+ * is where the role first becomes known, so the landing is decided here.
+ */
 export default function TwoFactorPage() {
   const t = useTranslations("Auth");
   const router = useRouter();
@@ -25,7 +30,7 @@ export default function TwoFactorPage() {
       router.push("/sign-in");
       return;
     }
-    const res = await apiFetch("/api/v1/auth/two-factor/verify", {
+    const res = await apiFetch<{ user: Pick<SessionUser, "role"> }>("/api/v1/auth/two-factor/verify", {
       method: "POST",
       token: challenge,
       json: { code },
@@ -36,7 +41,7 @@ export default function TwoFactorPage() {
       return;
     }
     setChallengeToken(null);
-    router.push("/dashboard");
+    router.push(landingFor(res.user.role));
     router.refresh();
   }
 
@@ -56,12 +61,13 @@ export default function TwoFactorPage() {
             pattern="[0-9]{6}"
             required
             dir="ltr"
-            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-center text-lg tracking-widest"
+            aria-invalid={error ? true : undefined}
+            className="mt-1.5 w-full rounded-card border border-line bg-surface px-3.5 py-2.5 text-center text-lg tracking-widest outline-none transition focus:border-brand"
           />
         </label>
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+          <p role="alert" className="text-sm font-medium text-danger-ink">
             {t("twoFactorInvalid")}
           </p>
         )}
@@ -69,7 +75,7 @@ export default function TwoFactorPage() {
         <button
           type="submit"
           disabled={pending || code.length < 6}
-          className="w-full rounded-full bg-brand py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
+          className="btn btn-primary w-full py-3 disabled:opacity-50"
         >
           {t("twoFactorVerify")}
         </button>

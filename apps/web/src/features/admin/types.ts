@@ -29,3 +29,41 @@ export type AdminSettingsView = {
   /** PayPal-collected money the platform holds for therapists, per currency */
   owed: { currency: string; cents: number }[];
 };
+
+/** `GET /api/v1/admin/overview` ? counts only, nothing personal or clinical. */
+export type AdminOverview = {
+  accounts: {
+    clients: number;
+    therapists: number;
+    staff: number;
+    newLast7Days: number;
+    newLast30Days: number;
+  };
+  therapists: {
+    pending: number;
+    inReview: number;
+    approved: number;
+    rejected: number;
+    /** pending + in review: the decisions still open */
+    awaiting: number;
+    /** approved therapists who have not connected payouts */
+    payoutsNotSet: number;
+  };
+  bookings: {
+    upcomingConfirmed: number;
+    next7Days: number;
+    completed30Days: number;
+    cancelled30Days: number;
+  };
+  care: {
+    threads: number;
+    awaitingReply: number;
+    openReports: number;
+    crisisFlagged30d: number;
+  };
+  billing: {
+    activeGiftCodes: number;
+    activeSubscriptions: number;
+    payoutsOwed: number;
+  };
+};

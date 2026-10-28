@@ -226,14 +226,8 @@
     "password": "Password",
     "iAmClient": "I'm looking for therapy",
     "iAmTherapist": "I'm a therapist",
-    "signingInAs": "I'm signing in as",
-    "clientSignInHint": "Your sessions, messages, and check-ins are waiting for you.",
-    "therapistSignInHint": "Therapist accounts also ask for your two-step verification code.",
     "haveAccount": "Already have an account?",
     "noAccount": "New to RONAS?",
-    "startIntake": "Answer a few questions to get matched",
-    "therapistNoAccount": "Not practising with RONAS yet?",
-    "applyAsTherapist": "Apply to join as a therapist",
     "signOut": "Sign out",
     "backToHome": "Back to home",
     "genericError": "Something went wrong. Please try again.",
@@ -243,7 +237,16 @@
     "twoFactorCode": "Verification code",
     "twoFactorInvalid": "That code didn't work. Please try again.",
     "twoFactorVerify": "Verify",
-    "invalidCredentials": "That email or password is not right."
+    "invalidCredentials": "That email or password is not right.",
+    "signInLede": "One sign-in for clients, therapists, and the RONAS team. We'll take you to the right place.",
+    "signingIn": "Signing in…",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "twoFactorHint": "If two-step verification is on for your account, we'll ask for your code next.",
+    "joinClient": "Find your therapist",
+    "joinClientBody": "Answer a few questions and get matched.",
+    "joinTherapist": "Join as a therapist",
+    "joinTherapistBody": "Apply to practise with RONAS."
   },
   "Dashboard": {
     "welcome": "Welcome, {name}",
@@ -656,26 +659,21 @@
     "backToLanding": "Back to landing page",
     "nav": {
       "label": "Admin sections",
-      "admin": "Administration",
-      "vetting": "Vetting",
+      "sections": {
+        "overview": "Overview",
+        "people": "People",
+        "money": "Payments",
+        "content": "Content & docs",
+        "site": "Public site"
+      },
+      "cockpit": "Cockpit",
+      "therapists": "Therapists",
+      "inbox": "Care-team inbox",
+      "payments": "Payment settings",
       "giftCodes": "Gift codes",
       "marketing": "Marketing",
-      "submenu": "{section} submenu",
-      "platform": "App pages",
-      "clientArea": "Client area",
-      "therapistArea": "Therapist area",
-      "publicSite": "Public site",
       "landing": "Landing page",
-      "signIn": "Sign in",
-      "signUp": "Sign up",
-      "onboarding": "Onboarding",
-      "matches": "Matches",
-      "book": "Book a session",
-      "plans": "Plans & pricing",
-      "progress": "Progress",
-      "groups": "Group sessions",
-      "security": "Security & 2FA",
-      "settings": "Payment settings"
+      "blog": "Blog"
     },
     "openInNewTab": "Open in a new tab",
     "backToDashboard": "Back to dashboard",
@@ -695,7 +693,6 @@
     "payoutsReady": "Payouts connected",
     "payoutsNotReady": "Payouts not set up",
     "empty": "No therapist applications yet.",
-    "careTeamInbox": "Care-team inbox",
     "step": {
       "credentials": "Credentials check",
       "culturalReview": "Cultural review",
@@ -782,6 +779,93 @@
       "saved": "Settings saved.",
       "invalid": "These settings were not accepted. Check the values; the default method must be switched on.",
       "failed": "Something went wrong. Please try again."
+    },
+    "retry": "Try again",
+    "vettingErrorTitle": "The therapist list didn't load",
+    "vettingErrorBody": "Nothing has been changed. Try again in a moment.",
+    "vettingViews": {
+      "label": "Filter therapists",
+      "all": "All",
+      "awaiting": "Awaiting a decision",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "emptyView": "No therapists in this view."
+    },
+    "shell": {
+      "skip": "Skip to content",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "role": {
+        "admin": "Admin",
+        "superAdmin": "Super admin"
+      }
+    },
+    "overview": {
+      "eyebrow": "Cockpit",
+      "title": "Platform overview",
+      "loadErrorTitle": "The platform numbers didn't load",
+      "loadErrorBody": "Nothing has been changed. Refresh to try again.",
+      "retry": "Refresh",
+      "attention": {
+        "heading": "Needs your attention",
+        "clearTitle": "Nothing is waiting on you",
+        "clearBody": "Every application is decided and every conversation has a reply.",
+        "vetting": "Therapists awaiting a vetting decision",
+        "vettingAction": "Review",
+        "inbox": "Care-team conversations awaiting a reply",
+        "inboxAction": "Open inbox",
+        "payouts": "Approved therapists who haven't connected payouts",
+        "payoutsAction": "See therapists",
+        "owed": "Bookings with a PayPal payout still owed",
+        "owedAction": "Payment settings"
+      },
+      "kpi": {
+        "clients": "Clients",
+        "therapists": "Approved therapists",
+        "next7Days": "Sessions in the next 7 days",
+        "awaitingReply": "Awaiting a reply"
+      },
+      "pipeline": {
+        "title": "Therapist pipeline",
+        "pending": "Pending",
+        "inReview": "In review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "empty": "No therapist has applied yet.",
+        "open": "Open vetting"
+      },
+      "sessions": {
+        "title": "Sessions",
+        "upcoming": "Confirmed and upcoming",
+        "next7Days": "In the next 7 days",
+        "completed": "Completed, last 30 days",
+        "cancelled": "Cancelled, last 30 days"
+      },
+      "care": {
+        "title": "Care team",
+        "threads": "Conversations",
+        "awaiting": "Awaiting a reply",
+        "reports": "Open client reports",
+        "crisis": "Crisis-flagged, last 30 days",
+        "note": "Counts only. Message content is opened one thread at a time.",
+        "open": "Open inbox"
+      },
+      "people": {
+        "title": "People",
+        "clients": "Clients",
+        "therapists": "Therapists",
+        "staff": "Team",
+        "newWeek": "Joined in the last 7 days",
+        "newMonth": "Joined in the last 30 days"
+      },
+      "billing": {
+        "title": "Billing",
+        "subscriptions": "Active monthly plans",
+        "gifts": "Active gift codes",
+        "owed": "PayPal payouts owed",
+        "open": "Payment settings",
+        "openGifts": "Gift codes"
+      }
     }
   },
   "Progress": {
@@ -864,7 +948,6 @@
     "heading": "Messages",
     "scopeNote": "A supportive space between sessions with our care team. This is not therapy and not a crisis service — for emergencies, please use the resources below.",
     "backToDashboard": "Back to dashboard",
-    "backToAdmin": "Back to admin",
     "backToInbox": "Back to inbox",
     "inboxHeading": "Care-team inbox",
     "noThreads": "No conversations yet.",
@@ -875,7 +958,12 @@
     "send": "Send",
     "sendError": "Your message could not be sent. Please try again.",
     "crisisBanner": "If you are in crisis or thinking about harming yourself, please contact local emergency services or a crisis line right now — see the emergency resources below. Our care team is not a crisis service.",
-    "replyNotificationBody": "Our care team replied to you. Sign in to read the message:"
+    "replyNotificationBody": "Our care team replied to you. Sign in to read the message:",
+    "inboxNote": "One conversation per client. Names and times only here — a message is opened one thread at a time, and every read is logged.",
+    "inboxErrorTitle": "The inbox didn't load",
+    "inboxErrorBody": "Nothing has been lost. Try again in a moment.",
+    "noThreadsBody": "When a client writes to the care team, the conversation will appear here.",
+    "retry": "Try again"
   },
   "Security": {
     "heading": "Account security",

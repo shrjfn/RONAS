@@ -18,7 +18,7 @@ import type {
 type MeBody = {
   user: SessionUser;
   account: AccountDetails;
-  contextRole: "client" | "therapist" | "onboarding";
+  contextRole: "client" | "therapist" | "onboarding" | "admin";
   profile: ClientProfile | TherapistProfile | null;
 };
 

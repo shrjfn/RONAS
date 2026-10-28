@@ -59,7 +59,7 @@ export function MessageThread({
       {crisis && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+          className="mb-4 rounded-card border border-danger bg-danger-wash p-4 text-sm text-danger-ink"
         >
           {t("crisisBanner")}
         </div>
@@ -73,7 +73,7 @@ export function MessageThread({
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                className={`max-w-[80%] rounded-card px-4 py-2.5 text-sm ${
                   mine ? "bg-brand text-on-brand" : "border border-line bg-surface"
                 }`}
               >
@@ -101,7 +101,7 @@ export function MessageThread({
           maxLength={4000}
           placeholder={t("composerPlaceholder")}
           aria-label={t("composerPlaceholder")}
-          className="flex-1 rounded-xl border border-line bg-canvas p-3 text-sm outline-none focus:border-brand"
+          className="flex-1 rounded-card border border-line bg-canvas p-3 text-sm outline-none focus:border-brand"
         />
         <button
           type="submit"
@@ -112,7 +112,7 @@ export function MessageThread({
         </button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">
           {t("sendError")}
         </p>
       )}

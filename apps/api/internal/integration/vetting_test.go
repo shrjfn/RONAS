@@ -46,6 +46,51 @@ func testAdminVettingQueue(t *testing.T, e *env) {
 	}
 }
 
+func testAdminOverview(t *testing.T, e *env) {
+	e.reset()
+	admin := e.admin()
+
+	// Gates: only staff reads the overview.
+	e.expectError(e.do(http.MethodGet, "/api/v1/admin/overview", "", nil), http.StatusUnauthorized, "unauthorized", "anonymous")
+	e.expectError(e.do(http.MethodGet, "/api/v1/admin/overview", e.client().token, nil), http.StatusUnauthorized, "unauthorized", "client")
+	e.expectError(e.do(http.MethodGet, "/api/v1/admin/overview", e.therapist().token, nil), http.StatusUnauthorized, "unauthorized", "therapist")
+
+	e.seedTherapist(therapistSpec{status: "approved"})
+	e.seedTherapist(therapistSpec{status: "pending"})
+	e.seedTherapist(therapistSpec{status: "in_review"})
+	e.client()
+
+	res := e.do(http.MethodGet, "/api/v1/admin/overview", admin.token, nil)
+	e.expectOK(res, "overview")
+	section := func(key string) map[string]any {
+		t.Helper()
+		m, ok := res.body[key].(map[string]any)
+		if !ok {
+			t.Fatalf("overview has no %q object: %s", key, res.raw)
+		}
+		return m
+	}
+	therapists := section("therapists")
+	if therapists["approved"] != float64(1) || therapists["pending"] != float64(1) ||
+		therapists["inReview"] != float64(1) || therapists["awaiting"] != float64(2) {
+		t.Fatalf("vetting counts: %s", res.raw)
+	}
+	accounts := section("accounts")
+	// The gate probes above also created accounts, so assert a floor, not an exact count.
+	if accounts["clients"].(float64) < 1 || accounts["therapists"].(float64) < 3 || accounts["staff"].(float64) < 1 {
+		t.Fatalf("account counts: %s", res.raw)
+	}
+	for _, key := range []string{"bookings", "care", "billing"} {
+		section(key)
+	}
+	// Counts only: no person or content field may appear.
+	for _, banned := range []string{"email", "name", "body", "note"} {
+		if _, ok := res.body[banned]; ok {
+			t.Errorf("overview exposes %q", banned)
+		}
+	}
+}
+
 func testSetVettingStep(t *testing.T, e *env) {
 	admin := e.admin()
 	_, profile := e.seedTherapist(therapistSpec{status: "pending"})

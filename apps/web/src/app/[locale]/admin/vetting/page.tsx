@@ -1,60 +1,143 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
-import { redirect } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import type { AdminTherapist } from "@/features/vetting/types";
 import { VettingControls } from "@/features/vetting/components/vetting-controls";
+import { AdminPageHeader, StatePanel } from "@/features/admin/components/admin-ui";
 
-export default async function AdminVettingPage() {
-  const locale = await getLocale();
-  const res = await apiFetch<{ therapists: AdminTherapist[] }>("/api/v1/admin/therapists");
-  if (!res.ok) {
-    redirect({ href: "/dashboard", locale });
-    return null;
+const VIEWS = ["all", "awaiting", "approved", "rejected"] as const;
+type View = (typeof VIEWS)[number];
+
+const STATUS_INK: Record<AdminTherapist["vettingStatus"], string> = {
+  pending: "text-warning-ink",
+  in_review: "text-warning-ink",
+  approved: "text-success-ink",
+  rejected: "text-danger-ink",
+};
+
+function inView(view: View, status: AdminTherapist["vettingStatus"]): boolean {
+  switch (view) {
+    case "awaiting":
+      return status === "pending" || status === "in_review";
+    case "approved":
+    case "rejected":
+      return status === view;
+    default:
+      return true;
   }
-  const therapists = res.therapists;
+}
 
+/**
+ * The therapist roster and the vetting queue. Approval is deterministic code
+ * in the API (three ordered steps); this page only records each outcome.
+ * `?view=` narrows the list so the open decisions are one click away.
+ */
+export default async function AdminVettingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view: rawView } = await searchParams;
+  const view: View = VIEWS.find((v) => v === rawView) ?? "all";
+
+  const locale = await getLocale();
   const t = await getTranslations("Admin");
+  const num = new Intl.NumberFormat(locale);
+  const res = await apiFetch<{ therapists: AdminTherapist[] }>("/api/v1/admin/therapists");
+
+  const header = <AdminPageHeader title={t("heading")} description={t("vettingNote")} />;
+
+  if (!res.ok) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <StatePanel tone="error" title={t("vettingErrorTitle")} body={t("vettingErrorBody")}>
+          <Link href="/admin/vetting" className="btn btn-outline px-5 py-2 text-sm">
+            {t("retry")}
+          </Link>
+        </StatePanel>
+      </div>
+    );
+  }
+
+  const all = res.therapists;
+  const shown = all.filter((th) => inView(view, th.vettingStatus));
 
   return (
-    <section>
-      <h1 className="display text-3xl font-semibold">{t("heading")}</h1>
-      <p className="mt-3 max-w-prose text-sm text-mist">{t("vettingNote")}</p>
-      <ul className="mt-8 grid gap-4">
-        {therapists.map((th) => (
-          <li key={th.id} className="rounded-2xl bg-surface p-5 ring-1 ring-line">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold">{th.name}</p>
-                <p className="text-sm text-mist">{th.email}</p>
-                {th.headline && <p className="mt-1 text-sm">{th.headline}</p>}
-                <p className="mt-2 text-sm text-mist" dir="ltr">
-                  {t("license")}: {th.licenseCountry ?? "—"}
-                  {th.licenseRegion ? ` / ${th.licenseRegion}` : ""} · {th.licenseNumber ?? "—"}
-                </p>
+    <div className="space-y-8">
+      {header}
+
+      <nav aria-label={t("vettingViews.label")}>
+        <ul className="flex flex-wrap gap-2">
+          {VIEWS.map((v) => {
+            const count = all.filter((th) => inView(v, th.vettingStatus)).length;
+            const active = v === view;
+            return (
+              <li key={v}>
+                <Link
+                  href={v === "all" ? "/admin/vetting" : `/admin/vetting?view=${v}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-colors ${
+                    active
+                      ? "border-brand bg-brand-tint font-semibold text-ink"
+                      : "border-line font-medium text-mist hover:border-line-strong hover:text-ink"
+                  }`}
+                >
+                  {t(`vettingViews.${v}`)}
+                  <span className="tabular-nums text-xs">{num.format(count)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {shown.length === 0 ? (
+        <StatePanel title={t(all.length === 0 ? "empty" : "vettingViews.emptyView")} />
+      ) : (
+        <ul className="grid gap-4">
+          {shown.map((th) => (
+            <li key={th.id} className="card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{th.name}</p>
+                  <p className="text-sm text-mist" dir="ltr">
+                    {th.email}
+                  </p>
+                  {th.headline && <p className="mt-1 text-sm">{th.headline}</p>}
+                  <p className="mt-2 text-sm text-mist">
+                    {t("license")}:{" "}
+                    <span dir="ltr">
+                      {th.licenseCountry ?? "—"}
+                      {th.licenseRegion ? ` / ${th.licenseRegion}` : ""} · {th.licenseNumber ?? "—"}
+                    </span>
+                  </p>
+                </div>
+                <div className="text-end">
+                  <span
+                    className={`inline-block rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold ${STATUS_INK[th.vettingStatus]}`}
+                  >
+                    {t(`status.${th.vettingStatus}`)}
+                  </span>
+                  <p className="mt-2 text-xs text-mist">
+                    {th.payoutsEnabled ? t("payoutsReady") : t("payoutsNotReady")}
+                  </p>
+                </div>
               </div>
-              <div className="text-end">
-                <span className="inline-block rounded-full bg-canvas px-3 py-1 text-xs font-semibold">
-                  {t(`status.${th.vettingStatus}`)}
-                </span>
-                <p className="mt-2 text-xs text-mist">
-                  {th.payoutsEnabled ? t("payoutsReady") : t("payoutsNotReady")}
-                </p>
+              <div className="mt-4">
+                <VettingControls
+                  therapistId={th.id}
+                  steps={{
+                    credentials: th.vettingCredentials,
+                    culturalReview: th.vettingCulturalReview,
+                    trialSessions: th.vettingTrialSessions,
+                  }}
+                />
               </div>
-            </div>
-            <div className="mt-4">
-              <VettingControls
-                therapistId={th.id}
-                steps={{
-                  credentials: th.vettingCredentials,
-                  culturalReview: th.vettingCulturalReview,
-                  trialSessions: th.vettingTrialSessions,
-                }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-      {therapists.length === 0 && <p className="mt-8 text-mist">{t("empty")}</p>}
-    </section>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

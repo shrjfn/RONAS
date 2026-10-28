@@ -19,6 +19,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect({ href: "/sign-in", locale });
     return null;
   }
+  // Staff have no client or therapist panel and nothing to onboard: their
+  // home is the admin cockpit.
+  if (account.role === "admin") {
+    redirect({ href: "/admin", locale });
+    return null;
+  }
   // 2FA is mandatory for therapist accounts (CLAUDE.md).
   if (account.user.role === "therapist" && !account.user.twoFactorEnabled) {
     redirect({ href: "/security", locale });

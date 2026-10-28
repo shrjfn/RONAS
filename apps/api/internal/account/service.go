@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/ronas/api/internal/domain/messaging"
 	"github.com/ronas/api/internal/domain/onboarding"
+	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/domain/vetting"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/crypto"
@@ -125,8 +126,9 @@ type TherapistProfileRequest struct {
 }
 
 // Me loads the account row and the profile for the caller's role. A therapist
-// reads the therapist profile. Every other role, admin included, reads the
-// client profile, so an admin without one is "onboarding" like a new client.
+// reads the therapist profile and a client reads the client profile; either one
+// is "onboarding" until that row exists. Staff (admin and super admin) have no
+// profile and nothing to onboard: they are "admin" and never see an intake.
 func (s *Service) Me(ctx context.Context, userID uuid.UUID) (MeView, error) {
 	var user model.User
 	if err := s.db.WithContext(ctx).Where("id = ?", userID).Take(&user).Error; err != nil {
@@ -146,6 +148,10 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (MeView, error) {
 			Image: user.Image, TwoFactorEnabled: user.TwoFactorEnabled, CreatedAt: user.CreatedAt.UTC().Format(time.RFC3339),
 		},
 		ContextRole: "onboarding",
+	}
+	if roles.IsStaff(user.Role) {
+		view.ContextRole = "admin"
+		return view, nil
 	}
 	if user.Role == "therapist" {
 		var profile model.TherapistProfile
