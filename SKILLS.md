@@ -13,7 +13,7 @@ below can express it.
 
 ## 1. The inventory — know this before you write anything
 
-### Tokens (`src/app/globals.css`, exported via `@theme inline`)
+### Tokens (`apps/web/src/app/globals.css`, exported via `@theme inline`)
 
 **Ground & ink** — `canvas` (cream page ground) · `surface` (cards, white
 sections) · `ink` (headings) · `mist` (body copy) · `line` (hairlines) ·
@@ -216,7 +216,8 @@ down here.
   backlog, not the pattern.
 - Use `.btn .btn-primary`, not a hand-rolled `bg-brand rounded-full` button
   (R7.3).
-- Validate with **zod in the server action** and mirror the message client-side.
+- The Go API validates every request; mirror its limits client-side and show the
+  `error` code as a translated message.
   Server messages are translated too.
 - **Never** put intake answers, mood text, or session content in a URL param,
   a `title`, or an analytics event (R6.2).
@@ -384,7 +385,7 @@ before building any chart.
 - [`CLAUDE.md`](CLAUDE.md) — stack, commands, engineering conventions
 - [`RULES.md`](RULES.md) — the hard UI/UX invariants and pre-merge checks
 - [`prd.md`](prd.md) — product requirements; read before building a feature
-- [`src/app/globals.css`](src/app/globals.css) — **the design system itself**
+- [`apps/web/src/app/globals.css`](apps/web/src/app/globals.css) — **the design system itself**
 - [`docs/product-design-report.md`](docs/product-design-report.md) — narrative
   product/flow summary. Useful for flows; **its colour section is stale** and
   describes a palette the app no longer uses.

@@ -1,49 +1,11 @@
 {
   "name": "ronas",
-  "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
-    "db:seed": "tsx scripts/seed.ts",
-    "db:studio": "drizzle-kit studio",
-    "email:export": "tsx scripts/export-email-previews.ts",
-    "email:logos": "node scripts/build-email-logos.mjs",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^0.109.0",
-    "@daily-co/daily-js": "^0.91.0",
-    "@libsql/client": "^0.17.4",
-    "better-auth": "^1.6.23",
-    "date-fns": "^4.4.0",
-    "date-fns-tz": "^3.2.0",
-    "drizzle-orm": "^0.45.2",
-    "motion": "^12.42.2",
-    "next": "16.2.9",
-    "next-intl": "^4.13.1",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "stripe": "^22.3.0",
-    "zod": "^4.4.3"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.10",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.9",
-    "tailwindcss": "^4",
-    "tsx": "^4.22.4",
-    "typescript": "^5",
-    "vitest": "^4.1.9"
+    "dev": "pnpm --dir apps/web dev",
+    "build": "pnpm --dir apps/web build",
+    "lint": "pnpm --dir apps/web lint",
+    "typecheck": "pnpm --dir apps/web typecheck",
+    "test": "pnpm --dir apps/web test"
   }
 }

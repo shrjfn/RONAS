@@ -1,59 +1,87 @@
-# AGENTS.md — RONAS
+# CLAUDE.md — RONAS
 
 RONAS is an online mental-health therapy platform for the Persian-speaking diaspora: licensed Persian-speaking therapists, timezone-native scheduling, E2EE video sessions, and GDPR-aligned privacy. Product requirements live in `prd.md` — read it before building any feature; the business plan source is `Online therapy.pdf`.
 
-**Before writing any UI, read `RULES.md` (hard design invariants + pre-merge checks) and `SKILLS.md` (how to build a screen here).** The design system itself lives in `src/app/globals.css`.
+**Before writing any UI, read `RULES.md` (hard design invariants + pre-merge checks) and `SKILLS.md` (how to build a screen here).** The design system itself lives in `apps/web/src/app/globals.css`.
+
+The Go + PostgreSQL refactor is finished. `docs/refactor/` holds its history: `ROADMAP.md` (decisions and parity rules), `API_CONTRACT.md` (every endpoint), `PROGRESS.md` (what each phase did and the smoke results), and `CURRENT_STATE.md` (the pre-refactor app, which is history and not a guide to the code today). `apps/api/README.md` has the API commands.
+
+## Layout
+
+```text
+apps/web/     Next.js UI (App Router, next-intl, Tailwind). No database, no secrets, no business rules.
+apps/api/     Go API. One modular monolith, JSON over HTTP. Owns every rule, the database, and every vendor call.
+deploy/       Dockerfile.api, Dockerfile.web, docker-compose.yml, nginx/nginx.conf, nginx/host.example.conf
+docs/refactor/
+```
 
 ## Stack
 
-- **Next.js 16 (App Router) + React 19 + TypeScript** — strict mode, server components by default, client components only when interactive.
-- **Tailwind CSS v4 + shadcn/ui (Radix)** for UI.
-- **Drizzle ORM** — schema in `src/db/schema.ts`. Dev database is **remote Turso/libSQL** (`@libsql/client`, `TURSO_DATABASE_URL` in `.env.local`); run `pnpm db:push` after any `schema.ts` change or the app 500s. `drizzle.config.ts` falls back to a local SQLite file only when `TURSO_DATABASE_URL` is unset. Production target is **PostgreSQL on Neon (EU region)** — migrate before launch.
-- **Better Auth** for authentication (self-hosted user store; 2FA required for therapist accounts).
-- **Daily.co** for video sessions (E2EE rooms, created server-side only).
-- **Stripe Billing + Connect** for subscriptions, per-session payments, sliding-scale price tiers, and therapist payouts (25–30% platform fee).
-- **next-intl** for i18n; **Codex API** for therapist matching (`Codex-sonnet-5`) and lightweight classification (`Codex-haiku-4-5`).
-- **Resend** (email), **Twilio** (SMS), **PostHog EU** (analytics), **Sentry** (errors).
+- **API:** Go 1.26 (`go 1.26.0` in `apps/api/go.mod`), **Gin** for HTTP, **GORM** on **PostgreSQL 16**. The schema is owned by the `apps/api/internal/migrations` package. Migrations are versioned (`00001`, `00002`, ...) and recorded in the `schema_migrations` table; `Up` runs the missing ones in order, in one transaction under an advisory lock. A migration hands the GORM models in `internal/model` to `AutoMigrate`, then applies foreign keys, CHECK constraints, and comments with idempotent helpers. No other package may call `AutoMigrate`. It never drops anything or changes an existing constraint, so a removal, a rename, or a changed CHECK is a new migration, and a shipped migration is never edited. Model tags carry the column types, defaults, and indexes. IDs are `uuid`.
+- **Auth:** **JWT** access tokens (15 min, HMAC-SHA256) and refresh tokens (7 days, a separate secret, rotated on every use, reuse revokes the family). Passwords are **argon2id** hashes in `account.password`; a hash or password never appears in a token. Tokens travel as the HttpOnly cookies `ronas_access` and `ronas_refresh` and as `Authorization: Bearer`. TOTP (`pquerna/otp`) with backup codes; **therapist routes need a token with `twoFactor: true`**; admin routes need `role=admin` or `role=super_admin`. There is no admin bypass.
+- **Super admin:** one protected account (`role=super_admin`, at most one row, enforced by a partial unique index) created and kept in sync by the API at every startup from `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (`internal/superadmin`). It has the admin routes and nothing else. No route may change it, even for its own session: password reset and email verification, two-factor, calendar feed and connections, and the profile routes all refuse it (`protected_account`, 403, through `authz.RequireUnprotected` and `roles.IsProtected`). Sign-up can never assign the role. Rotate it by changing the environment and restarting, which also ends its sessions. A new route that changes an account row must refuse a protected caller; `TestSuperAdminIsNotChangeableThroughAnyRoute` sweeps every route.
+- **Web:** Next.js 16 (App Router) + React 19 + TypeScript strict, **Tailwind CSS v4**, **next-intl** (`fa`, `en`). Server components by default; client components only when interactive. All data comes from the API through `apps/web/src/lib/api.ts` (`apiFetch`). There are no server actions and no route handlers that touch data. `src/proxy.ts` refreshes the access cookie when only the refresh cookie is present.
+- **Payments:** a **gateway registry** in `apps/api/internal/billing`. **Stripe** (`stripe-go`) and **PayPal** (Orders v2 and Subscriptions over plain REST) are real implementations beside **manual** bank transfer and a **dev** gateway that only exists outside production. Booking code asks the registry for a gateway id and never imports Stripe or PayPal. Credentials resolve from `system_settings` (secrets are `v1:` AES-256-GCM) and then from the environment, at call time. Admins enable gateways, pick the default, and save secrets at `/[locale]/admin/settings`. `GET /api/v1/billing/gateways` lists what clients may use and never returns a secret. Webhooks (`/api/stripe/webhook`, `/api/paypal/webhook`) verify the signature on the raw body and are idempotent through `payment_events`.
+- **Integrations (all behind interfaces, with fakes in tests):** Daily.co (rooms and tokens are created only in the API), Resend and Twilio (no-ops when unset), Anthropic (matching reorder with `claude-sonnet-5`, crisis classifier with `claude-haiku-4-5`), Google and Outlook calendars.
+- **Edge:** Compose runs **nginx** inside the stack and publishes exactly one port, **`127.0.0.1:8080`**. `/api/*` and `/healthz` go to `api:8090`; everything else goes to `web:3000`. Postgres, the API, and Next are never published. The nginx already on the host terminates TLS and proxies to `127.0.0.1:8080` (`deploy/nginx/host.example.conf`). Do not publish 5432, 8090, or 3000.
 
 ## Commands
 
 ```bash
-pnpm dev          # dev server
-pnpm build        # production build — must pass before committing
-pnpm lint         # eslint + prettier check
-pnpm typecheck    # tsc --noEmit
-pnpm test         # vitest unit tests (27 files, ~970 tests)
-pnpm db:generate  # drizzle-kit generate migrations from schema
-pnpm db:migrate   # apply migrations
+# Whole stack (from the repo root)
+docker compose -f deploy/docker-compose.yml up -d --build
+curl -sf http://127.0.0.1:8080/healthz
+# migrate and seed (Postgres is not published, so run the API image's binaries)
+docker compose -f deploy/docker-compose.yml run --rm --no-deps --entrypoint /usr/local/bin/migrate api
+docker compose -f deploy/docker-compose.yml run --rm --no-deps --entrypoint /usr/local/bin/seed \
+  -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD api
+docker compose -f deploy/docker-compose.yml down -v   # wipe the dev database
+
+# API (apps/api)
+go test ./...          # integration tests start their own Postgres; needs no Compose
+go run ./cmd/migrate   # needs DATABASE_URL
+go run ./cmd/seed      # needs DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD
+
+# Web (repo root; pnpm workspace)
+pnpm dev
+pnpm lint
+pnpm typecheck
+pnpm test              # vitest
+pnpm build             # must pass before committing
 ```
+
+Seed gives four approved therapists (dev password `password1234`, 2FA off), one admin from `SEED_ADMIN_*`, and the default gateway rows (Stripe and manual on, PayPal off, default `stripe`). With no Stripe key set, a Stripe-default booking confirms on the dev path with no charge.
+
+Environment names are in `apps/api/.env.example` (the API) and `apps/web/.env.example` (only `API_INTERNAL_URL`). The API refuses to start without `DATABASE_URL`, and `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (at least 32 characters, different). `APP_ENV=production` makes `DATA_ENCRYPTION_KEY` mandatory. `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (at least 12 characters) go together: both empty skips the super admin with a warning, and a bad value or an email that another account uses stops startup. Do not commit secrets; real `.env` files are ignored.
 
 ## Conventions
 
-- Package manager is **pnpm**. Node 22+.
-- Path alias `@/*` → `src/*`. Feature-folder layout: `src/features/<feature>/{components,actions,queries}`.
-- Server mutations are **server actions** validated with **zod** at the boundary; never trust client input.
-- All timestamps stored **UTC** in Postgres (`timestamptz`); convert with `date-fns-tz` only at the display edge. Never do timezone math with raw `Date` arithmetic — DST-safe scheduling is a core product feature.
-- Money is stored as **integer minor units** (cents) with an explicit currency column; never floats.
+- Package manager is **pnpm**, Node 22+. Path alias `@/*` → `apps/web/src/*`. Web feature folders are `apps/web/src/features/<feature>/components`; logic that is a rule lives in Go, not in the web app.
+- Go layout: `cmd/*` wires dependencies and contains no rules. `internal/domain/*` are pure rule packages (no Gin, no GORM). `internal/platform/*` is config, logging, database, HTTP, crypto, JWT, authz. No `init()` that reads secrets. Exported errors are sentinel or typed values that the HTTP layer maps to the response strings.
+- HTTP shape: `{ "ok": true, ...camelCase fields }` or `{ "ok": false, "error": "<code>" }`. The UI branches on `error` (`unauthorized`, `invalid`, `no_profile`, `not_found`, `too_many`, `already_covered`, `payment_failed`, `gateway_unavailable`, and so on), not on the status code. A row the caller may not see is `not_found`. Webhooks and the cron route do not use this envelope.
+- Every request body is validated in the API with the limits in `API_CONTRACT.md`. Never trust client input, and mirror the limits in the web form only for friendlier errors.
+- All timestamps are stored UTC in `timestamptz`. Slot and recurring math uses the therapist's IANA zone, and a recurring step is **local +7 days**, never `+168h`. JSON carries `startsAtMs` as epoch milliseconds and other times as RFC3339 UTC. Convert for display with `Intl` only at the edge.
+- Money is **integer minor units** with an explicit currency column. Never a float, in Go, SQL, JSON, or TypeScript. PayPal's decimal string is built only at the HTTP edge. The platform fee is 2500 bps and the parts sum to the price. Gift credit does not reduce the therapist's share.
+- Logging is `log/slog` with the redaction handler. Log request id, route, status, duration, and a stable error code only.
 
 ## i18n & RTL — Persian is a first-class locale, not a translation
 
-- Every user-facing string goes through `next-intl` message catalogs (`fa`, `en`). No hardcoded UI strings, including aria-labels and error messages.
-- Use **CSS logical properties** (`ms-*`, `me-*`, `ps-*`, `text-start`) — never `ml-*`/`mr-*`/`left`/`right` — so layouts mirror correctly under `dir="rtl"`.
-- Persian text renders in **Vazirmatn**; format dates/numbers with `Intl` APIs under the active locale (support Persian digits).
+- Every user-facing string goes through `next-intl` message catalogs (`apps/web/messages/fa.json` and `en.json`). No hardcoded UI strings, including aria-labels and error messages. `i18n-parity.test.ts` fails when the catalogs drift.
+- Use **CSS logical properties** (`ms-*`, `me-*`, `ps-*`, `text-start`) — never `ml-*`/`mr-*`/`left`/`right` — so layouts mirror under `dir="rtl"`. The `fa` document is `dir="rtl"`.
+- Persian text renders in **Vazirmatn**; format dates and numbers with `Intl` under the active locale (Persian digits).
 - Test both locales when touching UI; RTL breakage is a release blocker.
 
 ## Privacy & safety — treat every client record as sensitive health data
 
-- **Never log** session content, mood entries, intake answers, or anything derived from them. Redact user identifiers in error reports and analytics.
-- Client-therapist content (messages, notes, mood data) is encrypted at rest; access requires an audit-log entry.
-- Video: no recording by default; Daily rooms are private, tokenized, and created server-side.
-- **Crisis scope:** the platform is not a crisis service. Any surface accepting free-text from clients must keep the localized emergency-resources component reachable; intake/chat classifiers that detect crisis language surface emergency resources immediately — this logic must fail open (show resources when uncertain).
-- **Licensing rules are deterministic code, never AI decisions.** The Codex matching step ranks only therapists that already passed the jurisdiction/licensing/availability filter.
-- No client PII to third-party analytics; PostHog receives anonymized event IDs only.
-- Do not commit secrets; environment via `.env.local` (see `.env.example`).
+- **Never log** session content, mood entries, intake answers, message or report bodies, gift codes, emails, phone numbers, IPs, tokens, or any secret. Notifications carry times, links, and references only. Calendar events and the ICS feed are titled exactly `RONAS session` and carry no clinical field.
+- Client-therapist content (intake note, messages, mood, goals, reports) is encrypted at rest with the `v1:` AES-256-GCM layout. Therapist reads of shared progress and care-team thread reads write an audit-log row.
+- Video: no recording by default; Daily rooms are private, tokenized, and created server-side only. A session token is minted only for a participant, inside the join window.
+- **Crisis scope:** the platform is not a crisis service. Any surface accepting free-text from clients keeps the localized emergency-resources component reachable. Crisis detection **fails open**: keywords first; no API key means keywords only; a classifier error or uncertainty returns true; a crisis flag never blocks or rolls back the write.
+- **Vetting and licensing rules are deterministic code, never AI decisions.** Vetting steps and the derived status are pure functions, and a therapist profile edit resets vetting. The Claude matching step only reorders therapists that already passed the approved, dialect, and price filter, and a model answer that is not an exact permutation is ignored.
+- No client PII to third-party analytics.
 
 ## Testing expectations
 
-- Unit-test all scheduling logic against DST transitions and cross-timezone cases (LA/London/Dubai/Tehran fixtures).
-- Stripe flows tested against fixtures/test-mode; payout-split math has dedicated unit tests.
-- E2E is **not set up yet** (no Playwright, no `test:e2e` script). When added, the happy path is onboarding → match → book → join session → pay, run in both `fa` and `en`. Until then, verify flows by smoke-testing the running app in both locales.
+- API: `go test ./...` must pass. Scheduling logic is tested against DST transitions and cross-timezone cases (Los Angeles, London, Dubai, Tehran). Stripe and PayPal flows run against fake HTTP servers and replay each webhook twice to prove one booking. Payout-split, pricing, package, and gift-ledger math have dedicated tests, and a test that skips the gateway registry fails review. Do not skip a test to make a phase pass.
+- Web: `pnpm test`, `pnpm typecheck`, and `pnpm build` pass.
+- E2E automation is **not set up** (no Playwright). Until then, verify flows by smoke-testing the Compose stack through `http://127.0.0.1:8080` in both `fa` and `en`. The last recorded smoke is in `docs/refactor/PROGRESS.md`.

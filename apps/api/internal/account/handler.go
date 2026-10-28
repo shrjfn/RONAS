@@ -1,0 +1,146 @@
+package account
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/ronas/api/internal/platform/authz"
+	"github.com/ronas/api/internal/platform/httpserver"
+)
+
+// Handler is the profile, intake, and therapist-profile HTTP API.
+type Handler struct {
+	svc   *Service
+	parse authz.AccessParser
+}
+
+// NewHandler binds the service and the access-token parser.
+func NewHandler(svc *Service, parse authz.AccessParser) *Handler {
+	return &Handler{svc: svc, parse: parse}
+}
+
+// Mount registers the /api/v1/me routes. Client routes need role client.
+// Therapist routes need role therapist and the twoFactor claim.
+func (h *Handler) Mount(r *gin.Engine) {
+	me := r.Group("/api/v1/me")
+	me.Use(httpserver.NoStore)
+
+	me.GET("", authz.RequireAccess(h.parse), h.me)
+	me.PATCH("/profile", authz.RequireClient(h.parse), h.updateProfile)
+	me.PATCH("/preferences", authz.RequireClient(h.parse), h.updatePreferences)
+	me.PUT("/intake", authz.RequireClient(h.parse), h.saveIntake)
+	me.GET("/intake", authz.RequireClient(h.parse), h.intake)
+	me.POST("/intro-offer", authz.RequireClient(h.parse), h.introOffer)
+	me.PUT("/therapist-profile", authz.RequireTherapist(h.parse), h.saveTherapistProfile)
+	me.GET("/therapist-profile", authz.RequireTherapist(h.parse), h.therapistProfile)
+}
+
+func (h *Handler) me(c *gin.Context) {
+	p, _ := authz.Current(c)
+	view, err := h.svc.Me(c.Request.Context(), p.UserID)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, view)
+}
+
+func (h *Handler) updateProfile(c *gin.Context) {
+	p, _ := authz.Current(c)
+	var req ProfileRequest
+	if !httpserver.BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.UpdateProfile(c.Request.Context(), p.UserID, req); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) updatePreferences(c *gin.Context) {
+	p, _ := authz.Current(c)
+	var req PreferencesRequest
+	if !httpserver.BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.UpdatePreferences(c.Request.Context(), p.UserID, req); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) saveIntake(c *gin.Context) {
+	p, _ := authz.Current(c)
+	var req IntakeRequest
+	if !httpserver.BindJSON(c, &req) {
+		return
+	}
+	crisis, err := h.svc.SaveIntake(c.Request.Context(), p.UserID, req)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "crisisFlagged": crisis})
+}
+
+func (h *Handler) intake(c *gin.Context) {
+	p, _ := authz.Current(c)
+	view, err := h.svc.Intake(c.Request.Context(), p.UserID)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "profile": view})
+}
+
+func (h *Handler) introOffer(c *gin.Context) {
+	p, _ := authz.Current(c)
+	var req IntroRequest
+	if !httpserver.BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.ChooseIntro(c.Request.Context(), p.UserID, req); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) saveTherapistProfile(c *gin.Context) {
+	p, _ := authz.Current(c)
+	var req TherapistProfileRequest
+	if !httpserver.BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.SaveTherapistProfile(c.Request.Context(), p.UserID, req); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *Handler) therapistProfile(c *gin.Context) {
+	p, _ := authz.Current(c)
+	view, err := h.svc.TherapistProfile(c.Request.Context(), p.UserID)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "profile": view})
+}
+
+func fail(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ErrInvalid):
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+	case errors.Is(err, ErrNoProfile):
+		httpserver.WriteError(c, http.StatusNotFound, "no_profile")
+	case errors.Is(err, ErrUnauthorized):
+		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+	default:
+		httpserver.Internal(c, "account_failed")
+	}
+}

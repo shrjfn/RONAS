@@ -1,0 +1,827 @@
+# RONAS API contract
+
+**As of:** 2026-10-26  
+**Phase:** 0, frozen against the source.  
+**Inputs:** [ROADMAP.md](ROADMAP.md) section 8 and section 8.1, checked against the server actions, queries, and the seven route modules named in [CURRENT_STATE.md](CURRENT_STATE.md). Where those disagreed, this file follows the source. The disagreements are listed under [Corrections](#corrections).
+
+This is the HTTP contract for the Go API. It is not an implementation. JSON only, except the ICS feed, the OAuth redirects, and the dev email gallery.
+
+## How responses look
+
+Success and failure for product routes:
+
+```json
+{ "ok": true }
+{ "ok": false, "error": "unauthorized" }
+```
+
+Extra success fields are camelCase. Money is an integer number of minor units. `startsAtMs` is epoch milliseconds. Other timestamps (`createdAt`, `expiresAt`, `currentPeriodEnd`, and the rest) are RFC3339 in UTC. A booking row includes both `startsAt` (RFC3339) and `startsAtMs`, because the slot picker sends milliseconds back.
+
+`locale` on a checkout call is `fa` or `en`, from the `X-Locale` header or a JSON field. Anything else is `fa`.
+
+These routes do **not** use the `{ ok }` envelope. They keep the status and body the source uses:
+
+| Route | Failure | Success |
+| --- | --- | --- |
+| `POST /api/stripe/webhook` | 503 `{ "error": "not configured" }` when Stripe or the webhook secret is missing. 400 `{ "error": "missing signature" }` or `{ "error": "invalid signature" }` | 200 `{ "received": true }` |
+| `POST /api/paypal/webhook` | 400 on a failed verification | 2xx on a handled event. Same non-envelope rule |
+| `GET /api/cron/reminders` | 401 `{ "error": "unauthorized" }` when `CRON_SECRET` is missing or the bearer does not match | 200 `{ "processed": <number>, "autoSubscriptions": <number> }` |
+| `GET /api/calendar/{token}` | 404 with an empty body | `text/calendar` |
+| `GET /api/dev/emails` | 404 `{ "error": "not found" }` in production | HTML or plain text |
+
+HTTP status for the `{ ok: false, error }` strings that [ROADMAP.md](ROADMAP.md) section 5 already names:
+
+| `error` | HTTP |
+| --- | --- |
+| `unauthorized` | 401 |
+| `invalid` | 400 |
+| `no_profile` | 404 |
+| `not_found` | 404 |
+| `too_many` | 409 |
+| `already_covered` | 409 |
+| `payment_failed` | 502 |
+| `gateway_unavailable` | 400 |
+| `outside_window` | 403 |
+
+A row the caller must not see uses `not_found`, not a distinct "forbidden" code.
+
+The source returns more strings than section 5 names. They stay as written. They are not renamed to `invalid` or `not_found`. Section 5 does not give them a status; this contract does, so later phases do not each pick a different one:
+
+| `error` | HTTP | Where the source returns it |
+| --- | --- | --- |
+| `slot_taken` | 409 | `bookSession`, `bookIntroSession`, `rescheduleBooking`, `startMonthlyPlan` |
+| `intro_used` | 409 | `bookIntroSession` |
+| `overlap` | 409 | `addBusyBlock` |
+| `full` | 409 | `joinGroup` |
+| `already_subscribed` | 409 | `startSubscriptionCheckout` |
+| `no_credits` | 409 | `startMonthlyPlan` |
+| `step_locked` | 409 | `setVettingStep` |
+| `too_late` | 409 | `rescheduleBooking`, `cancelBooking` |
+| `past`, `too_far` | 400 | `addBusyBlock` |
+| `gift_rejected` | 400 | `bookSession`, with a `reason` field |
+| `void`, `expired`, `spent`, `currency`, `recipient`, `too_small` | 400 | `previewGiftCode` puts the gift-ledger reason in `error` itself |
+| `refund_failed` | 502 | `cancelBooking` |
+| `not_configured` | 503 | `startSubscriptionCheckout`, `openBillingPortal`, `startPayoutOnboarding`. Calendar OAuth uses this same code; today's body text is `not configured` with a space and no `ok` field |
+| `no_therapist` | 404 | `startMonthlyPlan` |
+| `no_customer` | 404 | `openBillingPortal` |
+
+`gift_rejected` reasons from the source: `unavailable` (a gift together with `payWith: "package"`), plus the quote failures `not_found`, `void`, `expired`, `spent`, `currency`, `recipient`, `too_small`.
+
+Auth words used below:
+
+- **client** — access JWT, `role=client`. Therapist 2FA is not required.
+- **therapist** — access JWT, `role=therapist`, and `twoFactor` true. Otherwise `unauthorized`.
+- **approved therapist** — therapist whose profile `vettingStatus` is `approved`. The source does not have a separate error for "therapist but not approved"; those calls return `unauthorized`.
+- **admin** — access JWT, `role=admin`. Admin routes do not require 2FA.
+- **access JWT** — any role. 2FA is not required. Sign-in, refresh, 2FA setup, sign-out, and `GET /api/v1/auth/session` stay available without 2FA.
+- **participant** — the booking's client, or the therapist on that booking.
+
+An id that the current action takes in the JSON body (`bookingId`, `groupId`, `goalId`, `threadId`, `therapistId` on vetting and void) comes from the path on the new route. It is not repeated in the body.
+
+## Intentional deltas
+
+These are changes from the current app. They are part of the contract, not mistakes to port back.
+
+- Admin routes require `role=admin` on the access token. Do not port `ADMIN_AUTH_DISABLED`. `hasAdminAccess` is true for every caller in the current app (`src/lib/admin-access.ts`). `setVettingStep`, `issueGiftCode`, and `voidGiftCode` use that helper. `sendCareTeamReply` and the care-team inbox already require `role === "admin"` and do not use the helper.
+- Therapist routes require 2FA. Today the check is the dashboard and availability layouts. The actions themselves only check `role === "therapist"`.
+- Auth is a JWT access token plus a refresh token. Passwords are argon2id hashes in `account.password` and are never a token claim. There is no Better Auth session table. Sign-in sets `ronas_access` and `ronas_refresh` cookies. Middleware takes `Authorization: Bearer` first, then the access cookie.
+- Stripe and PayPal both sit behind the gateway registry (`stripe`, `paypal`, `manual`, `dev`). Booking, packages, subscriptions, group enrollment, refunds, and webhooks go through it.
+- The admin settings screen (`GET` and `PUT /api/v1/admin/settings`) is how gateways are turned on. Seed starts with Stripe and manual enabled, PayPal disabled, default `stripe`.
+- Checkout calls take an optional `gateway` of `stripe`, `paypal`, or `manual`. Omitted means `gateways.default`. A disabled gateway, or a disabled default when the client sent none, is `gateway_unavailable`. The browser never sends secrets.
+- `startSubscriptionCheckout`, `openBillingPortal`, and `startPayoutOnboarding` call `redirect()` today and return no body. These endpoints return the URL in JSON.
+- A price of 0 on group join enrolls immediately and stores `payment_provider=none`. The source also enrolls immediately when Stripe is unset, even if the price is above 0. That remains the dev gateway: no enabled gateway confirms without a charge.
+
+## Parity gaps that stay gaps
+
+- **No jurisdiction filter.** `findMatches` keeps a therapist who is approved, whose `dialects` include the client's `preferredDialect`, and whose `sessionPriceCents` is at most the tier cap (`standard` 6500, `reduced` 5000, `sliding` 4000). `bookSession` and `bookIntroSession` check that same approved therapist and that they are `selectedTherapistId`. Neither compares the client's country to `licenseCountry`. The comment in `src/features/matching/engine.ts` that says licensing is enforced at booking time is wrong. `licenseCountry` is stored and uppercased on save. Do not add the filter.
+- **Unwired email templates stay unwired.** Product flows send only `session-reminder` (cron), `new-message` (care-team reply), and the content-free raw mail from `submitReport` when `SUPPORT_EMAIL` is set. These registry names are rendered for the dev gallery and are not sent: `verify-email`, `password-reset`, `password-changed`, `new-device-sign-in`, `two-factor-enabled`, `welcome`, `matches-ready`, `intake-abandoned`, `booking-confirmed`, `booking-cancelled`, `booking-rescheduled`, `session-no-show`, `payment-receipt`, `payment-failed`, `subscription-renewing`, `subscription-cancelled`, `payout-sent`, `booking-new-therapist`, `application-approved`, `application-rejected`, `licence-expiring`, `group-enrolled`, `group-session-starting`, `group-waitlist-open`. Forgot-password and email-verify endpoints must not become the first send-site for those templates. Better Auth may send its own auth mail outside this registry today; do not add registry send-sites to copy that.
+
+## Corrections
+
+The roadmap or the inventory disagreed with the code. The contract follows the code.
+
+1. **39 actions, 12 files.** [CURRENT_STATE.md](CURRENT_STATE.md) says "38 exported server actions in 13 files". The source has 39 `export async function` actions in 12 `"use server"` files. The inventory table itself lists all 39 names. `findMatches` is not one of them. The checklist below has 39 actions.
+2. **`previewGiftCode` does not use `invalid` or `gift_rejected`.** A body that fails the schema returns `not_found`. A quote failure returns that reason as `error` (`not_found`, `void`, `expired`, `spent`, `currency`, `recipient`, `too_small`). `bookSession` is the call that wraps the same reasons as `gift_rejected` plus `reason`.
+3. **Progress writes do not return `no_profile`.** `checkInMood`, `addGoal`, `toggleGoal`, and `setProgressSharing` use `requireClient`, which returns `unauthorized` both for the wrong role and for a missing profile. A goal id that is not the caller's returns `invalid`.
+4. **Several misses are `invalid` or `unauthorized`, not `not_found`.** `cancelBooking` uses `invalid` when the booking id does not exist. `rescheduleBooking` uses `unauthorized` when the booking is missing or is not the caller's, and `invalid` when the therapist row is gone. `scheduleGroupSession` uses `unauthorized` when the caller does not facilitate that group. `sendCareTeamReply` and `setVettingStep` use `invalid` for a missing thread or therapist. `selectTherapist` uses `invalid` when the id is not an approved therapist.
+5. **Deletes and voids succeed when the id is absent.** `removeTimeOff`, `removeBusyBlock`, `leaveGroup`, and `voidGiftCode` return `{ ok: true }` when the id is missing or not owned. The delete or update simply matches no row. They do not return `not_found`.
+6. **`joinGroup` success is not always a checkout.** An already-active membership returns `{ ok: true }` with no `checkoutUrl`. Price 0, or Stripe unset, activates immediately and returns `{ ok: true }`. A missing or closed group is `invalid`. Capacity is `full`.
+7. **`scheduleGroupSession` returns no id.** Success is `{ ok: true }`. `startsAtMs <= Date.now()` is `invalid`.
+8. **`addTimeOff` and `addBusyBlock` caps and extra errors.** Time off rejects at 40 ranges with `too_many`. Busy blocks reject a date before today in the therapist's zone (`past`), a date more than 365 days ahead (`too_far`), 200 blocks from today on (`too_many`), and an overlap on that date (`overlap`). Success includes `bookedInside`. Neither insert returns the new id.
+9. **`saveTherapistTimezone` checks `Intl`.** So does `updateClientPreferences`. `saveClientIntake` and `saveTherapistProfile` only require a timezone string of length 1…64 in the source. The Go API resolves the zone on all four, because slot math loads it later (phase 5 decision). The inventory line for `saveTherapistTimezone` says "timezone" and does not mention the `Intl` refine.
+10. **`createGroup` field limits the inventory omitted.** `titleFa` max 120, `description` and `descriptionFa` max 1000, each curriculum item `title` 1…200 and `titleFa` max 200 or null, at most 16 items.
+11. **`issueGiftCode` body field is `expiresOn`.** It is `yyyy-MM-dd` or `""`, not a timestamp. `recipientEmail` is an email of max 160 characters or `""`. Empty strings are stored as null. Five unique-index collisions return `invalid`.
+12. **Redirects.** `startSubscriptionCheckout`, `openBillingPortal`, and `startPayoutOnboarding` have no success JSON today. The endpoints return the URL, as section 8 already requires for an HTTP API.
+13. **`startMonthlyPlan` does not return `bookingId`.** With credits, or with no Stripe, success is `{ reserved, skipped }`. With Stripe, success is `{ checkoutUrl }`. No selected therapist is `no_therapist`. Zero remaining credits is `no_credits`.
+14. **`GET .../recurring` is the whole map unless `startsAtMs` is set.** `/book` calls `getRecurringSeriesBySlot` once for every open slot. `getRecurringSeries` (one anchor) is used by plan fulfillment, not by the page. Omitting `startsAtMs` returns that map. Passing it returns one series.
+15. **Slots carry the bookable therapist.** `/book` and `/book/intro` call `getBookableTherapist` in the same render as `getOpenSlots`. Section 8 has no other client read for that row. The slots response includes it. An id that is not an approved therapist is `not_found`.
+16. **`/pay` does not 404 a bad booking id.** If the id is missing, not the caller's, not unpaid, or not `pending`/`confirmed`, the page still renders the general quote (reference from the client profile id, no amount). `?plan=care` (or `care_monthly`) with no booking is a third mode. Section 8 only names the booking path, so this contract adds `GET /api/v1/billing/manual-payment` for plan and general.
+17. **The gift-code admin page lists rows.** Section 8 has issue and void and no list. The page reads the newest 50 codes, including the code, plus the set of therapist currencies. This contract adds `GET /api/v1/admin/gift-codes`.
+18. **Calendar settings need a connection list.** The dashboard and settings pages read which of `google` and `outlook` are configured and which are connected. Section 8 has disconnect and the OAuth redirects, not that read. This contract adds `GET /api/v1/calendar/connections`. Tokens are not in the body.
+19. **OAuth callback goes to `/dashboard`.** The source sets `?calendar=connected` or `?calendar=error` on `/dashboard`, not on the settings page. Unknown provider is 404 `{ "error": "unknown provider" }`. Unconfigured is 503 `{ "error": "not configured" }`. No session redirects to `/sign-in` rather than returning JSON.
+20. **Group detail is not public.** The group page redirects anyone who is not an active member or the facilitator, including away from the session list. `GET /api/v1/groups/{id}` is that same gate (`not_found` otherwise). Browsing open groups is `GET /api/v1/groups`.
+21. **`getAccountContext` has no admin branch.** A signed-in admin is handled like a client: client profile, or `contextRole: "onboarding"` when that row is missing. `user.role` on the session is still `admin`. `GET /api/v1/me` keeps both.
+22. **Matches need `introMode`.** `findMatches` returns candidates only. The matches page also computes `introBookingMode` (`intro` or `full`) from the profile and `hasIntroSessionBooking`. The endpoint returns that flag. It does not redirect to the intro offer; the page does.
+23. **Current 2FA calls are not the new routes.** The security page calls Better Auth `twoFactor.enable({ password })` (otpauth URI and backup codes) and then `verifyTotp({ code })`. Sign-in looks for `twoFactorRedirect`. There is no disable control and no backup-code regenerate control. The new routes are the ones in section 6 of the roadmap. Setup still takes the password the page collects today.
+24. **Client JSON omits provider charge ids and ciphertext.** `getBookingById` returns Stripe ids. No page renders them. Booking JSON omits `stripeCheckoutSessionId`, `stripePaymentIntentId`, and `stripeTransferId`. Profile JSON omits `intakeNoteEncrypted` and `stripeAccountId`. The intake note is plaintext `note` on `GET /api/v1/me/intake` only, and only for the owner.
+
+## Shared vocabularies
+
+Concerns and specialties: `anxiety`, `depression`, `relationships`, `family`, `migration`, `identity`, `grief`, `stress`.
+
+Dialects: `farsi`, `dari`, `english`.
+
+Budget tiers: `standard`, `reduced`, `sliding`.
+
+Group tracks: `anxiety`, `depression`, `relationships`, `migration`.
+
+Report categories: `technical`, `billing`, `session`, `therapist`, `privacy`, `other`.
+
+Vetting steps: `credentials`, `culturalReview`, `trialSessions`. Outcomes: `passed`, `failed`, `pending`.
+
+## Checklist — source symbol → endpoint
+
+Each of the 39 actions, `findMatches`, and the seven route modules appears once.
+
+| Source | Endpoint |
+| --- | --- |
+| `updateClientProfile` | `PATCH /api/v1/me/profile` |
+| `updateClientPreferences` | `PATCH /api/v1/me/preferences` |
+| `saveClientIntake` | `PUT /api/v1/me/intake` |
+| `chooseIntroSession` | `POST /api/v1/me/intro-offer` |
+| `saveTherapistProfile` | `PUT /api/v1/me/therapist-profile` |
+| `selectTherapist` | `POST /api/v1/matches/selection` |
+| `clearSelectedTherapist` | `DELETE /api/v1/matches/selection` |
+| `bookSession` | `POST /api/v1/bookings` |
+| `bookIntroSession` | `POST /api/v1/bookings/intro` |
+| `saveAvailability` | `PUT /api/v1/therapist/availability` |
+| `addTimeOff` | `POST /api/v1/therapist/time-off` |
+| `removeTimeOff` | `DELETE /api/v1/therapist/time-off/{id}` |
+| `addBusyBlock` | `POST /api/v1/therapist/busy-blocks` |
+| `removeBusyBlock` | `DELETE /api/v1/therapist/busy-blocks/{id}` |
+| `saveTherapistTimezone` | `PUT /api/v1/therapist/timezone` |
+| `saveCancellationPolicy` | `PUT /api/v1/therapist/cancellation-policy` |
+| `rescheduleBooking` | `POST /api/v1/bookings/{id}/reschedule` |
+| `cancelBooking` | `POST /api/v1/bookings/{id}/cancel` |
+| `startSubscriptionCheckout` | `POST /api/v1/billing/subscription-checkout` |
+| `startMonthlyPlan` | `POST /api/v1/billing/monthly-plan` |
+| `setAutoRenewPreference` | `PUT /api/v1/billing/auto-renew` |
+| `openBillingPortal` | `POST /api/v1/billing/portal` |
+| `startPayoutOnboarding` | `POST /api/v1/billing/payout-onboarding` |
+| `previewGiftCode` | `POST /api/v1/gift-codes/preview` |
+| `issueGiftCode` | `POST /api/v1/admin/gift-codes` |
+| `voidGiftCode` | `POST /api/v1/admin/gift-codes/{id}/void` |
+| `sendClientMessage` | `POST /api/v1/messages` |
+| `sendCareTeamReply` | `POST /api/v1/admin/threads/{id}/replies` |
+| `checkInMood` | `POST /api/v1/progress/mood` |
+| `addGoal` | `POST /api/v1/progress/goals` |
+| `toggleGoal` | `POST /api/v1/progress/goals/{id}/toggle` |
+| `setProgressSharing` | `PUT /api/v1/progress/sharing` |
+| `submitReport` | `POST /api/v1/reports` |
+| `createGroup` | `POST /api/v1/groups` |
+| `scheduleGroupSession` | `POST /api/v1/groups/{id}/sessions` |
+| `joinGroup` | `POST /api/v1/groups/{id}/join` |
+| `leaveGroup` | `POST /api/v1/groups/{id}/leave` |
+| `setVettingStep` | `POST /api/v1/admin/therapists/{id}/vetting` |
+| `disconnectCalendar` | `DELETE /api/v1/calendar/connections/{provider}` |
+| `findMatches` | `GET /api/v1/matches` |
+| `src/app/api/auth/[...all]/route.ts` | Identity routes below (sign-up, sign-in, sign-out, session, password, email verify, two-factor). One module, not one path |
+| `src/app/api/stripe/webhook/route.ts` | `POST /api/stripe/webhook` |
+| `src/app/api/cron/reminders/route.ts` | `GET /api/cron/reminders` |
+| `src/app/api/calendar/[token]/route.ts` | `GET /api/calendar/{token}` |
+| `src/app/api/calendar-sync/[provider]/start/route.ts` | `GET /api/calendar-sync/{provider}/start` |
+| `src/app/api/calendar-sync/[provider]/callback/route.ts` | `GET /api/calendar-sync/{provider}/callback` |
+| `src/app/api/dev/emails/route.ts` | `GET /api/dev/emails` |
+
+`POST /api/v1/auth/refresh`, `POST /api/paypal/webhook`, `GET /api/v1/billing/gateways`, and `GET`/`PUT /api/v1/admin/settings` have no source symbol. They are specified in the roadmap and kept below.
+
+## Public and identity
+
+### `GET /healthz`
+
+New. No auth. Success `{ "ok": true }`. 503 when the database ping fails. No secrets in the body.
+
+### `POST /api/v1/auth/sign-up`
+
+Replaces Better Auth sign-up (`authClient.signUp.email` in `sign-up-form.tsx`). No auth.
+
+Request: `name` (required string, the form does not set a max), `email`, `password` (minimum 8), `role` `client` or `therapist`. Any other role is stored as `client`. Admin is not accepted at sign-up.
+
+Success: `{ ok: true, accessToken, user: { id, role, name, email, twoFactorEnabled } }` and the two cookies, unless the account already has verified TOTP, in which case the two-factor challenge body below. A new account does not have TOTP. Sign-in is not blocked on `emailVerified`.
+
+Errors: `invalid` for a rejected body or a duplicate email. Today's form shows Better Auth's `error.message` when it has one; it does not use this envelope.
+
+### `POST /api/v1/auth/sign-in`
+
+Replaces Better Auth sign-in (`authClient.signIn.email`). No auth.
+
+Request: `email`, `password`. The sign-in form's role toggle is copy only and is not sent.
+
+Success when 2FA is off: `{ ok: true, accessToken, user: { id, role, name, email, twoFactorEnabled } }` plus cookies.
+
+Success when TOTP is verified: `{ ok: true, twoFactorRequired: true, challengeToken }`. No access token and no access cookie. `challengeToken` is a 5-minute JWT, `typ=2fa`, accepted only by verify. Today's client checks `twoFactorRedirect` instead; the new field is `twoFactorRequired`.
+
+Errors: `unauthorized` for rejected credentials (unknown email and wrong password use the same code), `invalid` for a bad body. Today's form shows Better Auth's message; it does not use this envelope.
+
+### `POST /api/v1/auth/refresh`
+
+New. Refresh JWT (cookie or bearer). Rotates: the presented `jti` is revoked and a new pair is issued. Reuse of an already-rotated refresh token revokes the whole family.
+
+Success: the same access-token body as sign-in, plus new cookies. Errors: `unauthorized`.
+
+### `POST /api/v1/auth/sign-out`
+
+Replaces Better Auth sign-out. Refresh JWT. Revokes the refresh family and clears both cookies. Success `{ ok: true }`. Errors: `unauthorized`.
+
+### `GET /api/v1/auth/session`
+
+Replaces `getSession` as the roadmap describes it. Access JWT, optional. No token: `{ ok: true, user: null }` and HTTP 200, not 401.
+
+Success with a token: `{ ok: true, user: { id, role, name, email, twoFactorEnabled } }`. Errors: `unauthorized` for a present but bad token.
+
+### `POST /api/v1/auth/password/forgot`
+
+No auth. Request: `email`. Success is always `{ ok: true }`, whether or not the email exists. Does not send the unwired `password-reset` template.
+
+### `POST /api/v1/auth/password/reset`
+
+No auth. Request: `token`, `password` (minimum 8). Re-hashes with argon2id and revokes every refresh token for that user. Success `{ ok: true }`. Errors: `invalid` (bad body, unknown token, or expired token — one code, so tokens are not enumerated).
+
+### `POST /api/v1/auth/email/verify`
+
+No auth. Request: `token`. Success `{ ok: true }`. Errors: `invalid`. Does not send the unwired `verify-email` template. Sign-in stays allowed when email is unverified.
+
+### `POST /api/v1/auth/two-factor/setup`
+
+Access JWT. Replaces the start of `twoFactor.enable({ password })`.
+
+Request: `password`. Success `{ ok: true, totpUri, secret }` where `secret` is the query param the page already shows from the otpauth URI. Errors: `unauthorized`, `invalid` (wrong password).
+
+### `POST /api/v1/auth/two-factor/enable`
+
+Access JWT. Replaces `verifyTotp({ code })` during setup.
+
+Request: `code`. Success `{ ok: true, backupCodes }` (shown once). Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/auth/two-factor/verify`
+
+`typ=2fa` JWT only. Replaces the second sign-in step (`two-factor/page.tsx`, `verifyTotp({ code })`).
+
+Request: `code` (TOTP or an unused backup code). Success: the sign-in access-token body and cookies. A backup code works once. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/auth/two-factor/disable`
+
+Access JWT. No current UI. Request: `code` (current TOTP). Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/auth/two-factor/backup-codes`
+
+Access JWT. No current regenerate control. Setup's enable response is the only place codes are issued today. Success `{ ok: true, backupCodes }` once. Errors: `unauthorized`.
+
+## Client and therapist profile
+
+### `GET /api/v1/me`
+
+Access JWT. Replaces `getAccountContext` and `getAccountDetails`.
+
+Success:
+
+```json
+{
+  "ok": true,
+  "user": { "id": "", "name": "", "email": "", "role": "client", "image": null, "twoFactorEnabled": false },
+  "account": {
+    "name": "",
+    "email": "",
+    "emailVerified": false,
+    "phone": null,
+    "image": null,
+    "twoFactorEnabled": false,
+    "createdAt": ""
+  },
+  "contextRole": "client",
+  "profile": {}
+}
+```
+
+`contextRole` is `client`, `therapist`, or `onboarding`. `profile` is the client or therapist profile object (the field lists on the intake and therapist-profile reads, without `note` plaintext and without ciphertext), or `null` when `contextRole` is `onboarding`. Errors: `unauthorized`.
+
+### `PATCH /api/v1/me/profile`
+
+Client. Replaces `updateClientProfile`.
+
+Request: `name` 1…80 trimmed; `phone` optional, default `""`, max 20, empty or E.164 `+[1-9]\d{7,14}` (empty clears the number); `concerns` min 1, max 8, from the concern list; `preferredDialect`; `budgetTier`.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `PATCH /api/v1/me/preferences`
+
+Client. Replaces `updateClientPreferences`.
+
+Request: `timezone` length 1…64 and resolvable by `Intl.DateTimeFormat`; `preferredLocale` `fa` or `en`; `shareProgressWithTherapist` boolean.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `PUT /api/v1/me/intake`
+
+Client. Replaces `saveClientIntake`. Creates the profile when missing.
+
+Request: `concerns` min 1 max 8; `preferredDialect`; `budgetTier`; `timezone` length 1…64 and resolvable as an IANA zone (the source did not check; see correction 9); `preferredLocale`; optional `note` trimmed, max 2000.
+
+An empty note does not run crisis detection. A non-empty note does: keywords first; no API key means keywords only; classifier doubt flags. The flag never rejects the write.
+
+Success `{ ok: true, crisisFlagged }`. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/v1/me/intake`
+
+Client. Replaces the client-profile fields onboarding and the dashboard read. Decrypt `note` only for the owner. Do not return `intakeNoteEncrypted`.
+
+Success `{ ok: true, profile }` with `id`, `concerns`, `preferredDialect`, `budgetTier`, `timezone`, `preferredLocale`, `note` (string or null), `intakeCrisisFlagged`, `introOfferAnsweredAt`, `introSessionOptIn`, `shareProgressWithTherapist`, `autoRenewOptIn`, `autoSubscriptionActivatedAt`, `selectedTherapistId`. Errors: `unauthorized`, `no_profile`.
+
+### `POST /api/v1/me/intro-offer`
+
+Client. Replaces `chooseIntroSession`.
+
+Request: `optIn` boolean. Stamps `introOfferAnsweredAt`. Skipping does not burn the intro.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `PUT /api/v1/me/therapist-profile`
+
+Therapist. Replaces `saveTherapistProfile`. Creates the row when missing. An update resets `vettingStatus` and all three steps to `pending`.
+
+Request: `headline` 1…120; `bio` 1…2000; optional `nameFa` and `headlineFa` max 120; optional `bioFa` max 2000; `specialties` min 1, no max, from the concern list; `dialects` min 1; `licenseCountry` length 2 (stored uppercased); optional `licenseRegion` max 64; `licenseNumber` 1…64; `sessionPriceCents` integer 1000…50000; `timezone` length 1…64 and resolvable (see correction 9). Currency is set to `USD` by the action, not taken from the body.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/v1/me/therapist-profile`
+
+Therapist. Owner read of `getTherapistProfile`.
+
+Success `{ ok: true, profile }` with `id`, `headline`, `bio`, `nameFa`, `headlineFa`, `bioFa`, `specialties`, `dialects`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `sessionPriceCents`, `currency`, `timezone`, `payoutsEnabled`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `cancellationWindowHours`. No `stripeAccountId`. Errors: `unauthorized`, `no_profile`.
+
+## Matching
+
+### `GET /api/v1/matches`
+
+Client with an intake profile. Replaces `findMatches`. No query and no body. Needs are the stored concerns, dialect, budget tier, and timezone.
+
+Success `{ ok: true, matches, selectedTherapistId, introMode }`. Each match is `therapistId`, `name`, `nameFa`, `headline`, `headlineFa`, `bio`, `bioFa`, `specialties`, `dialects`, `sessionPriceCents`, `currency`, `timezone`, `score`, `sharedConcerns`. `introMode` is `intro` or `full`. Order is the deterministic score, or an exact permutation from the model when a key is set and there are at least two candidates. Any other model result keeps the deterministic order. No jurisdiction filter. Errors: `unauthorized`, `no_profile`.
+
+### `POST /api/v1/matches/selection`
+
+Client. Replaces `selectTherapist`.
+
+Request: `{ "therapistId": "<uuid>" }`. The id must be an approved therapist.
+
+Success `{ ok: true }`. The source updates by user id and still returns ok when no client profile row exists. Errors: `unauthorized`, `invalid`.
+
+### `DELETE /api/v1/matches/selection`
+
+Client. Replaces `clearSelectedTherapist`. No body. Success `{ ok: true }`. Errors: `unauthorized`.
+
+## Scheduling and bookings
+
+### `GET /api/v1/therapists/{id}/slots`
+
+Client. Replaces `getOpenSlots` and, on the same pages, `getBookableTherapist`.
+
+Success `{ ok: true, startsAtMs: [0], therapist }`. `therapist` is `id`, `name`, `nameFa`, `headline`, `timezone`, `sessionPriceCents`, `currency`, `cancellationWindowHours`. Slots are open instants inside the 14-day horizon, step 60 minutes, lead time 2 hours, minus bookings, time off, and busy blocks. Errors: `unauthorized`, `not_found`.
+
+### `GET /api/v1/therapists/{id}/recurring`
+
+Client. Replaces `getRecurringSeriesBySlot` and `getRecurringSeries`.
+
+No `startsAtMs`: `{ ok: true, seriesBySlot }` keyed by slot milliseconds, each value `[{ "startsAtMs": 0, "available": true }]`, for the current open slots. This is what `/book` loads.
+
+With `startsAtMs`: `{ ok: true, occurrences: [{ "startsAtMs": 0, "available": true }] }` for that anchor (4 local weeks). Errors: `unauthorized`, `not_found`, `invalid` when `startsAtMs` is not a positive integer.
+
+### `GET /api/v1/bookings`
+
+Client. Replaces `getUpcomingClientBookings` and `getBookingHistory`. Query `scope` is required: `upcoming` or `history`.
+
+`upcoming`: status `pending` or `confirmed`, `startsAt` from one hour ago forward. Each item: `id`, `startsAt`, `startsAtMs`, `durationMin`, `status`, `priceCents`, `currency`, `paymentStatus`, `isIntroSession`, `counterpartName`, `counterpartNameFa`.
+
+`history`: status `confirmed` or `completed`, `startsAt` before now, newest first, limit 20. Each item: `id`, `startsAt`, `startsAtMs`, `therapistName`.
+
+Success `{ ok: true, bookings }`. Errors: `unauthorized`, `no_profile`, `invalid` (missing or unknown scope).
+
+### `GET /api/v1/bookings/{id}`
+
+Participant. Replaces `getBookingById` for the session page, the pay page, and reschedule. Non-participants get `not_found`.
+
+Success `{ ok: true, booking }` with `id`, `clientId`, `therapistId`, `startsAt`, `startsAtMs`, `durationMin`, `format`, `status`, `priceCents`, `currency`, `isIntroSession`, `videoRoomUrl`, `paymentStatus`, `giftCreditCents`, `platformFeeCents`, `therapistPayoutCents`, `lateCancelled`, `packageId`, `subscriptionId`. No Stripe charge ids. Errors: `unauthorized`, `not_found`.
+
+### `POST /api/v1/bookings`
+
+Client. Replaces `bookSession`. Optional `gateway` and `locale` are new.
+
+Request: `therapistId` uuid; `startsAtMs` positive integer; `format` `video` (default), `audio`, or `chat`; `payWith` `single` (default) or `package`; `autoRenew` boolean default false; optional `giftCode` max 32; optional `gateway`; optional `locale`.
+
+The client may book only `selectedTherapistId`, and only an approved therapist. `startsAtMs` must be a recomputed open slot. Payment order: subscription credit, else package credit, else charge. A gift is not combined with a package. The gift amount is re-quoted; the body has no amount. A remainder below 50 cents is treated as covered. Checkout hold is 30 minutes.
+
+Success, one of:
+
+- `{ ok: true, bookingId }` — a subscription or package credit, or the no-charge path (dev gateway, or `gateway: "manual"`). That path confirms the booking and leaves `paymentStatus` unpaid, which is what `/pay` quotes. It does not return `checkoutUrl`
+- `{ ok: true, bookingId, giftCreditCents }` — gift covers the session
+- `{ ok: true, bookingId, checkoutUrl, gateway }` — a checkout was started
+
+Errors: `unauthorized`, `invalid`, `no_profile`, `slot_taken`, `gift_rejected` (with `reason`), `payment_failed`, `gateway_unavailable`.
+
+### `POST /api/v1/bookings/intro`
+
+Client. Replaces `bookIntroSession`.
+
+Request: `therapistId`, `startsAtMs`, `format` default `video`. One live intro per client (cancelled does not count). 15 minutes, price 0, no payout, confirmed immediately.
+
+Success `{ ok: true, bookingId }`. Errors: `unauthorized`, `invalid`, `no_profile`, `intro_used`, `slot_taken`.
+
+### `POST /api/v1/bookings/{id}/reschedule`
+
+Client. Replaces `rescheduleBooking`.
+
+Request: `startsAtMs`. The booking must be that client's, `confirmed`, and still in the future. The new time must be an open slot with the same therapist. Payment is unchanged. A new Daily room is created. Reminder timestamps are cleared.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `too_late`, `slot_taken`.
+
+### `POST /api/v1/bookings/{id}/cancel`
+
+Client or that booking's therapist. Replaces `cancelBooking`. No body. A booking the caller is not in, a missing booking, and an admin who is not that therapist are all `not_found` (audit change: the source answered `invalid`, `unauthorized`, and `too_late`, which told a stranger whether an id was a real booking). A malformed id is `invalid`. The participant check runs before the time check.
+
+`too_late` when `startsAt` is not in the future, or the body is present and invalid. A client cancel inside the therapist's window (0…168 hours, default 24) sets `lateCancelled` and does not refund. Any other cancel refunds Stripe and releases gift credit.
+
+Success `{ ok: true }`. Errors: `unauthorized` (no valid token), `invalid`, `not_found`, `too_late`, `refund_failed`.
+
+### `GET /api/v1/therapist/bookings`
+
+Therapist. Replaces `getUpcomingTherapistBookings`.
+
+Success `{ ok: true, bookings }` of `id`, `startsAt`, `startsAtMs`, `durationMin`, `status`, `priceCents`, `currency`, `isIntroSession`, `counterpartName`. Same upcoming window as the client list (`pending`/`confirmed`, from one hour ago). Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/therapist/earnings`
+
+Therapist. Replaces `getTherapistEarnings`.
+
+Success `{ ok: true, deliveredCents, upcomingCents, currency }`. Sums `therapistPayoutCents` for `confirmed` or `completed` bookings that are `paid` or `covered`. Delivered means `completed` or already started. Currency defaults to `USD` when there are no rows. Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/therapist/availability`
+
+Therapist. Replaces `getTherapistAvailability`, plus timezone and cancellation hours from the profile (the query does not return those; the page reads them from the profile).
+
+Success `{ ok: true, timezone, cancellationWindowHours, windows, timeOff, busyBlocks }`. Windows: `weekday`, `startMinute`, `endMinute`. Time off: `id`, `startDate`, `endDate`, `note`. Busy blocks from today on in the therapist's zone: `id`, `date`, `startMinute`, `endMinute`, `reason`, `note`. Errors: `unauthorized`, `no_profile`.
+
+### `PUT /api/v1/therapist/availability`
+
+Therapist. Replaces `saveAvailability`.
+
+Request: `windows` of `{ weekday: 0…6, startMinute, endMinute }`, minutes 0…1440, `startMinute < endMinute`, at most 4 per weekday, no overlaps on a weekday, at most 28 windows. Replaces the whole set. Existing bookings are not deleted.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `POST /api/v1/therapist/time-off`
+
+Therapist. Replaces `addTimeOff`.
+
+Request: `startDate`, `endDate` as `yyyy-MM-dd`, `startDate <= endDate`, optional `note` max 80. Cap 40 ranges.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`, `too_many`.
+
+### `DELETE /api/v1/therapist/time-off/{id}`
+
+Therapist. Replaces `removeTimeOff`. Success `{ ok: true }` even when the id is not owned. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `POST /api/v1/therapist/busy-blocks`
+
+Therapist. Replaces `addBusyBlock`.
+
+Request: `date` `yyyy-MM-dd`; `startMinute`; `endMinute`; `reason` `own_client`, `other_clinic`, or `other` (default); optional `note` max 80. `startMinute < endMinute`. Not in the past in the therapist's zone. At most 365 days ahead. Cap 200 from today on. No overlap on that date. Does not cancel bookings inside the block.
+
+Success `{ ok: true, bookedInside }`. Errors: `unauthorized`, `invalid`, `no_profile`, `past`, `too_far`, `too_many`, `overlap`.
+
+### `DELETE /api/v1/therapist/busy-blocks/{id}`
+
+Therapist. Replaces `removeBusyBlock`. Success `{ ok: true }` even when the id is not owned. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `PUT /api/v1/therapist/timezone`
+
+Therapist. Replaces `saveTherapistTimezone`.
+
+Request: `timezone` length 1…64, resolvable by `Intl`. Stored windows stay wall-clock; booked instants do not move.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `PUT /api/v1/therapist/cancellation-policy`
+
+Therapist. Replaces `saveCancellationPolicy`.
+
+Request: `windowHours` integer 0…168. Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+## Payments
+
+`gateway` on the checkout routes is new. So is `GET /api/v1/billing/gateways`.
+
+### `GET /api/v1/billing`
+
+Client. Replaces `getSubscriptionCredits`, `getPackageCredits`, `getClientSubscription`, `getAutoRenewOptIn`, and `getSessionModelState`, plus enabled gateways.
+
+Success `{ ok: true, subscription, credits, packages, autoRenew, model, gateways }`.
+
+- `subscription`: the `active` or `past_due` row (`id`, `plan`, `status`, `sessionsPerPeriod`, `priceCents`, `currency`, `currentPeriodStart`, `currentPeriodEnd`) or null. No Stripe customer id.
+- `credits`: `{ used, remaining }` for the active subscription, or null.
+- `packages`: `{ packages, remaining, next }`. Each package credit is `id`, `sessionsTotal`, `used`, `remaining`, `sessionPriceCents`, `currency`, `expiresAt`.
+- `autoRenew`: `{ optedIn, activatedAt }`.
+- `model`: the `SessionModelState` fields (`subscriptionRemaining`, `packageRemaining`, `creditSource`, `singlePriceCents`, `packageUnitPriceCents`, `packageTotalCents`, `sessionsPerPackage`, `subscriptionPriceCents`, `currency`, `deliveredSessions`, `planReady`, `autoRenewOptIn`, `hasSubscription`), or null when the client has no selected approved therapist (prices need that row).
+- `gateways`: `{ enabled: ["stripe"], default: "stripe" }`. No secrets. When manual is enabled, also `manual: { email, whatsapp, details }` using the same fallbacks as `manualPaymentChannels` (`pay@ronas.care` and `447700900123` when unset or malformed; `details` null when unset).
+
+Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/billing/gateways`
+
+New. Client. Success `{ ok: true, enabled, default }` and the same `manual` object when manual is enabled. No secrets. Errors: `unauthorized`.
+
+### `GET /api/v1/billing/manual-payment`
+
+Client. Not in section 8. `/pay` with `?plan=care` or with no booking needs it. See correction 16.
+
+Query `plan` absent: general quote. `plan=care` or `plan=care_monthly`: Care plan at `subscriptionPriceForTier`.
+
+Success `{ ok: true, kind, reference, amountCents, currency, itemKey, email, whatsapp, details, mailto, whatsappUrl }`. `kind` is `general` or `plan`. `amountCents` is null for general. `itemKey` is `itemGeneral` or `itemPlan`. Link bodies contain the reference and, when there is an amount, the integer minor units and currency. No name, no session time. Errors: `unauthorized`, `no_profile`, `invalid`.
+
+### `POST /api/v1/billing/subscription-checkout`
+
+Client. Replaces `startSubscriptionCheckout`. Body may include `gateway` and `locale`. No other fields.
+
+Success `{ ok: true, checkoutUrl, gateway }`. Errors: `unauthorized`, `no_profile`, `already_subscribed`, `not_configured`, `payment_failed`, `gateway_unavailable`.
+
+### `POST /api/v1/billing/monthly-plan`
+
+Client. Replaces `startMonthlyPlan`. Optional `gateway` and `locale`.
+
+Request: `startsAtMs` positive integer; `format` default `video`.
+
+Success `{ ok: true, reserved, skipped }` when existing credits are spent or the dev gateway confirms with no charge. Success `{ ok: true, checkoutUrl, gateway }` when a subscription checkout starts. Errors: `unauthorized`, `invalid`, `no_profile`, `no_therapist`, `no_credits`, `slot_taken`, `payment_failed`, `gateway_unavailable`.
+
+### `PUT /api/v1/billing/auto-renew`
+
+Client. Replaces `setAutoRenewPreference`.
+
+Request: `enabled` boolean. Turning it on may activate immediately when the client is already past the package threshold.
+
+Success `{ ok: true, enabled, activated }`. `activated` is true only when activation returned `activated`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `POST /api/v1/billing/portal`
+
+Client. Replaces `openBillingPortal`. Optional `locale`. No other body.
+
+Stripe subscription: `{ ok: true, url, gateway: "stripe" }`. PayPal subscription: `{ ok: true, url, gateway: "paypal" }` (the PayPal manage URL; the source only knows Stripe). Errors: `unauthorized`, `not_configured`, `no_customer`, `gateway_unavailable`.
+
+### `POST /api/v1/billing/payout-onboarding`
+
+Therapist. Replaces `startPayoutOnboarding`. Optional `locale`.
+
+Success `{ ok: true, url, gateway: "stripe" }`. Stripe Connect only. Errors: `unauthorized`, `not_configured`, `no_profile`.
+
+### `POST /api/v1/gift-codes/preview`
+
+Client. Replaces `previewGiftCode`.
+
+Request: `code` trimmed, 1…32. The server re-quotes against the selected therapist's sliding-scale session price. It does not accept an amount.
+
+Success `{ ok: true, preview: { code, creditCents, chargeCents, currency } }`. `code` is the normalized form, not the grouped display form.
+
+Errors: `unauthorized`, `not_found` (also the schema failure and an unknown code), `no_profile` (no selected therapist, or that therapist is not approved), `already_covered`, and the quote reasons `void`, `expired`, `spent`, `currency`, `recipient`, `too_small`.
+
+### `GET /api/v1/bookings/{id}/manual-payment`
+
+Client owner. Replaces the booking branch of `/pay` (`quoteUnpaidBooking`, `manualPaymentChannels`, `paymentReference`).
+
+When the booking is the caller's, `paymentStatus` is `unpaid`, and status is `pending` or `confirmed`: `kind` is `session` or `package` (a still-pending package is quoted as the package total, reference from the package id). Otherwise the response is the general quote, not `not_found`.
+
+Success fields match `GET /api/v1/billing/manual-payment`. `itemKey` is `itemSession`, `itemPackage`, or `itemGeneral`. Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/admin/settings`
+
+New. Admin. Returns booleans, the default gateway, PayPal client id, PayPal env, manual email / WhatsApp / details, and `secretSet: true|false` per secret key. Never returns a secret value. Keys are the table in roadmap section 8.1. Errors: `unauthorized`.
+
+### `PUT /api/v1/admin/settings`
+
+New. Admin. Partial object. Omitted secret stays. A secret set to `""` clears the override and falls back to the environment. Disabling the current default without a new default is `invalid`. Writes an audit row `settings.update` with key names only, not values.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/stripe/webhook`
+
+Replaces `src/app/api/stripe/webhook/route.ts`. Stripe signature on the raw body. Not under `/api/v1`. Not the `{ ok }` envelope.
+
+Handled events: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `account.updated`. Other types still return `{ "received": true }`. Replay is idempotent on the Stripe id via `payment_events`.
+
+### `POST /api/paypal/webhook`
+
+New. PayPal verification on the raw body, using the webhook id, before any booking change. Not under `/api/v1`. Not the `{ ok }` envelope. A second delivery of the same PayPal id does not create a second booking.
+
+### `GET /api/cron/reminders`
+
+Replaces `src/app/api/cron/reminders/route.ts`. `Authorization: Bearer <CRON_SECRET>`. That secret is not a user JWT and is not accepted on `/api/v1`.
+
+Sends the 24h and 1h `session-reminder` once each (columns `reminder24hSentAt` and `reminder1hSentAt`), then runs `sweepAutoSubscriptions`. Success `{ processed, autoSubscriptions }`. Missing or wrong secret is 401 `{ "error": "unauthorized" }`.
+
+## Care delivery
+
+Join window for both token routes: from 15 minutes before `startsAt` until 15 minutes after `startsAt + duration`. Outside it, `403` and `outside_window`.
+
+### `POST /api/v1/sessions/{bookingId}/token`
+
+Participant, and the booking status is `confirmed`. Replaces `createMeetingToken` on the session page.
+
+Success `{ ok: true, token, roomUrl }`. `token` is null when Daily is unset or minting fails; the page then shows video unavailable and does not treat that as an error. `isTherapist` on the token is true for the therapist participant. Errors: `unauthorized`, `not_found`, `outside_window`.
+
+### `GET /api/v1/messages`
+
+Client. Replaces `getOrCreateThread` and `getThreadMessages`. The first read creates the thread, matching the messages page.
+
+Success `{ ok: true, threadId, messages }`. Each message: `id`, `senderRole` (`client` or `care_team`), `body` (decrypted), `crisisFlagged`, `createdAt`. Limit 200, oldest first. Errors: `unauthorized`, `no_profile`.
+
+### `POST /api/v1/messages`
+
+Client. Replaces `sendClientMessage`.
+
+Request: `body` trimmed, 1…4000. Crisis detection runs and never rejects the write.
+
+Success `{ ok: true, crisisFlagged }`. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `GET /api/v1/progress`
+
+Client. Replaces `getMoodEntries` and `getGoals`.
+
+Success `{ ok: true, moods, goals }`. Moods: last 30 days, limit 100, `id`, `score`, `note` (decrypted or null), `createdAt`. Goals: `id`, `title` (decrypted), `status` (`active` or `done`), `createdAt`. Errors: `unauthorized` (wrong role or missing profile, matching `requireClient`). This read does not write an audit row. The client's own progress is not the shared-progress read.
+
+### `POST /api/v1/progress/mood`
+
+Client. Replaces `checkInMood`. Request: `score` integer 1…5; optional `note` trimmed max 1000. Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/progress/goals`
+
+Client. Replaces `addGoal`. Request: `title` trimmed 1…200. Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/progress/goals/{id}/toggle`
+
+Client. Replaces `toggleGoal`. Flips `active`/`done`. Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `PUT /api/v1/progress/sharing`
+
+Client. Replaces `setProgressSharing`. Request: `share` boolean. Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/v1/reports`
+
+Client. Replaces `getClientReports`. Success `{ ok: true, reports }` of `id`, `category`, `subject`, `body` (both decrypted), `status`, `crisisFlagged`, `createdAt`. The current type does not include `bookingId`. Errors: `unauthorized`, `no_profile`.
+
+### `POST /api/v1/reports`
+
+Client. Replaces `submitReport`.
+
+Request: `category`; `subject` trimmed 3…120; `body` trimmed 10…4000; optional `bookingId` uuid. A booking id that is not the reporter's is stored as null and the report is still filed. Cap 5 in the trailing 24 hours. Crisis detection does not block the insert. The support email, when `SUPPORT_EMAIL` is set, carries the report id, category, and crisis flag only.
+
+Success `{ ok: true, crisisFlagged }`. Errors: `unauthorized`, `invalid`, `no_profile`, `too_many`.
+
+### `GET /api/v1/groups`
+
+Access JWT with a client or therapist profile. Replaces `listOpenGroups` and `getGroupsFacilitatedBy`.
+
+Success `{ ok: true, open, facilitated }`. `open` items: `id`, `track`, `title`, `titleFa`, `description`, `descriptionFa`, `capacity`, `priceCents`, `currency`, `curriculum` (`title`, `titleFa`), `memberCount`, `facilitatorName`, `facilitatorNameFa`, `isMember`, `nextSessionAt`. A therapist caller is passed as no client id, so `isMember` is false, matching the page. `facilitated` is present for a therapist profile (approved or not) and is `id`, `track`, `title`, `titleFa`, `description`, `descriptionFa`, `capacity`, `priceCents`, `currency`, `isOpen`, `curriculum`, `createdAt`. It is an empty array for a client. Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/groups/{id}`
+
+Active member or the facilitator. Replaces `getGroup`, `getUpcomingGroupSessions`, and `isGroupMember` as the detail page uses them.
+
+Success `{ ok: true, group, sessions, isMember, isFacilitator }`. Group fields match the facilitated shape above. Sessions: `id`, `startsAt`, `startsAtMs`, `durationMin`, `status`, `videoRoomUrl`, scheduled and from one hour ago forward. Anyone else, including a signed-in non-member, gets `not_found`. Errors: `unauthorized`, `not_found`.
+
+### `POST /api/v1/groups`
+
+Approved therapist. Replaces `createGroup`.
+
+Request: `track`; `title` trimmed 3…120; optional `titleFa` max 120; optional `description` and `descriptionFa` max 1000; `capacity` integer 2…12 default 8; `priceCents` integer 0…50000 default 0; `curriculum` max 16 of `{ title: 1…200, titleFa: max 200 or null }`, default `[]`. Currency is copied from the therapist profile.
+
+Success `{ ok: true, groupId }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/groups/{id}/sessions`
+
+Facilitating therapist (approved, and `facilitatorId` is the caller). Replaces `scheduleGroupSession`.
+
+Request: `startsAtMs` positive integer and in the future; `durationMin` integer 30…120 default 60. A Daily room is created on the server. Failure to create the room still inserts the session with a null URL.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/groups/{id}/join`
+
+Client. Replaces `joinGroup`. Optional `gateway` and `locale` when the price is above 0. Path supplies the id; no body is required otherwise.
+
+An active membership returns `{ ok: true }`. Price 0, or the dev gateway with no charge, returns `{ ok: true }` and sets the membership active (`payment_provider=none` when the price is 0). A priced checkout returns `{ ok: true, checkoutUrl, gateway }`. Pending membership holds a seat. Enrollment hold is 30 minutes.
+
+Errors: `unauthorized`, `invalid`, `no_profile`, `full`, `payment_failed`, `gateway_unavailable`.
+
+### `POST /api/v1/groups/{id}/leave`
+
+Client. Replaces `leaveGroup`. No body. Deletes the membership row. Success `{ ok: true }` even when the caller was not a member. Errors: `unauthorized`, `invalid`, `no_profile`.
+
+### `POST /api/v1/group-sessions/{id}/token`
+
+Active member or facilitator, session status `scheduled`. Replaces `createMeetingToken` on the group session page. Same success and errors as the 1:1 token route. `isTherapist` on the token is true for the facilitator.
+
+## Therapist and admin reads of client content
+
+### `GET /api/v1/therapist/clients`
+
+Therapist. Replaces `getTherapistClients`. Success `{ ok: true, clients }` of `clientId`, `name`, `sharing`. Clients who selected this therapist. Errors: `unauthorized`, `no_profile`.
+
+### `GET /api/v1/therapist/clients/{clientId}/progress`
+
+The selected therapist, and `shareProgressWithTherapist` is true. Replaces `getSharedProgress`. Writes one audit row `progress.view` (actor, action, subject client id, time; no payload).
+
+Success `{ ok: true, clientName, moods, goals }` with the same mood and goal fields as `GET /api/v1/progress`. Otherwise `not_found` (missing client, not the selected therapist, or sharing off — one code). Errors: `unauthorized`, `not_found`.
+
+### `GET /api/v1/admin/threads`
+
+Admin. Replaces `listThreadsForCareTeam`. Success `{ ok: true, threads }` of `id`, `lastMessageAt`, `clientName`. No message body. Newest activity first. Errors: `unauthorized`.
+
+### `GET /api/v1/admin/threads/{id}`
+
+Admin. Replaces `readThreadAsCareTeam`. Writes audit `messages.read` and sets `readAt` on unread client messages in the thread.
+
+Success `{ ok: true, thread: { id, clientId, lastMessageAt, createdAt }, clientName, messages }` with decrypted message fields as on `GET /api/v1/messages`. Errors: `unauthorized`, `not_found`.
+
+### `POST /api/v1/admin/threads/{id}/replies`
+
+Admin (`role=admin`, which is already what `sendCareTeamReply` checks). Replaces `sendCareTeamReply`.
+
+Request: `body` trimmed 1…4000. Sends `new-message` and, when the client has a phone, an SMS. Neither includes the message body.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/v1/admin/therapists`
+
+Admin. Replaces the vetting-page query. Success `{ ok: true, therapists }` of `id`, `name`, `email`, `headline`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `payoutsEnabled`, ordered by `createdAt`. Errors: `unauthorized`.
+
+### `POST /api/v1/admin/therapists/{id}/vetting`
+
+Admin. Replaces `setVettingStep`. This is the call that must not honor `ADMIN_AUTH_DISABLED`.
+
+Request: `step` (`credentials`, `culturalReview`, `trialSessions`); `outcome` `passed`, `failed`, or `pending`. A step is rejected with `step_locked` unless every earlier step is `passed`. An outcome other than `passed` resets later steps to `pending`. Overall status is derived, never posted.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `step_locked`.
+
+### `POST /api/v1/admin/gift-codes`
+
+Admin. Replaces `issueGiftCode`.
+
+Request: `amountCents` integer 100…500000; `currency` three letters, stored uppercased; optional `recipientEmail` (email max 160, or `""`); optional `note` trimmed max 120; optional `expiresOn` (`yyyy-MM-dd` or `""`). Expiry is the following UTC midnight, so the named day still works. The plaintext code is returned once, in display groups of four. It is not logged.
+
+Success `{ ok: true, code }`. Errors: `unauthorized`, `invalid`.
+
+### `POST /api/v1/admin/gift-codes/{id}/void`
+
+Admin. Replaces `voidGiftCode`. No body. Sets `status` to `void`. Credit already held on a booking stays held. Success `{ ok: true }` even when the id does not exist. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/v1/admin/gift-codes`
+
+Admin. Not in section 8. The gift-code page needs it. See correction 17.
+
+Success `{ ok: true, codes, currencies }`. `codes` is the newest 50: `id`, `code` (the page renders `formatGiftCode`), `amountCents`, `remainingCents`, `currency`, `recipientEmail`, `note`, `status`, `expiresAt`, `createdAt`. `currencies` is the sorted set of therapist profile currencies, or `["USD"]` when none exist. Do not log codes. Errors: `unauthorized`.
+
+## Calendars and dev
+
+### `POST /api/v1/calendar/feed-token`
+
+Access JWT. Replaces `ensureCalendarToken`. Returns the existing token or creates one (`randomBytes(24)` hex, 48 characters). Success `{ ok: true, token }`. The feed URL is `{APP_BASE_URL}/api/calendar/{token}`. Errors: `unauthorized`.
+
+### `GET /api/v1/calendar/connections`
+
+Access JWT. Not in section 8. See correction 18.
+
+Success `{ ok: true, available, connected }`. Each is an array of `google` and/or `outlook`. `available` is the providers with client id and secret configured. `connected` is the rows for this user. No tokens. Errors: `unauthorized`.
+
+### `DELETE /api/v1/calendar/connections/{provider}`
+
+Access JWT. Replaces `disconnectCalendar`. `provider` is `google` or `outlook`. Deletes that user's row. Synced event rows cascade. Success `{ ok: true }` even when no row existed. Errors: `unauthorized`, `invalid`.
+
+### `GET /api/calendar-sync/{provider}/start`
+
+Access JWT (cookie, because this is a browser navigation). Replaces the OAuth start route.
+
+`provider` is `google` or `outlook`. Unknown provider: 404 `{ "error": "unknown provider" }`. Unconfigured: 503 and `not_configured`. No session: redirect to `/sign-in`. Otherwise set an HttpOnly `SameSite=Lax` state cookie (`calsync_state_{provider}`, max age 600 seconds, path `/`) and redirect to the provider.
+
+### `GET /api/calendar-sync/{provider}/callback`
+
+Access JWT plus query `code` and `state`. Replaces the callback route. Compares `state` to the cookie, then deletes the cookie. Tokens are encrypted at rest with the app cipher.
+
+Success and failure both redirect to `{APP_BASE_URL}/dashboard?calendar=connected` or `?calendar=error`. Unknown provider: 404 `{ "error": "unknown provider" }`. No session: redirect to `/sign-in`. A bad or missing code/state is `calendar=error`, not a JSON error.
+
+### `GET /api/calendar/{token}`
+
+Capability token. Replaces the ICS route. No user JWT.
+
+Token missing, shorter than 32 characters, or unknown: 404 empty body. Success is `text/calendar; charset=utf-8`, `Content-Disposition: attachment; filename="ronas.ics"`, `Cache-Control: private, max-age=300`. Events are confirmed or completed sessions since seven days ago, for the owner as client or as therapist. Summary is exactly `RONAS session`. No names and no clinical fields.
+
+### `GET /api/dev/emails`
+
+Non-production only. Replaces the dev gallery. 404 `{ "error": "not found" }` when `NODE_ENV` is `production`.
+
+No query: HTML index of every registry template in `fa` and `en`. Query `t` is the template name, `l` is `fa` or else `en`, `format=text` returns plain text, otherwise HTML. Unknown `t`: 404 `{ "error": "unknown template", "known": [...] }`. This route renders templates. It is not a product send-site.

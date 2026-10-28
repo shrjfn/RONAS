@@ -1,0 +1,229 @@
+// Package matches lists the therapists a client can choose from and records the choice.
+// The deterministic filter and score come from the matching domain package. There
+// is no jurisdiction or license-country filter: the current app has none.
+package matches
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/ronas/api/internal/domain/matching"
+	"github.com/ronas/api/internal/domain/onboarding"
+	"github.com/ronas/api/internal/domain/vetting"
+	"github.com/ronas/api/internal/model"
+	"gorm.io/gorm"
+)
+
+var (
+	// ErrNoProfile means the caller has no client profile yet.
+	ErrNoProfile = errors.New("no_profile")
+	// ErrInvalid is a selection that is not an approved therapist.
+	ErrInvalid = errors.New("invalid")
+	// ErrStore is a database failure. It carries no cause.
+	ErrStore = errors.New("matches store")
+)
+
+// Options configures the optional model reorder. An empty APIKey skips it.
+// Ranker is the interface the Anthropic client implements; tests pass a fake.
+type Options struct {
+	APIKey string
+	Model  string
+	Ranker matching.Ranker
+	Log    *slog.Logger
+}
+
+// Service reads profiles and writes the selected therapist.
+type Service struct {
+	db   *gorm.DB
+	opts Options
+	log  *slog.Logger
+	now  func() time.Time
+}
+
+// NewService binds the database.
+func NewService(gdb *gorm.DB, opts Options) (*Service, error) {
+	if gdb == nil {
+		return nil, errors.New("matches database is required")
+	}
+	log := opts.Log
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	return &Service{db: gdb, opts: opts, log: log, now: func() time.Time { return time.Now().UTC() }}, nil
+}
+
+// Match is one candidate in the response.
+type Match struct {
+	TherapistID       string   `json:"therapistId"`
+	Name              string   `json:"name"`
+	NameFa            *string  `json:"nameFa"`
+	Headline          *string  `json:"headline"`
+	HeadlineFa        *string  `json:"headlineFa"`
+	Bio               *string  `json:"bio"`
+	BioFa             *string  `json:"bioFa"`
+	Specialties       []string `json:"specialties"`
+	Dialects          []string `json:"dialects"`
+	SessionPriceCents int64    `json:"sessionPriceCents"`
+	Currency          string   `json:"currency"`
+	Timezone          string   `json:"timezone"`
+	Score             float64  `json:"score"`
+	SharedConcerns    []string `json:"sharedConcerns"`
+}
+
+// Result is GET /matches.
+type Result struct {
+	Matches             []Match
+	SelectedTherapistID *string
+	IntroMode           string
+}
+
+type therapistRow struct {
+	model.TherapistProfile
+	UserName string `gorm:"column:user_name"`
+}
+
+// Find filters approved therapists by dialect and price cap, scores them, and
+// lets the model reorder only when it returns an exact permutation. The model
+// request carries concerns and dialect only: no name, email, or phone.
+func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
+	var profile model.ClientProfile
+	if err := s.db.WithContext(ctx).Where("user_id = ?", userID).Take(&profile).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return Result{}, ErrNoProfile
+		}
+		return Result{}, s.store("matches_profile", err)
+	}
+
+	var rows []therapistRow
+	err := s.db.WithContext(ctx).Table("therapist_profiles AS tp").
+		Select(`tp.*, u.name AS user_name`).
+		Joins(`JOIN "user" AS u ON u.id = tp.user_id`).
+		Where("tp.vetting_status = ?", vetting.StatusApproved).
+		Order("tp.created_at ASC, tp.id ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return Result{}, s.store("matches_therapists", err)
+	}
+	therapists := make([]matching.Therapist, 0, len(rows))
+	for _, row := range rows {
+		therapists = append(therapists, matching.Therapist{
+			ID:                row.ID.String(),
+			Name:              row.UserName,
+			NameFa:            row.NameFa,
+			Headline:          row.Headline,
+			HeadlineFa:        row.HeadlineFa,
+			Bio:               row.Bio,
+			BioFa:             row.BioFa,
+			Specialties:       stringList(row.Specialties),
+			Dialects:          stringList(row.Dialects),
+			SessionPriceCents: int64(row.SessionPriceCents),
+			Currency:          row.Currency,
+			Timezone:          row.Timezone,
+			VettingStatus:     row.VettingStatus,
+		})
+	}
+	needs := matching.ClientNeeds{
+		Concerns:         stringList(profile.Concerns),
+		PreferredDialect: profile.PreferredDialect,
+		BudgetTier:       profile.BudgetTier,
+		Timezone:         profile.Timezone,
+	}
+	candidates := matching.FindMatches(ctx, needs, therapists, matching.Options{
+		APIKey:           s.opts.APIKey,
+		Model:            s.opts.Model,
+		Ranker:           s.opts.Ranker,
+		RequireUniqueIDs: true,
+	})
+
+	out := make([]Match, 0, len(candidates))
+	for _, c := range candidates {
+		out = append(out, Match{
+			TherapistID: c.TherapistID, Name: c.Name, NameFa: c.NameFa,
+			Headline: c.Headline, HeadlineFa: c.HeadlineFa, Bio: c.Bio, BioFa: c.BioFa,
+			Specialties: nonNil(c.Specialties), Dialects: nonNil(c.Dialects),
+			SessionPriceCents: c.SessionPriceCents, Currency: c.Currency, Timezone: c.Timezone,
+			Score: c.Score, SharedConcerns: nonNil(c.SharedConcerns),
+		})
+	}
+
+	var used int64
+	err = s.db.WithContext(ctx).Model(&model.Booking{}).
+		Where("client_id = ? AND is_intro_session = ? AND status IN ?", profile.ID, true,
+			[]string{"pending", "confirmed", "completed"}).
+		Count(&used).Error
+	if err != nil {
+		return Result{}, s.store("matches_intro", err)
+	}
+	result := Result{
+		Matches: out,
+		IntroMode: onboarding.IntroBookingMode(onboarding.IntroState{
+			IntroOfferAnsweredAt: profile.IntroOfferAnsweredAt,
+			IntroSessionOptIn:    profile.IntroSessionOptIn,
+			Used:                 used > 0,
+		}, ""),
+	}
+	if profile.SelectedTherapistID != nil {
+		id := profile.SelectedTherapistID.String()
+		result.SelectedTherapistID = &id
+	}
+	return result, nil
+}
+
+// Select records the chosen therapist. The id must be an approved therapist;
+// client input alone is never trusted. A caller with no profile row still gets
+// success, because the update matches no row, as in the current app.
+func (s *Service) Select(ctx context.Context, userID uuid.UUID, therapistID string) error {
+	id, err := uuid.Parse(therapistID)
+	if err != nil {
+		return ErrInvalid
+	}
+	var therapist model.TherapistProfile
+	err = s.db.WithContext(ctx).
+		Where("id = ? AND vetting_status = ?", id, vetting.StatusApproved).
+		Take(&therapist).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrInvalid
+		}
+		return s.store("select_lookup", err)
+	}
+	if err := s.db.WithContext(ctx).Model(&model.ClientProfile{}).Where("user_id = ?", userID).
+		Updates(map[string]any{"selected_therapist_id": therapist.ID, "updated_at": s.now()}).Error; err != nil {
+		return s.store("select_update", err)
+	}
+	return nil
+}
+
+// Clear removes the selection. Rematching is one click and penalty-free.
+func (s *Service) Clear(ctx context.Context, userID uuid.UUID) error {
+	if err := s.db.WithContext(ctx).Model(&model.ClientProfile{}).Where("user_id = ?", userID).
+		Updates(map[string]any{"selected_therapist_id": nil, "updated_at": s.now()}).Error; err != nil {
+		return s.store("select_clear", err)
+	}
+	return nil
+}
+
+func (s *Service) store(code string, err error) error {
+	_ = err // the cause can echo values; only the stable code is logged
+	s.log.Error("matches", slog.String("code", code))
+	return ErrStore
+}
+
+func stringList(raw []byte) []string {
+	var out []string
+	if len(raw) == 0 || json.Unmarshal(raw, &out) != nil {
+		return []string{}
+	}
+	return out
+}
+
+func nonNil(in []string) []string {
+	if in == nil {
+		return []string{}
+	}
+	return in
+}

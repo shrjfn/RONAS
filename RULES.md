@@ -4,7 +4,7 @@ Hard constraints for anything that renders. Every rule here has a reason and a
 check you can run. If a rule blocks you, change the rule in a PR — do not work
 around it in a component.
 
-**Source of truth for the visual system is [`src/app/globals.css`](src/app/globals.css).**
+**Source of truth for the visual system is [`apps/web/src/app/globals.css`](apps/web/src/app/globals.css).**
 Not this file, not Figma, not `docs/product-design-report.md` (that document is a
 narrative product summary and its colour section is stale — it describes a
 saffron/pomegranate/teal palette that the app no longer uses).

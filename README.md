@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RONAS
 
-## Getting Started
+Online therapy for the Persian-speaking diaspora. Product requirements are in `prd.md`; the refactor plan and API contract are in `docs/refactor/`.
 
-First, run the development server:
+## Layout
+
+- `apps/web` — Next.js UI (next-intl, `fa` and `en`). Reads and writes only through the API.
+- `apps/api` — Go API and PostgreSQL schema. See `apps/api/README.md`.
+- `deploy` — Dockerfiles, compose file, nginx config.
+
+## Run with Docker
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp apps/api/.env.example apps/api/.env   # optional: add real keys, secrets, SEED_* admin
+docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://127.0.0.1:8080>. nginx is the only published port and sends `/` to the web app and `/api/` and `/healthz` to the API. Stripe and PayPal keys, gateways, and other settings are managed in the admin settings page after signing in as an admin.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To put it behind TLS on a host, proxy your domain to `127.0.0.1:8080`. A starting point is `deploy/nginx/host.example.conf`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Stop the stack with `docker compose -f deploy/docker-compose.yml down`.
 
-## Learn More
+## Develop without Docker
 
-To learn more about Next.js, take a look at the following resources:
+Run the API (see `apps/api/README.md`), then:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cp apps/web/.env.example apps/web/.env.local   # API_INTERNAL_URL
+pnpm install
+pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Other scripts, run from the repo root: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. API tests: `go test ./...` in `apps/api`.

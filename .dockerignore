@@ -1,0 +1,16 @@
+.git
+.idea
+**/node_modules
+**/.next
+**/out
+coverage
+dist
+**/.env
+**/.env.local
+**/.envrc
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.tmp
+**/*.tsbuildinfo

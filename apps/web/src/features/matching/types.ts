@@ -1,0 +1,23 @@
+export type MatchCandidate = {
+  therapistId: string;
+  name: string;
+  nameFa: string | null;
+  headline: string | null;
+  headlineFa: string | null;
+  bio: string | null;
+  bioFa: string | null;
+  specialties: string[];
+  dialects: string[];
+  sessionPriceCents: number;
+  currency: string;
+  timezone: string;
+  score: number;
+  sharedConcerns: string[];
+};
+
+/** `GET /api/v1/matches`. */
+export type MatchesResponse = {
+  matches: MatchCandidate[];
+  selectedTherapistId: string | null;
+  introMode: "intro" | "full";
+};
