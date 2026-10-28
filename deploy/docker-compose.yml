@@ -31,7 +31,7 @@ services:
     # The values below win over the file, so the stack starts without it.
     env_file:
       - path: ../apps/api/.env
-        required: false
+        required: true
     environment:
       DATABASE_URL: postgres://ronas:ronas@postgres:5432/ronas?sslmode=disable
       HTTP_ADDR: ":8090"
