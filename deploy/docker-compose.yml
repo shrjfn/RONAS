@@ -27,20 +27,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.api
-    # Optional: copy apps/api/.env.example to apps/api/.env and fill it in.
-    # The values below win over the file, so the stack starts without it.
     env_file:
-      - path: ../apps/api/.env
-        required: true
-    environment:
-      DATABASE_URL: postgres://ronas:ronas@postgres:5432/ronas?sslmode=disable
-      HTTP_ADDR: ":8090"
-      # Local defaults. The API refuses these JWT secrets when APP_ENV=production.
-      # A production host sets JWT_ACCESS_SECRET and JWT_REFRESH_SECRET in the
-      # shell or in deploy/.env, which wins over these defaults.
-      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:8080}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-dev-access-secret-0123456789abcd}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local-dev-refresh-secret-0123456789ab}
+      - ../apps/api/.env
     depends_on:
       postgres:
         condition: service_healthy

@@ -3,7 +3,6 @@ package config_test
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -50,31 +49,22 @@ func TestComposePublishesOnlyTheLoopbackEdgePort(t *testing.T) {
 	}
 }
 
-// Every JWT secret default in the compose file is public, so production must
-// refuse it. If the default changes, add the new value to the guard.
+// Every JWT dev secret is public, so production must refuse it.
 func TestProductionRefusesTheComposeDevSecrets(t *testing.T) {
-	re := regexp.MustCompile(`(?m)^\s*JWT_(ACCESS|REFRESH)_SECRET:\s*\$\{[A-Z_]+:-([^}]+)\}`)
-	found := map[string]string{}
-	for _, m := range re.FindAllStringSubmatch(composeFile(t), -1) {
-		found[m[1]] = m[2]
-	}
-	if len(found) != 2 {
-		t.Fatalf("expected a default for both JWT secrets in the compose file, found %d", len(found))
-	}
 	good := "production-secret-0123456789abcdefghij"
-	for name, dev := range found {
-		cfg := config.Config{AppEnv: "production", JWTAccessSecret: good + "A", JWTRefreshSecret: good + "R"}
-		if name == "ACCESS" {
-			cfg.JWTAccessSecret = dev
-		} else {
-			cfg.JWTRefreshSecret = dev
-		}
+	devs := []string{"local-dev-access-secret-0123456789abcd", "local-dev-refresh-secret-0123456789ab"}
+	for _, dev := range devs {
+		cfg := config.Config{AppEnv: "production", JWTAccessSecret: dev, JWTRefreshSecret: good + "R"}
 		if err := cfg.ValidateAuth(); err == nil {
-			t.Fatalf("production accepted the compose dev %s secret", strings.ToLower(name))
+			t.Fatalf("production accepted the dev secret: %s", dev)
+		}
+		cfg = config.Config{AppEnv: "production", JWTAccessSecret: good + "A", JWTRefreshSecret: dev}
+		if err := cfg.ValidateAuth(); err == nil {
+			t.Fatalf("production accepted the dev secret: %s", dev)
 		}
 		cfg.AppEnv = ""
 		if err := cfg.ValidateAuth(); err != nil {
-			t.Fatalf("a non-production start must still accept the dev %s secret: %v", strings.ToLower(name), err)
+			t.Fatalf("a non-production start must still accept the dev secret %s: %v", dev, err)
 		}
 	}
 	ok := config.Config{AppEnv: "production", JWTAccessSecret: good + "A", JWTRefreshSecret: good + "R"}
