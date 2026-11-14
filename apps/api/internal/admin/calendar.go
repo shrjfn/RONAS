@@ -24,7 +24,7 @@ type CalendarEventItem struct {
 
 // CalendarEvents returns all events (bookings, time off, busy blocks) across therapists.
 func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, therapistID *uuid.UUID) ([]CalendarEventItem, error) {
-	var events []CalendarEventItem
+	events := make([]CalendarEventItem, 0)
 
 	// 1. Bookings
 	bq := s.db.WithContext(ctx).Table("bookings AS b").

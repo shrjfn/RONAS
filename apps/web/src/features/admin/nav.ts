@@ -13,6 +13,7 @@ import {
   IconPeople,
   IconShield,
   IconSliders,
+  IconUser,
 } from "@/components/icons";
 
 export type IconComponent = (p: { size?: number; className?: string }) => React.ReactElement;
@@ -55,9 +56,9 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Admin.nav.sections.people",
     items: [
-      { label: "Admin.nav.users", href: "/admin/users", icon: IconPeople },
-      { label: "Admin.nav.therapists", href: "/admin/therapists", icon: IconShield },
-      { label: "Admin.nav.therapistStatus", href: "/admin/therapists/status", icon: IconChart, badge: "vetting" },
+      { label: "Admin.nav.users", href: "/admin/users", icon: IconUser },
+      { label: "Admin.nav.therapists", href: "/admin/therapists", icon: IconPeople },
+      { label: "Admin.nav.therapistStatus", href: "/admin/therapists/status", icon: IconShield, badge: "vetting" },
       { label: "Admin.nav.inbox", href: "/admin/inbox", icon: IconHeartMessage, badge: "inbox" },
     ],
   },

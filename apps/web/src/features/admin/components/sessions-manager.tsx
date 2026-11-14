@@ -73,12 +73,17 @@ export function SessionsManager() {
       const res = await apiFetch<{ ok: boolean; sessions: SessionItem[]; total: number }>(
         `/api/v1/admin/sessions?${q.toString()}`
       );
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.sessions)) {
         setSessions(res.sessions);
-        setTotal(res.total);
+        setTotal(res.total ?? 0);
+      } else {
+        setSessions([]);
+        setTotal(0);
       }
     } catch (err) {
       console.error("fetch sessions error:", err);
+      setSessions([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -242,7 +247,7 @@ export function SessionsManager() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
               <tr>
                 <th className="p-3 text-start">{t("orderColumn")}</th>
                 <th className="p-3 text-start">{t("clientColumn")}</th>
@@ -260,15 +265,15 @@ export function SessionsManager() {
                     {tCommon("loading")}
                   </td>
                 </tr>
-              ) : sessions.length === 0 ? (
+              ) : !sessions || sessions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-mist">
                     {t("noSessionsFound")}
                   </td>
                 </tr>
               ) : (
-                sessions.map((s) => (
-                  <tr key={s.id} className="hover:bg-sand/20 transition-colors">
+                (sessions || []).map((s) => (
+                  <tr key={s.id} className="hover:bg-brand-wash/50 transition-colors">
                     <td className="p-3">
                       <div className="font-mono text-xs text-ink">{s.id.slice(0, 8)}...</div>
                       <div className="text-xs text-mist">{formatDateTime(s.createdAt)}</div>
@@ -287,14 +292,14 @@ export function SessionsManager() {
                     </td>
                     <td className="p-3">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${
                           s.status === "confirmed"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-brand-wash text-success-ink border-line"
                             : s.status === "completed"
-                            ? "bg-blue-100 text-blue-800"
+                            ? "bg-brand-tint text-ink border-line"
                             : s.status.startsWith("cancelled")
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                            ? "bg-danger-wash text-danger-ink border-line"
+                            : "bg-canvas text-warning-ink border-line"
                         }`}
                       >
                         {s.status}
@@ -308,10 +313,10 @@ export function SessionsManager() {
                         <span
                           className={`font-medium ${
                             s.paymentStatus === "paid"
-                              ? "text-emerald-600"
+                              ? "text-success-ink"
                               : s.paymentStatus === "refunded"
-                              ? "text-rose-600"
-                              : "text-amber-600"
+                              ? "text-danger-ink"
+                              : "text-warning-ink"
                           }`}
                         >
                           {s.paymentStatus}
@@ -345,7 +350,7 @@ export function SessionsManager() {
                               setRefundTarget(s);
                               setRefundReason("");
                             }}
-                            className="text-xs font-bold text-rose-600 hover:underline flex items-center gap-1"
+                            className="text-xs font-bold text-danger-ink hover:underline flex items-center gap-1"
                           >
                             <IconCard size={12} />
                             {t("refundAction")}
@@ -475,7 +480,7 @@ export function SessionsManager() {
             </button>
             <h2 className="display text-xl font-bold mb-4">{t("editSession")}</h2>
             {actionError && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {actionError}
               </div>
             )}
@@ -537,7 +542,7 @@ export function SessionsManager() {
             >
               <IconClose size={20} />
             </button>
-            <h2 className="display text-xl font-bold text-rose-600 mb-2">
+            <h2 className="display text-xl font-bold text-danger-ink mb-2">
               {t("refundStripeTitle")}
             </h2>
             <p className="text-xs text-ink/80 mb-4">
@@ -546,7 +551,7 @@ export function SessionsManager() {
                 client: refundTarget.clientName,
               })}
             </p>
-            <div className="p-3 mb-4 rounded bg-sand/30 text-xs font-mono text-mist">
+            <div className="p-3 mb-4 rounded border border-line bg-canvas text-xs font-mono text-mist">
               PaymentIntent: {refundTarget.stripePaymentIntentId || "—"}
             </div>
             <div className="mb-4">
@@ -571,7 +576,7 @@ export function SessionsManager() {
                 type="button"
                 disabled={saving}
                 onClick={handleRefund}
-                className="btn bg-rose-600 hover:bg-rose-700 text-white text-sm"
+                className="btn btn-danger text-sm"
               >
                 {saving ? t("processingRefund") : t("confirmRefundAction")}
               </button>

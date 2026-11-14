@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { apiFetch } from "@/lib/api";
-import { IconPeople, IconCheck, IconClose } from "@/components/icons";
+import { IconUser, IconCheck, IconClose } from "@/components/icons";
 
 export type UserItem = {
   id: string;
@@ -56,12 +56,17 @@ export function UsersManager() {
       if (roleFilter) q.set("role", roleFilter);
 
       const res = await apiFetch<{ ok: boolean; users: UserItem[]; total: number }>(`/api/v1/admin/users?${q.toString()}`);
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.users)) {
         setUsers(res.users);
-        setTotal(res.total);
+        setTotal(res.total ?? 0);
+      } else {
+        setUsers([]);
+        setTotal(0);
       }
     } catch (err) {
       console.error("fetch users error:", err);
+      setUsers([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -215,7 +220,7 @@ export function UsersManager() {
           }}
           className="btn btn-primary text-sm flex items-center gap-2"
         >
-          <IconPeople size={16} />
+          <IconUser size={16} />
           {t("createUser")}
         </button>
       </div>
@@ -224,7 +229,7 @@ export function UsersManager() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
               <tr>
                 <th className="p-3 text-start">{t("userColumn")}</th>
                 <th className="p-3 text-start">{t("roleColumn")}</th>
@@ -242,15 +247,15 @@ export function UsersManager() {
                     {tCommon("loading")}
                   </td>
                 </tr>
-              ) : users.length === 0 ? (
+              ) : !users || users.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-mist">
                     {t("noUsersFound")}
                   </td>
                 </tr>
               ) : (
-                users.map((u) => (
-                  <tr key={u.id} className="hover:bg-sand/20 transition-colors">
+                (users || []).map((u) => (
+                  <tr key={u.id} className="hover:bg-brand-wash/50 transition-colors">
                     <td className="p-3">
                       <div className="font-medium text-ink">{u.name}</div>
                       <div className="text-xs text-mist">{u.email}</div>
@@ -258,12 +263,12 @@ export function UsersManager() {
                     </td>
                     <td className="p-3">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${
                           u.role === "super_admin"
-                            ? "bg-purple-100 text-purple-800"
+                            ? "bg-brand-tint-deep text-ink border-line"
                             : u.role === "admin"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-emerald-100 text-emerald-800"
+                            ? "bg-canvas text-warning-ink border-line"
+                            : "bg-brand-wash text-success-ink border-line"
                         }`}
                       >
                         {u.role}
@@ -271,7 +276,7 @@ export function UsersManager() {
                     </td>
                     <td className="p-3">
                       {u.emailVerified ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium">
+                        <span className="inline-flex items-center gap-1 text-xs text-success-ink font-medium">
                           <IconCheck size={14} /> {t("verified")}
                         </span>
                       ) : (
@@ -311,7 +316,7 @@ export function UsersManager() {
                             </button>
                             <button
                               onClick={() => setDeleteConfirmId(u.id)}
-                              className="text-xs font-semibold text-rose-600 hover:underline"
+                              className="text-xs font-semibold text-danger-ink hover:underline"
                             >
                               {t("delete")}
                             </button>
@@ -360,7 +365,7 @@ export function UsersManager() {
             </button>
             <h2 className="display text-xl font-bold mb-4">{t("createUser")}</h2>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
@@ -459,7 +464,7 @@ export function UsersManager() {
             </button>
             <h2 className="display text-xl font-bold mb-4">{t("editUser")}</h2>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
@@ -596,8 +601,8 @@ export function UsersManager() {
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-sm p-6 bg-white text-center">
-            <h3 className="display text-lg font-bold text-rose-600 mb-2">
+          <div className="card w-full max-w-sm p-6 bg-surface text-center">
+            <h3 className="display text-lg font-bold text-danger-ink mb-2">
               {t("confirmDeleteTitle")}
             </h3>
             <p className="text-xs text-mist mb-6">
@@ -613,7 +618,7 @@ export function UsersManager() {
               <button
                 onClick={() => handleDelete(deleteConfirmId)}
                 disabled={saving}
-                className="btn bg-rose-600 hover:bg-rose-700 text-white text-sm"
+                className="btn btn-danger text-sm"
               >
                 {saving ? tCommon("saving") : t("confirmDeleteAction")}
               </button>

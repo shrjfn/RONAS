@@ -52,11 +52,14 @@ export function CalendarManager() {
         const res = await apiFetch<{ ok: boolean; therapists: { id: string; name: string }[] }>(
           "/api/v1/admin/therapists?limit=100"
         );
-        if (res.ok) {
+        if (res.ok && Array.isArray(res.therapists)) {
           setTherapists(res.therapists);
+        } else {
+          setTherapists([]);
         }
       } catch (err) {
         console.error("load therapists error:", err);
+        setTherapists([]);
       }
     }
     loadTherapists();
@@ -71,11 +74,14 @@ export function CalendarManager() {
       const res = await apiFetch<{ ok: boolean; events: CalendarEvent[] }>(
         `/api/v1/admin/calendar/events?${q.toString()}`
       );
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.events)) {
         setEvents(res.events);
+      } else {
+        setEvents([]);
       }
     } catch (err) {
       console.error("fetch events error:", err);
+      setEvents([]);
     } finally {
       setLoading(false);
     }
@@ -145,7 +151,7 @@ export function CalendarManager() {
             className="input w-64 text-sm"
           >
             <option value="">{t("allTherapists")}</option>
-            {therapists.map((tp) => (
+            {(therapists || []).map((tp) => (
               <option key={tp.id} value={tp.id}>
                 {tp.name}
               </option>
@@ -188,30 +194,30 @@ export function CalendarManager() {
       {/* Calendar Agenda Card */}
       <div className="card p-6">
         <h2 className="display text-lg font-bold text-ink mb-4">
-          {t("upcomingAgenda")} ({events.length})
+          {t("upcomingAgenda")} ({(events || []).length})
         </h2>
         {loading ? (
           <div className="p-8 text-center text-sm text-mist">{tCommon("loading")}</div>
-        ) : events.length === 0 ? (
+        ) : !events || events.length === 0 ? (
           <div className="p-8 text-center text-sm text-mist">{t("noEventsFound")}</div>
         ) : (
           <div className="space-y-3">
-            {events.map((ev) => (
+            {(events || []).map((ev) => (
               <div
                 key={ev.id}
                 className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4 transition-all ${
                   ev.type === "booking"
-                    ? "border-emerald-200 bg-emerald-50/30"
-                    : "border-amber-200 bg-amber-50/30"
+                    ? "border-brand bg-brand-wash/40"
+                    : "border-line bg-canvas"
                 }`}
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-xs px-2 py-0.5 rounded font-bold uppercase ${
+                      className={`text-xs px-2 py-0.5 rounded font-bold uppercase border ${
                         ev.type === "booking"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-800"
+                          ? "bg-brand-wash text-success-ink border-line"
+                          : "bg-surface text-warning-ink border-line"
                       }`}
                     >
                       {ev.type}
@@ -224,7 +230,7 @@ export function CalendarManager() {
                 </div>
 
                 <div className="text-end">
-                  <span className="text-xs font-semibold px-2 py-1 rounded bg-white/80 border border-line text-ink">
+                  <span className="text-xs font-semibold px-2 py-1 rounded bg-surface border border-line text-ink">
                     {ev.status}
                   </span>
                 </div>
@@ -284,7 +290,7 @@ export function CalendarManager() {
                   />
                   <button
                     onClick={() => removeWindow(idx)}
-                    className="text-xs text-rose-600 hover:underline ms-auto"
+                    className="text-xs text-danger-ink hover:underline ms-auto"
                   >
                     Remove
                   </button>

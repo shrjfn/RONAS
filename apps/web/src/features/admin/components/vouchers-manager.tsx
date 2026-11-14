@@ -77,10 +77,14 @@ export function VouchersManager() {
         apiFetch<{ ok: boolean; contracts: ContractItem[] }>("/api/v1/admin/voucher-contracts"),
         apiFetch<{ ok: boolean; vouchers: VoucherItem[] }>("/api/v1/admin/vouchers"),
       ]);
-      if (cRes.ok) setContracts(cRes.contracts);
-      if (vRes.ok) setVouchers(vRes.vouchers);
+      if (cRes.ok && Array.isArray(cRes.contracts)) setContracts(cRes.contracts);
+      else setContracts([]);
+      if (vRes.ok && Array.isArray(vRes.vouchers)) setVouchers(vRes.vouchers);
+      else setVouchers([]);
     } catch (err) {
       console.error("fetch voucher data error:", err);
+      setContracts([]);
+      setVouchers([]);
     } finally {
       setLoading(false);
     }
@@ -204,20 +208,20 @@ export function VouchersManager() {
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
               activeTab === "contracts"
                 ? "bg-brand-deep text-white shadow-sm"
-                : "text-mist hover:text-ink hover:bg-sand/30"
+                : "text-mist hover:text-ink hover:bg-brand-wash"
             }`}
           >
-            {t("tabContracts")} ({contracts.length})
+            {t("tabContracts")} ({(contracts || []).length})
           </button>
           <button
             onClick={() => setActiveTab("vouchers")}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
               activeTab === "vouchers"
                 ? "bg-brand-deep text-white shadow-sm"
-                : "text-mist hover:text-ink hover:bg-sand/30"
+                : "text-mist hover:text-ink hover:bg-brand-wash"
             }`}
           >
-            {t("tabVouchers")} ({vouchers.length})
+            {t("tabVouchers")} ({(vouchers || []).length})
           </button>
         </div>
 
@@ -253,7 +257,7 @@ export function VouchersManager() {
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
-              <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+              <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
                 <tr>
                   <th className="p-3 text-start">{t("contractColumn")}</th>
                   <th className="p-3 text-start">{t("discountColumn")}</th>
@@ -277,8 +281,8 @@ export function VouchersManager() {
                     </td>
                   </tr>
                 ) : (
-                  contracts.map((c) => (
-                    <tr key={c.id} className="hover:bg-sand/20 transition-colors">
+                  (contracts || []).map((c) => (
+                    <tr key={c.id} className="hover:bg-brand-wash/50 transition-colors">
                       <td className="p-3">
                         <div className="font-semibold text-ink">{c.title}</div>
                         {c.description && <div className="text-xs text-mist">{c.description}</div>}
@@ -287,7 +291,7 @@ export function VouchersManager() {
                         {formatDiscount(c.discountType, c.discountValue, c.currency)}
                       </td>
                       <td className="p-3">
-                        <span className="text-xs font-mono uppercase bg-sand/50 px-2 py-0.5 rounded">
+                        <span className="text-xs font-mono uppercase bg-canvas border border-line px-2 py-0.5 rounded">
                           {c.targetScope}
                         </span>
                       </td>
@@ -328,7 +332,7 @@ export function VouchersManager() {
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
-              <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+              <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
                 <tr>
                   <th className="p-3 text-start">{t("codeColumn")}</th>
                   <th className="p-3 text-start">{t("contractColumn")}</th>
@@ -353,8 +357,8 @@ export function VouchersManager() {
                     </td>
                   </tr>
                 ) : (
-                  vouchers.map((v) => (
-                    <tr key={v.id} className="hover:bg-sand/20 transition-colors">
+                  (vouchers || []).map((v) => (
+                    <tr key={v.id} className="hover:bg-brand-wash/50 transition-colors">
                       <td className="p-3 font-mono font-bold text-ink tracking-wider">
                         {v.code}
                       </td>

@@ -23,7 +23,7 @@ export function DocsHub() {
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
             activeTab === "architecture"
               ? "bg-brand-deep text-white shadow-sm"
-              : "text-mist hover:text-ink hover:bg-sand/30"
+              : "text-mist hover:text-ink hover:bg-brand-wash"
           }`}
         >
           {t("tabArchitecture")}
@@ -36,7 +36,7 @@ export function DocsHub() {
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
             activeTab === "product"
               ? "bg-brand-deep text-white shadow-sm"
-              : "text-mist hover:text-ink hover:bg-sand/30"
+              : "text-mist hover:text-ink hover:bg-brand-wash"
           }`}
         >
           {t("tabProduct")}
@@ -49,7 +49,7 @@ export function DocsHub() {
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
             activeTab === "rules"
               ? "bg-brand-deep text-white shadow-sm"
-              : "text-mist hover:text-ink hover:bg-sand/30"
+              : "text-mist hover:text-ink hover:bg-brand-wash"
           }`}
         >
           {t("tabRules")}
@@ -62,7 +62,7 @@ export function DocsHub() {
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
             activeTab === "interactive"
               ? "bg-brand-deep text-white shadow-sm"
-              : "text-mist hover:text-ink hover:bg-sand/30"
+              : "text-mist hover:text-ink hover:bg-brand-wash"
           }`}
         >
           {t("tabInteractive")}
@@ -81,7 +81,7 @@ export function DocsHub() {
               Complete catalog of Go + PostgreSQL REST endpoints, request/response validation schemas,
               authentication gates, and error sentinels.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>docs/refactor/API_CONTRACT.md</code>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function DocsHub() {
               Architectural decisions, PostgreSQL 16 schema invariants, and parity rules between the legacy app
               and the modular monolith.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>docs/refactor/ROADMAP.md</code>
             </div>
           </div>
@@ -108,7 +108,7 @@ export function DocsHub() {
             <p className="text-xs text-mist leading-relaxed">
               History of refactor phases, verified smoke tests, Docker edge verification, and database migrations.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>docs/refactor/PROGRESS.md</code>
             </div>
           </div>
@@ -121,7 +121,7 @@ export function DocsHub() {
             <p className="text-xs text-mist leading-relaxed">
               PostgreSQL schema migration history with advisory locking, constraint idempotency, and GORM models.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>apps/api/internal/migrations/</code>
             </div>
           </div>
@@ -140,7 +140,7 @@ export function DocsHub() {
               Clinical matching criteria, Persian timezone scheduling, Daily.co E2EE sessions, sliding scale pricing,
               and diaspora user requirements.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>prd.md</code>
             </div>
           </div>
@@ -154,7 +154,7 @@ export function DocsHub() {
               Business model for online therapy in the Persian diaspora, therapist payout share (75%), platform fee (25%),
               and Care monthly subscriptions.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Source: <code>Online therapy.pdf</code>
             </div>
           </div>
@@ -168,7 +168,7 @@ export function DocsHub() {
               Privacy-first clinical architecture, GDPR compliance, zero client PII analytics, client-therapist AES-256 encryption,
               and fail-open crisis detection.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>docs/product-design-report.md</code>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function DocsHub() {
               Non-negotiable UI and security rules: Vazirmatn typography, CSS logical properties (no ml/mr),
               tokenized Daily video rooms, and super admin immutability.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>RULES.md</code>
             </div>
           </div>
@@ -201,7 +201,7 @@ export function DocsHub() {
               Engineering guidelines for App Router screens, next-intl parity tests, Tailwind v4 design tokens,
               and server/client component boundaries.
             </p>
-            <div className="p-3 bg-sand/30 rounded-lg text-xs font-mono text-ink">
+            <div className="p-3 border border-line bg-canvas rounded-lg text-xs font-mono text-ink">
               Location: <code>SKILLS.md</code>
             </div>
           </div>
@@ -218,7 +218,7 @@ export function DocsHub() {
                 selectedEmbed === "/docs/user-journeys.html" ? "btn-primary" : "btn-secondary"
               }`}
             >
-              <IconPeople size={14} /> User Journeys Flow
+              <IconPeople size={14} /> {t("userJourneys")}
             </button>
             <button
               onClick={() => setSelectedEmbed("/docs/product-diagram.html")}
@@ -226,7 +226,7 @@ export function DocsHub() {
                 selectedEmbed === "/docs/product-diagram.html" ? "btn-primary" : "btn-secondary"
               }`}
             >
-              <IconChart size={14} /> Product Diagram
+              <IconChart size={14} /> {t("productDiagram")}
             </button>
             <button
               onClick={() => setSelectedEmbed("/docs/emails/index.html")}
@@ -234,7 +234,7 @@ export function DocsHub() {
                 selectedEmbed === "/docs/emails/index.html" ? "btn-primary" : "btn-secondary"
               }`}
             >
-              <IconMail size={14} /> Email Template Gallery
+              <IconMail size={14} /> {t("emails")}
             </button>
             <button
               onClick={() => setSelectedEmbed("/docs/implementation-report.html")}
@@ -242,7 +242,7 @@ export function DocsHub() {
                 selectedEmbed === "/docs/implementation-report.html" ? "btn-primary" : "btn-secondary"
               }`}
             >
-              <IconDoc size={14} /> Implementation Report
+              <IconDoc size={14} /> {t("implementationReport")}
             </button>
           </div>
 

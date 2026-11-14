@@ -1,4 +1,15 @@
 {
+  "Common": {
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save",
+    "close": "Close",
+    "refresh": "Refresh",
+    "search": "Search",
+    "filter": "Filter",
+    "back": "Back"
+  },
   "Landing": {
     "brand": "RONAS",
     "menuOpen": "Open menu",
@@ -854,6 +865,9 @@
       "statusEyebrow": "Vetting & Lifecycle",
       "statusTitle": "Therapist Status Pipeline",
       "statusDescription": "Follow up on therapist credentials, diaspora interviews, and trial evaluations.",
+      "queueHeading": "Therapists Awaiting Review",
+      "queueEmpty": "No therapists awaiting review.",
+      "stepsHeading": "Vetting Stages Pipeline",
       "addStatusNote": "Add Administrative Follow-up Note",
       "notePlaceholder": "Enter follow-up details or feedback...",
       "approveForPlatform": "Approve for Platform",

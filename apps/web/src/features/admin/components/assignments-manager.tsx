@@ -46,11 +46,14 @@ export function AssignmentsManager() {
         const res = await apiFetch<{ ok: boolean; therapists: { id: string; name: string }[] }>(
           "/api/v1/admin/therapists?limit=100"
         );
-        if (res.ok) {
+        if (res.ok && Array.isArray(res.therapists)) {
           setTherapists(res.therapists);
+        } else {
+          setTherapists([]);
         }
       } catch (err) {
         console.error("load therapists error:", err);
+        setTherapists([]);
       }
     }
     loadTherapists();
@@ -68,12 +71,17 @@ export function AssignmentsManager() {
       const res = await apiFetch<{ ok: boolean; assignments: AssignmentItem[]; total: number }>(
         `/api/v1/admin/assignments?${q.toString()}`
       );
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.assignments)) {
         setAssignments(res.assignments);
-        setTotal(res.total);
+        setTotal(res.total ?? 0);
+      } else {
+        setAssignments([]);
+        setTotal(0);
       }
     } catch (err) {
       console.error("fetch assignments error:", err);
+      setAssignments([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -146,7 +154,7 @@ export function AssignmentsManager() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
               <tr>
                 <th className="p-3 text-start">{t("clientColumn")}</th>
                 <th className="p-3 text-start">{t("assignedTherapistColumn")}</th>
@@ -162,15 +170,15 @@ export function AssignmentsManager() {
                     {tCommon("loading")}
                   </td>
                 </tr>
-              ) : assignments.length === 0 ? (
+              ) : !assignments || assignments.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-mist">
                     {t("noAssignmentsFound")}
                   </td>
                 </tr>
               ) : (
-                assignments.map((a) => (
-                  <tr key={a.clientId} className="hover:bg-sand/20 transition-colors">
+                (assignments || []).map((a) => (
+                  <tr key={a.clientId} className="hover:bg-brand-wash/50 transition-colors">
                     <td className="p-3">
                       <div className="font-semibold text-ink">{a.clientName}</div>
                       <div className="text-xs text-mist">{a.clientEmail}</div>
@@ -252,7 +260,7 @@ export function AssignmentsManager() {
                 className="input w-full text-sm font-medium"
               >
                 <option value="">{t("selectTherapistPlaceholder")}</option>
-                {therapists.map((tp) => (
+                {(therapists || []).map((tp) => (
                   <option key={tp.id} value={tp.id}>
                     {tp.name}
                   </option>

@@ -72,12 +72,17 @@ export function TherapistsManager() {
       const res = await apiFetch<{ ok: boolean; therapists: TherapistItem[]; total: number }>(
         `/api/v1/admin/therapists?${q.toString()}`
       );
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.therapists)) {
         setTherapists(res.therapists);
-        setTotal(res.total);
+        setTotal(res.total ?? 0);
+      } else {
+        setTherapists([]);
+        setTotal(0);
       }
     } catch (err) {
       console.error("fetch therapists error:", err);
+      setTherapists([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -250,7 +255,7 @@ export function TherapistsManager() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
               <tr>
                 <th className="p-3 text-start">{t("therapistColumn")}</th>
                 <th className="p-3 text-start">{t("licenseColumn")}</th>
@@ -268,15 +273,15 @@ export function TherapistsManager() {
                     {tCommon("loading")}
                   </td>
                 </tr>
-              ) : therapists.length === 0 ? (
+              ) : !therapists || therapists.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-mist">
                     {t("noTherapistsFound")}
                   </td>
                 </tr>
               ) : (
-                therapists.map((tItem) => (
-                  <tr key={tItem.id} className="hover:bg-sand/20 transition-colors">
+                (therapists || []).map((tItem) => (
+                  <tr key={tItem.id} className="hover:bg-brand-wash/50 transition-colors">
                     <td className="p-3">
                       <div className="font-semibold text-ink">
                         {tItem.name}
@@ -298,12 +303,12 @@ export function TherapistsManager() {
                     </td>
                     <td className="p-3">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${
                           tItem.vettingStatus === "approved"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-brand-wash text-success-ink border-line"
                             : tItem.vettingStatus === "rejected"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                            ? "bg-danger-wash text-danger-ink border-line"
+                            : "bg-canvas text-warning-ink border-line"
                         }`}
                       >
                         {tItem.vettingStatus}
@@ -311,7 +316,7 @@ export function TherapistsManager() {
                     </td>
                     <td className="p-3">
                       {tItem.payoutsEnabled ? (
-                        <span className="text-xs font-medium text-emerald-600">{t("payoutActive")}</span>
+                        <span className="text-xs font-medium text-success-ink">{t("payoutActive")}</span>
                       ) : (
                         <span className="text-xs text-mist">{t("payoutDisabled")}</span>
                       )}
@@ -335,7 +340,7 @@ export function TherapistsManager() {
                         </button>
                         <Link
                           href={`/admin/therapists/status?id=${tItem.id}`}
-                          className="text-xs font-semibold text-amber-600 hover:underline"
+                          className="text-xs font-semibold text-brand-deep hover:underline"
                         >
                           {t("vettingAction")}
                         </Link>
@@ -382,7 +387,7 @@ export function TherapistsManager() {
             </button>
             <h2 className="display text-xl font-bold mb-4">{t("onboardTherapist")}</h2>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
@@ -515,7 +520,7 @@ export function TherapistsManager() {
             </button>
             <h2 className="display text-xl font-bold mb-4">{t("editTherapist")}</h2>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
@@ -527,7 +532,7 @@ export function TherapistsManager() {
                     disabled
                     type="text"
                     value={formName}
-                    className="input w-full text-sm bg-sand/30"
+                    className="input w-full text-sm bg-canvas opacity-75"
                   />
                 </div>
                 <div>

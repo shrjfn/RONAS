@@ -46,10 +46,14 @@ export function RolesManager() {
         apiFetch<{ ok: boolean; roles: RoleItem[] }>("/api/v1/admin/roles"),
         apiFetch<{ ok: boolean; permissions: PermissionItem[] }>("/api/v1/admin/permissions"),
       ]);
-      if (rRes.ok) setRoles(rRes.roles);
-      if (pRes.ok) setPermissions(pRes.permissions);
+      if (rRes.ok && Array.isArray(rRes.roles)) setRoles(rRes.roles);
+      else setRoles([]);
+      if (pRes.ok && Array.isArray(pRes.permissions)) setPermissions(pRes.permissions);
+      else setPermissions([]);
     } catch (err) {
       console.error("fetch roles error:", err);
+      setRoles([]);
+      setPermissions([]);
     } finally {
       setLoading(false);
     }
@@ -60,7 +64,7 @@ export function RolesManager() {
   }, [fetchData]);
 
   // Group permissions by module
-  const modules = Array.from(new Set(permissions.map((p) => p.module)));
+  const modules = Array.from(new Set((permissions || []).map((p) => p.module)));
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +166,7 @@ export function RolesManager() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className="bg-sand/40 border-b border-line text-mist font-medium">
+            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
               <tr>
                 <th className="p-3 text-start">{t("roleNameColumn")}</th>
                 <th className="p-3 text-start">{t("descriptionColumn")}</th>
@@ -178,22 +182,22 @@ export function RolesManager() {
                     {tCommon("loading")}
                   </td>
                 </tr>
-              ) : roles.length === 0 ? (
+              ) : !roles || roles.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-mist">
                     {t("noRolesFound")}
                   </td>
                 </tr>
               ) : (
-                roles.map((r) => (
-                  <tr key={r.id} className="hover:bg-sand/20 transition-colors">
+                (roles || []).map((r) => (
+                  <tr key={r.id} className="hover:bg-brand-wash/50 transition-colors">
                     <td className="p-3 font-semibold text-ink">
                       {r.name}
                     </td>
                     <td className="p-3 text-xs text-mist">{r.description || "—"}</td>
                     <td className="p-3">
                       {r.isSystem ? (
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sand/60 text-ink">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-canvas border border-line text-ink">
                           {t("systemRole")}
                         </span>
                       ) : (
@@ -262,7 +266,7 @@ export function RolesManager() {
                 <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-2">
                   {t("permissionMatrix")}
                 </h3>
-                <div className="space-y-4 border border-line p-4 rounded-xl bg-sand/10 max-h-72 overflow-y-auto">
+                <div className="space-y-4 border border-line p-4 rounded-xl bg-canvas max-h-72 overflow-y-auto">
                   {modules.map((mod) => (
                     <div key={mod} className="space-y-2">
                       <h4 className="text-xs font-bold text-ink uppercase">{mod}</h4>
@@ -357,7 +361,7 @@ export function RolesManager() {
                 <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-2">
                   {t("permissionMatrix")}
                 </h3>
-                <div className="space-y-4 border border-line p-4 rounded-xl bg-sand/10 max-h-72 overflow-y-auto">
+                <div className="space-y-4 border border-line p-4 rounded-xl bg-canvas max-h-72 overflow-y-auto">
                   {modules.map((mod) => (
                     <div key={mod} className="space-y-2">
                       <h4 className="text-xs font-bold text-ink uppercase">{mod}</h4>

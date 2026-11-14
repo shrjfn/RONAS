@@ -30,13 +30,13 @@ type StatusLog = {
 };
 
 const STAGES = [
-  { key: "credentials", labelKey: "stageCredentials" },
-  { key: "culturalReview", labelKey: "stageCulturalReview" },
-  { key: "trialSessions", labelKey: "stageTrialSessions" },
+  { key: "credentials" },
+  { key: "culturalReview" },
+  { key: "trialSessions" },
 ];
 
 export function TherapistStatusPipeline() {
-  const t = useTranslations("Admin.vetting");
+  const tAdmin = useTranslations("Admin");
   const tTherapists = useTranslations("Admin.therapists");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
@@ -54,14 +54,17 @@ export function TherapistStatusPipeline() {
     setLoading(true);
     try {
       const res = await apiFetch<{ ok: boolean; therapists: QueueTherapist[] }>("/api/v1/admin/therapists/queue");
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.therapists)) {
         setQueue(res.therapists);
         if (!selectedId && res.therapists.length > 0) {
           setSelectedId(res.therapists[0].id);
         }
+      } else {
+        setQueue([]);
       }
     } catch (err) {
       console.error("fetch queue error:", err);
+      setQueue([]);
     } finally {
       setLoading(false);
     }
@@ -70,8 +73,10 @@ export function TherapistStatusPipeline() {
   const fetchHistory = useCallback(async (id: string) => {
     try {
       const res = await apiFetch<{ ok: boolean; history: StatusLog[] }>(`/api/v1/admin/therapists/${id}/status-history`);
-      if (res.ok) {
+      if (res.ok && Array.isArray(res.history)) {
         setHistory(res.history);
+      } else {
+        setHistory([]);
       }
     } catch {
       setHistory([]);
@@ -88,7 +93,7 @@ export function TherapistStatusPipeline() {
     }
   }, [selectedId, fetchHistory]);
 
-  const selectedTherapist = queue.find((tItem) => tItem.id === selectedId) || null;
+  const selectedTherapist = (queue || []).find((tItem) => tItem.id === selectedId) || null;
 
   const handleSetStep = async (step: string, outcome: string) => {
     if (!selectedId) return;
@@ -149,15 +154,15 @@ export function TherapistStatusPipeline() {
       {/* Left Roster Column */}
       <div className="lg:col-span-1 space-y-3">
         <h2 className="display text-lg font-bold text-ink mb-2">
-          {t("queueHeading")} ({queue.length})
+          {tTherapists("queueHeading")} ({(queue || []).length})
         </h2>
         {loading ? (
           <div className="card p-6 text-center text-sm text-mist">{tCommon("loading")}</div>
-        ) : queue.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-mist">{t("queueEmpty")}</div>
+        ) : !queue || queue.length === 0 ? (
+          <div className="card p-6 text-center text-sm text-mist">{tTherapists("queueEmpty")}</div>
         ) : (
           <div className="space-y-2">
-            {queue.map((tItem) => {
+            {(queue || []).map((tItem) => {
               const active = tItem.id === selectedId;
               return (
                 <button
@@ -165,8 +170,8 @@ export function TherapistStatusPipeline() {
                   onClick={() => setSelectedId(tItem.id)}
                   className={`card w-full text-start p-4 transition-all ${
                     active
-                      ? "border-brand-deep ring-2 ring-brand-deep/20 bg-sand/30"
-                      : "hover:bg-sand/20"
+                      ? "border-brand-deep ring-2 ring-brand-deep/20 bg-brand-wash"
+                      : "hover:bg-canvas"
                   }`}
                 >
                   <div className="flex justify-between items-start gap-2">
@@ -175,12 +180,12 @@ export function TherapistStatusPipeline() {
                       <div className="text-xs text-mist">{tItem.email}</div>
                     </div>
                     <span
-                      className={`text-xs px-2 py-0.5 rounded font-semibold ${
+                      className={`text-xs px-2 py-0.5 rounded font-semibold border ${
                         tItem.vettingStatus === "approved"
-                          ? "bg-emerald-100 text-emerald-800"
+                          ? "bg-brand-wash text-success-ink border-line"
                           : tItem.vettingStatus === "rejected"
-                          ? "bg-rose-100 text-rose-800"
-                          : "bg-amber-100 text-amber-800"
+                          ? "bg-danger-wash text-danger-ink border-line"
+                          : "bg-canvas text-warning-ink border-line"
                       }`}
                     >
                       {tItem.vettingStatus}
@@ -230,7 +235,7 @@ export function TherapistStatusPipeline() {
               {/* Step Review Pipeline */}
               <div className="mt-6 border-t border-line pt-6">
                 <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-4">
-                  {t("stepsHeading")}
+                  {tTherapists("stepsHeading")}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {STAGES.map((s) => {
@@ -242,16 +247,16 @@ export function TherapistStatusPipeline() {
                         : selectedTherapist.vettingTrialSessions;
 
                     return (
-                      <div key={s.key} className="p-4 rounded-xl border border-line bg-sand/20 space-y-3">
+                      <div key={s.key} className="p-4 rounded-xl border border-line bg-canvas space-y-3">
                         <div className="flex justify-between items-center">
-                          <span className="text-xs font-semibold text-ink">{t(s.labelKey)}</span>
+                          <span className="text-xs font-semibold text-ink">{tAdmin(`step.${s.key}`)}</span>
                           <span
-                            className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                            className={`text-xs px-2 py-0.5 rounded font-medium border ${
                               status === "passed"
-                                ? "bg-emerald-100 text-emerald-800"
+                                ? "bg-brand-wash text-success-ink border-line"
                                 : status === "failed"
-                                ? "bg-rose-100 text-rose-800"
-                                : "bg-amber-100 text-amber-800"
+                                ? "bg-danger-wash text-danger-ink border-line"
+                                : "bg-surface text-warning-ink border-line"
                             }`}
                           >
                             {status}
@@ -261,16 +266,16 @@ export function TherapistStatusPipeline() {
                           <button
                             disabled={updating || status === "passed"}
                             onClick={() => handleSetStep(s.key, "passed")}
-                            className="btn btn-secondary flex-1 text-xs py-1 flex items-center justify-center gap-1 text-emerald-700"
+                            className="btn btn-secondary flex-1 text-xs py-1.5 flex items-center justify-center gap-1 text-success-ink"
                           >
-                            <IconCheck size={12} /> {t("pass")}
+                            <IconCheck size={12} /> {tAdmin("pass")}
                           </button>
                           <button
                             disabled={updating || status === "failed"}
                             onClick={() => handleSetStep(s.key, "failed")}
-                            className="btn btn-secondary flex-1 text-xs py-1 flex items-center justify-center gap-1 text-rose-700"
+                            className="btn btn-secondary flex-1 text-xs py-1.5 flex items-center justify-center gap-1 text-danger-ink"
                           >
-                            <IconClose size={12} /> {t("fail")}
+                            <IconClose size={12} /> {tAdmin("fail")}
                           </button>
                         </div>
                       </div>
@@ -309,7 +314,7 @@ export function TherapistStatusPipeline() {
                   <button
                     disabled={updating}
                     onClick={() => handleUpdateStatus("rejected", "vetting_failed")}
-                    className="btn bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                    className="btn btn-danger text-xs"
                   >
                     {tTherapists("rejectTherapist")}
                   </button>
@@ -322,11 +327,11 @@ export function TherapistStatusPipeline() {
               <h3 className="display text-base font-bold text-ink mb-4">
                 {tTherapists("statusTimeline")}
               </h3>
-              {history.length === 0 ? (
+              {!history || history.length === 0 ? (
                 <p className="text-xs text-mist">{tTherapists("noHistory")}</p>
               ) : (
                 <div className="space-y-4">
-                  {history.map((h) => (
+                  {(history || []).map((h) => (
                     <div key={h.id} className="border-s-2 border-brand-deep ps-4 space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-ink">
