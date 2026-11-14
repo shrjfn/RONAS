@@ -51,6 +51,7 @@ type migration struct {
 var all = []migration{
 	{"00001", "initial schema", syncSchema},
 	{"00002", "super_admin role", addSuperAdminRole},
+	{"00003", "pricing plans", addPricingPlans},
 }
 
 // Version identifies one migration.

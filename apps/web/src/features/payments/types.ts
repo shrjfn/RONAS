@@ -45,7 +45,9 @@ export type SessionModelState = {
   packageUnitPriceCents: number;
   packageTotalCents: number;
   sessionsPerPackage: number;
+  packageValidityDays?: number;
   subscriptionPriceCents: number;
+  sessionsPerPeriod?: number;
   currency: string;
   deliveredSessions: number;
   planReady: boolean;

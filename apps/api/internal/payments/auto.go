@@ -90,9 +90,14 @@ func (s *Service) MaybeActivateAuto(ctx context.Context, clientID uuid.UUID, now
 	if client.StripeCustomerID == nil {
 		return AutoNoCustomer, nil
 	}
-	price, err := payments.SubscriptionPriceForTier(client.BudgetTier)
+	carePlan := s.ActiveCarePlan(ctx)
+	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return AutoFailed, s.store("auto_price", err)
+	}
+	var stripePriceID string
+	if client.BudgetTier == "standard" && carePlan.StripePriceID != nil {
+		stripePriceID = *carePlan.StripePriceID
 	}
 	// Claim the one activation before charging. A concurrent pass that loses the
 	// race updates zero rows and stops here.
@@ -106,7 +111,7 @@ func (s *Service) MaybeActivateAuto(ctx context.Context, clientID uuid.UUID, now
 		return AutoNotEligible, nil
 	}
 	err = off.ActivateOffSession(ctx, billing.ActivateRequest{
-		ClientID: clientID.String(), CustomerID: *client.StripeCustomerID, PriceCents: price, Currency: payments.CarePlan.Currency,
+		ClientID: clientID.String(), CustomerID: *client.StripeCustomerID, PriceCents: price, PriceID: stripePriceID, Currency: carePlan.Currency,
 	})
 	if err == nil {
 		return AutoActivated, nil

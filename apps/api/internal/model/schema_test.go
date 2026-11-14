@@ -47,10 +47,10 @@ func TestParsedModelsHaveTypeTags(t *testing.T) {
 		}
 		seen[parsed.Table] = cols
 	}
-	if len(seen) != 28 {
-		t.Fatalf("parsed %d tables, want 28", len(seen))
+	if len(seen) != 29 {
+		t.Fatalf("parsed %d tables, want 29", len(seen))
 	}
-	for _, name := range []string{"user", "account", "two_factor", "verification", "refresh_tokens", "system_settings", "payment_events"} {
+	for _, name := range []string{"user", "account", "two_factor", "verification", "refresh_tokens", "system_settings", "payment_events", "pricing_plans"} {
 		if _, ok := seen[name]; !ok {
 			t.Fatalf("missing model %s", name)
 		}

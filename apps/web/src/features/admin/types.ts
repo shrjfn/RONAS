@@ -67,3 +67,65 @@ export type AdminOverview = {
     payoutsOwed: number;
   };
 };
+
+export type AdminPlanView = {
+  id: string;
+  key: string;
+  type: "plan" | "package" | "session";
+  name: string;
+  nameFa: string;
+  description: string;
+  descriptionFa: string;
+  priceCents: number;
+  currency: string;
+  interval: string | null;
+  sessionsCount: number;
+  discountBps: number;
+  validityDays: number;
+  active: boolean;
+  stripeProductId: string | null;
+  stripePriceId: string | null;
+  stripeSyncedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminPricingView = {
+  plans: AdminPlanView[];
+  packages: AdminPlanView[];
+  rates: AdminPlanView[];
+  sessionPriceCents: number;
+  currency: string;
+  platformFeeBps: number;
+  tierDiscounts: Record<string, number>;
+  tierMaxPrices: Record<string, number>;
+  stripeConfigured: boolean;
+};
+
+export type PublicPlan = {
+  id: string;
+  key: string;
+  type: string;
+  name: string;
+  nameFa: string;
+  description: string;
+  descriptionFa: string;
+  priceCents: number;
+  currency: string;
+  interval: string | null;
+  sessionsCount: number;
+  discountBps: number;
+  validityDays: number;
+  stripePriceId?: string;
+  stripeProductId?: string;
+};
+
+export type PublicPricing = {
+  plans: PublicPlan[];
+  packages: PublicPlan[];
+  sessionPriceCents: number;
+  currency: string;
+  tierDiscounts: Record<string, number>;
+  tierMaxPrices: Record<string, number>;
+};
+

@@ -365,19 +365,28 @@ func (s *Service) Book(ctx context.Context, userID uuid.UUID, req BookRequest) (
 		}
 		b.PaymentProvider = billing.StoredProvider(plan.gw.ID())
 		if wantsPackage {
+			var pkgPlan model.PricingPlan
+			if err := tx.Where("key = ? AND active = ?", "package_4", true).Take(&pkgPlan).Error; err != nil {
+				pkgPlan = model.PricingPlan{
+					SessionsCount: payments.PackageSessions,
+					DiscountBps:   payments.PackageDiscountBps,
+					ValidityDays:  payments.PackageValidityDays,
+				}
+			}
 			unit, err := cents32(plan.priceCents)
 			if err != nil {
 				return err
 			}
-			total, err := cents32(plan.priceCents * payments.PackageSessions)
+			total, err := cents32(plan.priceCents * int64(pkgPlan.SessionsCount))
 			if err != nil {
 				return err
 			}
+			expiresAt := now.Add(time.Duration(pkgPlan.ValidityDays) * 24 * time.Hour)
 			pkg := model.SessionPackage{
 				ID: uuid.New(), ClientID: client.ID, TherapistID: therapist.ID,
-				SessionsTotal: payments.PackageSessions, SessionPriceCents: unit, PriceCents: total,
+				SessionsTotal: pkgPlan.SessionsCount, SessionPriceCents: unit, PriceCents: total,
 				Currency: therapist.Currency, Status: "pending", AutoRenew: in.autoRenew,
-				ExpiresAt: payments.PackageExpiresAt(now), CreatedAt: now, UpdatedAt: now,
+				ExpiresAt: expiresAt, CreatedAt: now, UpdatedAt: now,
 			}
 			if err := tx.Create(&pkg).Error; err != nil {
 				return err
@@ -466,10 +475,18 @@ func (s *Service) charge(ctx context.Context, in bookInput, plan payPlan, client
 		ExpiresAt: now.Add(CheckoutHoldTTL),
 	}
 	if wantsPackage && out.packageID != nil {
+		var pkgPlan model.PricingPlan
+		sessionsCount := int64(payments.PackageSessions)
+		if err := s.db.WithContext(ctx).Where("key = ? AND active = ?", "package_4", true).Take(&pkgPlan).Error; err == nil {
+			sessionsCount = int64(pkgPlan.SessionsCount)
+			if client.BudgetTier == "standard" && pkgPlan.StripePriceID != nil {
+				checkout.PriceID = *pkgPlan.StripePriceID
+			}
+		}
 		checkout.Kind = billing.KindPackage
 		checkout.PackageID = out.packageID.String()
-		checkout.AmountCents = plan.priceCents * payments.PackageSessions
-		checkout.Description = fmt.Sprintf("Therapy package — %d sessions", payments.PackageSessions)
+		checkout.AmountCents = plan.priceCents * sessionsCount
+		checkout.Description = fmt.Sprintf("Therapy package — %d sessions", sessionsCount)
 	}
 	// A destination charge sends the therapist's share straight to their payout
 	// account. A part-gifted session cannot ride one: the therapist is owed their

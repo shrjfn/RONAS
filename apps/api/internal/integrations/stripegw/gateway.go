@@ -69,6 +69,7 @@ var (
 	_ billing.PortalGateway       = (*Gateway)(nil)
 	_ billing.ConnectGateway      = (*Gateway)(nil)
 	_ billing.OffSessionGateway   = (*Gateway)(nil)
+	_ billing.PlanSyncer          = (*Gateway)(nil)
 )
 
 // ID is stripe.
@@ -142,16 +143,21 @@ func (g *Gateway) CreateCheckout(ctx context.Context, in billing.Checkout) (bill
 		meta["groupMembershipId"] = in.GroupMembershipID
 	}
 	intent := &stripe.CheckoutSessionCreatePaymentIntentDataParams{Metadata: meta}
+	lineItem := &stripe.CheckoutSessionCreateLineItemParams{
+		Quantity: stripe.Int64(1),
+	}
+	if in.PriceID != "" && in.PayoutAccountID == "" {
+		lineItem.Price = stripe.String(in.PriceID)
+	} else {
+		lineItem.PriceData = &stripe.CheckoutSessionCreateLineItemPriceDataParams{
+			Currency:    stripe.String(lower(in.Currency)),
+			UnitAmount:  stripe.Int64(in.AmountCents),
+			ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{Name: stripe.String(in.Description)},
+		}
+	}
 	params := &stripe.CheckoutSessionCreateParams{
-		Mode: stripe.String(string(stripe.CheckoutSessionModePayment)),
-		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{{
-			Quantity: stripe.Int64(1),
-			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
-				Currency:    stripe.String(lower(in.Currency)),
-				UnitAmount:  stripe.Int64(in.AmountCents),
-				ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{Name: stripe.String(in.Description)},
-			},
-		}},
+		Mode:              stripe.String(string(stripe.CheckoutSessionModePayment)),
+		LineItems:         []*stripe.CheckoutSessionCreateLineItemParams{lineItem},
 		Metadata:          meta,
 		PaymentIntentData: intent,
 		SuccessURL:        stripe.String(in.SuccessURL),
@@ -213,18 +219,23 @@ func (g *Gateway) CreateSubscriptionCheckout(ctx context.Context, in billing.Sub
 		meta["recurringStartsAtMs"] = itoa(r.StartsAtMs)
 		meta["recurringFormat"] = r.Format
 	}
+	lineItem := &stripe.CheckoutSessionCreateLineItemParams{
+		Quantity: stripe.Int64(1),
+	}
+	if in.PriceID != "" {
+		lineItem.Price = stripe.String(in.PriceID)
+	} else {
+		lineItem.PriceData = &stripe.CheckoutSessionCreateLineItemPriceDataParams{
+			Currency:    stripe.String(lower(in.Currency)),
+			UnitAmount:  stripe.Int64(in.PriceCents),
+			Recurring:   &stripe.CheckoutSessionCreateLineItemPriceDataRecurringParams{Interval: stripe.String("month")},
+			ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{Name: stripe.String(in.Description)},
+		}
+	}
 	s, err := cl.V1CheckoutSessions.Create(ctx, &stripe.CheckoutSessionCreateParams{
-		Mode:     stripe.String(string(stripe.CheckoutSessionModeSubscription)),
-		Customer: stripe.String(customerID),
-		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{{
-			Quantity: stripe.Int64(1),
-			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
-				Currency:    stripe.String(lower(in.Currency)),
-				UnitAmount:  stripe.Int64(in.PriceCents),
-				Recurring:   &stripe.CheckoutSessionCreateLineItemPriceDataRecurringParams{Interval: stripe.String("month")},
-				ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{Name: stripe.String(in.Description)},
-			},
-		}},
+		Mode:             stripe.String(string(stripe.CheckoutSessionModeSubscription)),
+		Customer:         stripe.String(customerID),
+		LineItems:        []*stripe.CheckoutSessionCreateLineItemParams{lineItem},
 		Metadata:         meta,
 		SubscriptionData: &stripe.CheckoutSessionCreateSubscriptionDataParams{Metadata: meta},
 		SuccessURL:       stripe.String(in.SuccessURL),
@@ -357,26 +368,31 @@ func (g *Gateway) ActivateOffSession(ctx context.Context, in billing.ActivateReq
 	if err != nil {
 		return err
 	}
-	product := creds.CareProductID
-	if product == "" {
-		product = DefaultCareProduct
+	subItem := &stripe.SubscriptionCreateItemParams{
+		Quantity: stripe.Int64(1),
 	}
-	if _, err := cl.V1Products.Retrieve(ctx, product, nil); err != nil {
-		if _, cerr := cl.V1Products.Create(ctx, &stripe.ProductCreateParams{
-			ID: stripe.String(product), Name: stripe.String("RONAS Care monthly plan"),
-		}); cerr != nil {
-			return ErrRequest
+	if in.PriceID != "" {
+		subItem.Price = stripe.String(in.PriceID)
+	} else {
+		product := creds.CareProductID
+		if product == "" {
+			product = DefaultCareProduct
+		}
+		if _, err := cl.V1Products.Retrieve(ctx, product, nil); err != nil {
+			if _, cerr := cl.V1Products.Create(ctx, &stripe.ProductCreateParams{
+				ID: stripe.String(product), Name: stripe.String("RONAS Care monthly plan"),
+			}); cerr != nil {
+				return ErrRequest
+			}
+		}
+		subItem.PriceData = &stripe.SubscriptionCreateItemPriceDataParams{
+			Currency: stripe.String(lower(in.Currency)), Product: stripe.String(product), UnitAmount: stripe.Int64(in.PriceCents),
+			Recurring: &stripe.SubscriptionCreateItemPriceDataRecurringParams{Interval: stripe.String("month")},
 		}
 	}
 	params := &stripe.SubscriptionCreateParams{
-		Customer: stripe.String(in.CustomerID),
-		Items: []*stripe.SubscriptionCreateItemParams{{
-			Quantity: stripe.Int64(1),
-			PriceData: &stripe.SubscriptionCreateItemPriceDataParams{
-				Currency: stripe.String(lower(in.Currency)), Product: stripe.String(product), UnitAmount: stripe.Int64(in.PriceCents),
-				Recurring: &stripe.SubscriptionCreateItemPriceDataRecurringParams{Interval: stripe.String("month")},
-			},
-		}},
+		Customer:             stripe.String(in.CustomerID),
+		Items:                []*stripe.SubscriptionCreateItemParams{subItem},
 		DefaultPaymentMethod: stripe.String(method),
 		OffSession:           stripe.Bool(true),
 		PaymentBehavior:      stripe.String("error_if_incomplete"),
@@ -407,4 +423,107 @@ func (g *Gateway) offSessionMethod(ctx context.Context, cl *stripe.Client, custo
 		return pm.ID, nil
 	}
 	return "", billing.ErrNoPaymentMethod
+}
+
+// SyncPlan creates or updates the Stripe Product and Price for a plan or package.
+func (g *Gateway) SyncPlan(ctx context.Context, item billing.PlanSyncItem) (billing.PlanSyncResult, error) {
+	cl, _, err := g.client(ctx)
+	if err != nil {
+		if errors.Is(err, ErrUnconfigured) {
+			return billing.PlanSyncResult{}, billing.ErrNotConfigured
+		}
+		return billing.PlanSyncResult{}, billing.ErrGatewayUnavailable
+	}
+
+	meta := map[string]string{
+		"key":  item.Key,
+		"type": item.Type,
+	}
+	for k, v := range item.Metadata {
+		meta[k] = v
+	}
+
+	productID := item.ExistingProductID
+	if productID != "" {
+		prod, err := cl.V1Products.Retrieve(ctx, productID, nil)
+		if err == nil && prod != nil {
+			updateParams := &stripe.ProductUpdateParams{
+				Name:        stripe.String(item.Name),
+				Description: stripe.String(item.Description),
+				Active:      stripe.Bool(true),
+				Metadata:    meta,
+			}
+			_, _ = cl.V1Products.Update(ctx, productID, updateParams)
+		} else {
+			productID = ""
+		}
+	}
+
+	if productID == "" {
+		prodParams := &stripe.ProductCreateParams{
+			Name:        stripe.String(item.Name),
+			Description: stripe.String(item.Description),
+			Active:      stripe.Bool(true),
+			Metadata:    meta,
+		}
+		newProd, err := cl.V1Products.Create(ctx, prodParams)
+		if err != nil {
+			return billing.PlanSyncResult{}, ErrRequest
+		}
+		productID = newProd.ID
+	}
+
+	priceID := item.ExistingPriceID
+	needNewPrice := priceID == ""
+
+	if priceID != "" {
+		price, err := cl.V1Prices.Retrieve(ctx, priceID, nil)
+		if err != nil || price == nil || !price.Active {
+			needNewPrice = true
+		} else {
+			matchesAmount := price.UnitAmount == item.AmountCents
+			matchesCurrency := strings.EqualFold(string(price.Currency), item.Currency)
+			matchesRecurring := true
+			if item.Recurring {
+				matchesRecurring = price.Recurring != nil && string(price.Recurring.Interval) == item.Interval
+			} else {
+				matchesRecurring = price.Recurring == nil
+			}
+
+			if !matchesAmount || !matchesCurrency || !matchesRecurring {
+				_, _ = cl.V1Prices.Update(ctx, priceID, &stripe.PriceUpdateParams{
+					Active: stripe.Bool(false),
+				})
+				needNewPrice = true
+			}
+		}
+	}
+
+	if needNewPrice {
+		priceParams := &stripe.PriceCreateParams{
+			Product:    stripe.String(productID),
+			UnitAmount: stripe.Int64(item.AmountCents),
+			Currency:   stripe.String(lower(item.Currency)),
+			Metadata:   meta,
+		}
+		if item.Recurring {
+			interval := item.Interval
+			if interval == "" {
+				interval = "month"
+			}
+			priceParams.Recurring = &stripe.PriceCreateRecurringParams{
+				Interval: stripe.String(interval),
+			}
+		}
+		newPrice, err := cl.V1Prices.Create(ctx, priceParams)
+		if err != nil {
+			return billing.PlanSyncResult{}, ErrRequest
+		}
+		priceID = newPrice.ID
+	}
+
+	return billing.PlanSyncResult{
+		ProductID: productID,
+		PriceID:   priceID,
+	}, nil
 }

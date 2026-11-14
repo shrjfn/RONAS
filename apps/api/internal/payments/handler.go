@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
@@ -48,11 +49,18 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.POST("/gift-codes/preview", client, h.giftPreview)
 	v1.GET("/bookings/:id/manual-payment", client, h.bookingQuote)
 
+	v1.GET("/pricing", h.getPricing)
+
 	v1.GET("/admin/settings", admin, h.getSettings)
 	v1.PUT("/admin/settings", admin, h.putSettings)
 	v1.GET("/admin/gift-codes", admin, h.listGifts)
 	v1.POST("/admin/gift-codes", admin, h.issueGift)
 	v1.POST("/admin/gift-codes/:id/void", admin, h.voidGift)
+	v1.GET("/admin/pricing", admin, h.getAdminPricing)
+	v1.PUT("/admin/pricing/plans/:id", admin, h.updatePricingPlan)
+	v1.POST("/admin/pricing/plans/:id/sync", admin, h.syncPricingPlan)
+	v1.POST("/admin/pricing/sync", admin, h.syncAllPricingPlans)
+	v1.PUT("/admin/pricing/tiers", admin, h.updatePricingTiers)
 
 	r.POST("/api/stripe/webhook", h.stripeWebhook)
 	r.POST("/api/paypal/webhook", h.paypalWebhook)
@@ -87,7 +95,7 @@ func fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusConflict, "already_subscribed")
 	case errors.Is(err, ErrAlreadyCovered):
 		httpserver.WriteError(c, http.StatusConflict, "already_covered")
-	case errors.Is(err, ErrNotConfigured):
+	case errors.Is(err, ErrNotConfigured), errors.Is(err, billing.ErrNotConfigured):
 		httpserver.WriteError(c, http.StatusServiceUnavailable, "not_configured")
 	case errors.Is(err, billing.ErrGatewayUnavailable):
 		httpserver.WriteError(c, http.StatusBadRequest, "gateway_unavailable")
@@ -403,4 +411,96 @@ func (h *Handler) webhook(c *gin.Context, provider string) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"received": true})
+}
+
+func (h *Handler) getPricing(c *gin.Context) {
+	res, err := h.svc.GetPricing(c.Request.Context())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok":                true,
+		"plans":             res.Plans,
+		"packages":          res.Packages,
+		"sessionPriceCents": res.SessionPriceCents,
+		"currency":          res.Currency,
+		"tierDiscounts":     res.TierDiscounts,
+		"tierMaxPrices":     res.TierMaxPrices,
+	})
+}
+
+func (h *Handler) getAdminPricing(c *gin.Context) {
+	res, err := h.svc.GetAdminPricing(c.Request.Context())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok":                true,
+		"plans":             res.Plans,
+		"packages":          res.Packages,
+		"rates":             res.Rates,
+		"sessionPriceCents": res.SessionPriceCents,
+		"currency":          res.Currency,
+		"platformFeeBps":    res.PlatformFeeBps,
+		"tierDiscounts":     res.TierDiscounts,
+		"tierMaxPrices":     res.TierMaxPrices,
+		"stripeConfigured":  res.StripeConfigured,
+	})
+}
+
+func (h *Handler) updatePricingPlan(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		fail(c, ErrInvalid)
+		return
+	}
+	var patch UpdatePlanPatch
+	if err := c.ShouldBindJSON(&patch); err != nil {
+		fail(c, ErrInvalid)
+		return
+	}
+	plan, err := h.svc.UpdatePricingPlan(c.Request.Context(), id, patch)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "plan": plan})
+}
+
+func (h *Handler) syncPricingPlan(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		fail(c, ErrInvalid)
+		return
+	}
+	plan, err := h.svc.SyncPricingPlan(c.Request.Context(), id)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "plan": plan})
+}
+
+func (h *Handler) syncAllPricingPlans(c *gin.Context) {
+	plans, err := h.svc.SyncAllPricingPlans(c.Request.Context())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "plans": plans})
+}
+
+func (h *Handler) updatePricingTiers(c *gin.Context) {
+	var patch TierConfigPatch
+	if err := c.ShouldBindJSON(&patch); err != nil {
+		fail(c, ErrInvalid)
+		return
+	}
+	if err := h.svc.UpdateTierConfig(c.Request.Context(), patch); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

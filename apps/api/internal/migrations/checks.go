@@ -64,6 +64,7 @@ var checks = []check{
 	oneOf("client_reports", "status", "open", "in_review", "resolved"),
 	oneOf("gift_codes", "status", "active", "void"),
 	oneOf("gift_redemptions", "status", "held", "consumed", "released"),
+	oneOf("pricing_plans", "type", "plan", "package", "session"),
 
 	// A Care plan bills through exactly one provider and keeps that provider's id.
 	{

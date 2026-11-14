@@ -59,6 +59,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Admin.nav.sections.money",
     items: [
+      { label: "Admin.nav.pricing", href: "/admin/pricing", icon: IconChart },
       { label: "Admin.nav.payments", href: "/admin/settings", icon: IconCard },
       { label: "Admin.nav.giftCodes", href: "/admin/gift-codes", icon: IconGift },
     ],

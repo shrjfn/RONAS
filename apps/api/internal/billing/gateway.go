@@ -56,6 +56,8 @@ type Checkout struct {
 	Description string
 	AmountCents int64
 	Currency    string
+	// PriceID is an optional pre-synced gateway price ID (e.g. Stripe Price ID).
+	PriceID string
 	// PlatformFeeCents and TherapistPayoutCents are the split of the per-session price.
 	PlatformFeeCents     int64
 	TherapistPayoutCents int64
@@ -185,6 +187,8 @@ type SubscriptionCheckout struct {
 	CustomerID string
 	PriceCents int64
 	Currency   string
+	// PriceID is an optional pre-synced gateway price ID (e.g. Stripe Price ID).
+	PriceID string
 	// Description is a generic product line with no client data.
 	Description string
 	Recurring   *Recurring
@@ -245,6 +249,34 @@ type ActivateRequest struct {
 	CustomerID string
 	PriceCents int64
 	Currency   string
+	// PriceID is an optional pre-synced gateway price ID (e.g. Stripe Price ID).
+	PriceID string
+}
+
+// PlanSyncItem is what a gateway needs to sync a plan or package item.
+type PlanSyncItem struct {
+	Key               string
+	Type              string
+	Name              string
+	Description       string
+	AmountCents       int64
+	Currency          string
+	Recurring         bool
+	Interval          string
+	ExistingProductID string
+	ExistingPriceID   string
+	Metadata          map[string]string
+}
+
+// PlanSyncResult is the resulting provider product and price IDs.
+type PlanSyncResult struct {
+	ProductID string
+	PriceID   string
+}
+
+// PlanSyncer is a gateway that can create/sync products and prices.
+type PlanSyncer interface {
+	SyncPlan(ctx context.Context, item PlanSyncItem) (PlanSyncResult, error)
 }
 
 // OffSessionGateway can start a plan without the client present.

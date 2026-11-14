@@ -59,11 +59,12 @@ func (s *Service) PlanManualQuote(ctx context.Context, userID uuid.UUID, plan st
 	case "":
 		return s.manualQuote(ctx, billing.ManualGeneral, client.ID, nil, "", "itemGeneral")
 	case "care", "care_monthly":
-		price, err := payments.SubscriptionPriceForTier(client.BudgetTier)
+		carePlan := s.ActiveCarePlan(ctx)
+		price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
 		if err != nil {
 			return ManualQuote{}, s.store("manual_plan_price", err)
 		}
-		return s.manualQuote(ctx, billing.ManualPlan, client.ID, &price, payments.CarePlan.Currency, "itemPlan")
+		return s.manualQuote(ctx, billing.ManualPlan, client.ID, &price, carePlan.Currency, "itemPlan")
 	}
 	return ManualQuote{}, ErrInvalid
 }

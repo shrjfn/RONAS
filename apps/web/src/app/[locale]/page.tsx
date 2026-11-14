@@ -8,12 +8,11 @@ import { RevealSection } from "@/components/motion/reveal-section";
 import { PostCard } from "@/features/blog/components/post-card";
 import { listPosts } from "@/features/blog/queries";
 import type { Locale } from "@/i18n/routing";
+import { apiFetch } from "@/lib/api";
+import type { PublicPricing } from "@/features/admin/types";
 import {
   LIST_SESSION_PRICE_CENTS,
   SESSION_PACKAGE,
-  applySlidingScale,
-  packagePriceCents,
-  packageSessionPriceCents,
 } from "@/features/payments/pricing";
 import {
   IconCheck,
@@ -65,17 +64,26 @@ export default async function LandingPage({
     answer: t(`faq.items.${key}.a`),
   }));
 
+  // Load centralized pricing from the API, falling back to schema defaults.
+  const pricingRes = await apiFetch<PublicPricing>("/api/v1/pricing");
+  const sessionRateCents = pricingRes.ok ? pricingRes.sessionPriceCents : LIST_SESSION_PRICE_CENTS;
+  const activePkg = pricingRes.ok && pricingRes.packages.length > 0 ? pricingRes.packages[0] : null;
+  const pkgSessions = activePkg ? activePkg.sessionsCount : SESSION_PACKAGE.sessions;
+  const pkgDiscountBps = activePkg ? activePkg.discountBps : SESSION_PACKAGE.discountBps;
+  const reducedDiscountBps = pricingRes.ok && pricingRes.tierDiscounts["reduced"] ? pricingRes.tierDiscounts["reduced"] : 2000;
+
   // Every advertised figure is derived from the billing engine rather than
   // typed in, so the pricing section cannot drift away from what a client is
   // actually charged. `money` prints major units, hence the /100.
   const dollars = (cents: number) => money.format(cents / 100);
-  const packageUnitCents = packageSessionPriceCents(LIST_SESSION_PRICE_CENTS, "standard");
+  const packageUnitCents = sessionRateCents - Math.ceil((sessionRateCents * pkgDiscountBps) / 10000);
+  const packageTotalCents = packageUnitCents * pkgSessions;
   // "For students" is the `reduced` budget tier, not a separate price list.
-  const studentCents = applySlidingScale(LIST_SESSION_PRICE_CENTS, "reduced");
+  const studentCents = sessionRateCents - Math.ceil((sessionRateCents * reducedDiscountBps) / 10000);
 
   // `unit` labels the headline figure, and has to be carried per tier rather
   // than inferred: the package headline is a total for all
-  // `SESSION_PACKAGE.sessions`, not a per-session rate like the others.
+  // sessions, not a per-session rate like the others.
   const rates = [
     {
       key: "intro",
@@ -87,14 +95,14 @@ export default async function LandingPage({
     {
       key: "single",
       detail: t("pricing.tiers.single.detail"),
-      price: dollars(LIST_SESSION_PRICE_CENTS),
+      price: dollars(sessionRateCents),
       unit: t("pricing.perSession"),
       note: null,
     },
     {
       key: "package",
-      detail: t("pricing.packageDetail", { count: num.format(SESSION_PACKAGE.sessions) }),
-      price: dollars(packagePriceCents(LIST_SESSION_PRICE_CENTS, "standard")),
+      detail: t("pricing.packageDetail", { count: num.format(pkgSessions) }),
+      price: dollars(packageTotalCents),
       unit: t("pricing.total"),
       note: `${t("pricing.packagePerSession")} ${dollars(packageUnitCents)}`,
     },
@@ -396,11 +404,10 @@ export default async function LandingPage({
                       className="flex flex-col"
                     >
                       <div
-                        className={`group flex w-56 flex-1 flex-col rounded-card border transition-all duration-300 ${
-                          isSingleSession
+                        className={`group flex w-56 flex-1 flex-col rounded-card border transition-all duration-300 ${isSingleSession
                             ? "border-brand bg-gradient-to-br from-surface via-surface to-brand-wash shadow-lg ring-1 ring-brand/10"
                             : "border-line bg-surface hover:border-line-strong hover:shadow-md"
-                        }`}
+                          }`}
                       >
                         {/* Price tier header */}
                         <div className="flex flex-col border-b border-line/50 px-5 py-4">
@@ -424,9 +431,8 @@ export default async function LandingPage({
                         {/* Price display */}
                         <div className="flex items-baseline gap-2 px-5 py-5">
                           <span
-                            className={`${
-                              isSingleSession ? "text-brand" : "text-ink"
-                            } display text-3xl leading-none`}
+                            className={`${isSingleSession ? "text-brand" : "text-ink"
+                              } display text-3xl leading-none`}
                           >
                             {rate.price}
                           </span>
@@ -448,10 +454,10 @@ export default async function LandingPage({
                               <s className="text-mist/50">
                                 <span className="sr-only">
                                   {t("pricing.insteadOf", {
-                                    price: dollars(LIST_SESSION_PRICE_CENTS),
+                                    price: dollars(sessionRateCents),
                                   })}
                                 </span>
-                                <span aria-hidden>{dollars(LIST_SESSION_PRICE_CENTS)}</span>
+                                <span aria-hidden>{dollars(sessionRateCents)}</span>
                               </s>
                             </p>
                           </div>
@@ -462,11 +468,10 @@ export default async function LandingPage({
                         <div className="px-5 py-3">
                           <Link
                             href="/onboarding"
-                            className={`block w-full rounded-btn py-2.5 text-center text-xs font-semibold transition-all ${
-                              isSingleSession
+                            className={`block w-full rounded-btn py-2.5 text-center text-xs font-semibold transition-all ${isSingleSession
                                 ? "bg-brand text-on-brand shadow-md hover:bg-brand-deep hover:shadow-lg"
                                 : "border border-line bg-surface text-ink hover:border-brand hover:text-brand"
-                            }`}
+                              }`}
                           >
                             {t("pricing.choose")}
                           </Link>

@@ -116,6 +116,18 @@ func (f *fakeStripe) serve(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"id": id, "object": "checkout.session", "url": "https://checkout.stripe.test/c/" + id})
 	case r.Method == http.MethodPost && p == "/v1/customers":
 		writeJSON(w, 200, map[string]any{"id": f.next("cus_test"), "object": "customer"})
+	case r.Method == http.MethodPost && p == "/v1/products":
+		id := f.next("prod_test")
+		writeJSON(w, 200, map[string]any{"id": id, "object": "product", "active": true})
+	case (r.Method == http.MethodGet || r.Method == http.MethodPost) && strings.HasPrefix(p, "/v1/products/"):
+		id := strings.TrimPrefix(p, "/v1/products/")
+		writeJSON(w, 200, map[string]any{"id": id, "object": "product", "active": true})
+	case r.Method == http.MethodPost && p == "/v1/prices":
+		id := f.next("price_test")
+		writeJSON(w, 200, map[string]any{"id": id, "object": "price", "active": true, "unit_amount": 12900, "currency": "usd"})
+	case (r.Method == http.MethodGet || r.Method == http.MethodPost) && strings.HasPrefix(p, "/v1/prices/"):
+		id := strings.TrimPrefix(p, "/v1/prices/")
+		writeJSON(w, 200, map[string]any{"id": id, "object": "price", "active": true, "unit_amount": 12900, "currency": "usd"})
 	case r.Method == http.MethodPost && p == "/v1/billing_portal/sessions":
 		writeJSON(w, 200, map[string]any{"id": "bps_1", "object": "billing_portal.session", "url": "https://billing.stripe.test/p/1"})
 	case r.Method == http.MethodPost && p == "/v1/accounts":

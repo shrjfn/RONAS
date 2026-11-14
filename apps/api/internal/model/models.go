@@ -33,5 +33,6 @@ func All() []any {
 		&GiftRedemption{},
 		&SystemSetting{},
 		&PaymentEvent{},
+		&PricingPlan{},
 	}
 }

@@ -199,12 +199,12 @@ export default async function BookPage({
             seriesBySlot={seriesBySlot}
             timezone={profile.timezone}
             sessionPrice={money(locale, state.singlePriceCents, state.currency)}
-            planPrice={money(locale, state.subscriptionPriceCents, CARE_PLAN.currency)}
-            sessionsPerPeriod={CARE_PLAN.sessionsPerPeriod}
+            planPrice={money(locale, state.subscriptionPriceCents, state.currency || CARE_PLAN.currency)}
+            sessionsPerPeriod={state.sessionsPerPeriod ?? CARE_PLAN.sessionsPerPeriod}
             packagePrice={money(locale, state.packageTotalCents, state.currency)}
             packageSessionPrice={money(locale, state.packageUnitPriceCents, state.currency)}
             sessionsPerPackage={state.sessionsPerPackage}
-            packageValidityDays={SESSION_PACKAGE.validityDays}
+            packageValidityDays={state.packageValidityDays ?? SESSION_PACKAGE.validityDays}
             packageCreditsRemaining={state.packageRemaining}
             recurringWeeks={RECURRING_WEEKS}
             autoRenewOptIn={state.autoRenewOptIn}

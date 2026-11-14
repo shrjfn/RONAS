@@ -669,6 +669,7 @@
       "cockpit": "Cockpit",
       "therapists": "Therapists",
       "inbox": "Care-team inbox",
+      "pricing": "Pricing & plans",
       "payments": "Payment settings",
       "giftCodes": "Gift codes",
       "marketing": "Marketing",
@@ -741,6 +742,74 @@
     },
     "marketing": {
       "heading": "Marketing templates"
+    },
+    "pricing": {
+      "heading": "Pricing & packages",
+      "note": "Manage subscription plans, prepaid packages, and pricing rules. Synchronize items directly with Stripe to ensure checkout Price IDs stay consistent.",
+      "syncAll": "Sync all with Stripe",
+      "syncingAll": "Syncing all…",
+      "syncSuccess": "Synced with Stripe successfully.",
+      "syncAllSuccess": "All active plans synced with Stripe.",
+      "saveSuccess": "Pricing updated successfully.",
+      "saveError": "Failed to update pricing. Please check the values.",
+      "syncError": "Failed to sync with Stripe. Make sure Stripe is configured in settings.",
+      "stripeStatus": "Stripe Gateway",
+      "stripeActive": "Configured & Ready",
+      "stripeInactive": "Not configured — sync disabled",
+      "sections": {
+        "plans": "Subscription plans",
+        "plansNote": "Recurring memberships billed monthly with automated recurring credit allocation.",
+        "packages": "Prepaid packages",
+        "packagesNote": "Multi-session bundles offering upfront discounts before conversion to monthly plans.",
+        "tiers": "Budget tiers & platform fees",
+        "tiersNote": "Sliding scale discounts and maximum matching price caps per tier."
+      },
+      "table": {
+        "name": "Item name",
+        "type": "Type",
+        "price": "Price",
+        "details": "Details",
+        "stripeStatus": "Stripe sync",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "synced": "Synced",
+        "unsynced": "Unsynced"
+      },
+      "actions": {
+        "edit": "Edit",
+        "sync": "Sync",
+        "syncing": "Syncing…",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "editModal": {
+        "title": "Edit pricing item",
+        "nameEn": "Name (English)",
+        "nameFa": "Name (Persian)",
+        "descriptionEn": "Description (English)",
+        "descriptionFa": "Description (Persian)",
+        "price": "Price (USD)",
+        "sessions": "Sessions count",
+        "discount": "Package discount (%)",
+        "validity": "Validity (days)",
+        "active": "Item is active and available"
+      },
+      "tiers": {
+        "sessionRate": "List session rate (USD)",
+        "platformFee": "Platform fee (%)",
+        "standard": "Standard tier",
+        "reduced": "Reduced / Student tier",
+        "sliding": "Sliding scale tier",
+        "discount": "Discount (%)",
+        "maxPrice": "Max matching rate (USD)",
+        "save": "Save pricing rules",
+        "saving": "Saving…"
+      }
     },
     "settings": {
       "heading": "Payment settings",

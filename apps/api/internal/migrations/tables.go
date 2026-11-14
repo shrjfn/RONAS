@@ -20,6 +20,7 @@ func syncSchema(tx *gorm.DB) error {
 		{"foreign keys", addForeignKeys},
 		{"check constraints", addChecks},
 		{"column comments", addComments},
+		{"pricing plans seed", seedDefaultPricingPlans},
 	} {
 		if err := step.run(tx); err != nil {
 			return wrap(step.name, err)

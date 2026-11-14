@@ -839,3 +839,101 @@ Token missing, shorter than 32 characters, or unknown: 404 empty body. Success i
 Non-production only. Replaces the dev gallery. 404 `{ "error": "not found" }` when `NODE_ENV` is `production`.
 
 No query: HTML index of every registry template in `fa` and `en`. Query `t` is the template name, `l` is `fa` or else `en`, `format=text` returns plain text, otherwise HTML. Unknown `t`: 404 `{ "error": "unknown template", "known": [...] }`. This route renders templates. It is not a product send-site.
+
+## Pricing and Packages
+
+### `GET /api/v1/pricing`
+
+Public, no auth. Returns the active plans, packages, baseline session rate, and budget tier discounts/caps for client-facing displays (landing page, plan picker, booking).
+
+Success:
+```json
+{
+  "ok": true,
+  "plans": [
+    {
+      "id": "uuid",
+      "key": "care_monthly",
+      "type": "plan",
+      "name": "RONAS Care",
+      "nameFa": "روناس کِر",
+      "description": "...",
+      "descriptionFa": "...",
+      "priceCents": 12900,
+      "currency": "USD",
+      "interval": "month",
+      "sessionsCount": 4,
+      "discountBps": 0,
+      "validityDays": 30,
+      "stripePriceId": "price_...",
+      "stripeProductId": "prod_..."
+    }
+  ],
+  "packages": [
+    {
+      "id": "uuid",
+      "key": "package_4",
+      "type": "package",
+      "name": "4-Session Package",
+      "nameFa": "بسته ۴ جلسه‌ای",
+      "priceCents": 18000,
+      "currency": "USD",
+      "interval": null,
+      "sessionsCount": 4,
+      "discountBps": 1000,
+      "validityDays": 120,
+      "stripePriceId": "price_...",
+      "stripeProductId": "prod_..."
+    }
+  ],
+  "sessionPriceCents": 5000,
+  "currency": "USD",
+  "tierDiscounts": {
+    "standard": 0,
+    "reduced": 2000,
+    "sliding": 4000
+  },
+  "tierMaxPrices": {
+    "standard": 6500,
+    "reduced": 5000,
+    "sliding": 4000
+  }
+}
+```
+
+### `GET /api/v1/admin/pricing`
+
+Admin JWT (`role=admin` or `role=super_admin`). Returns full pricing configuration including inactive items, Stripe configuration status, and fee parameters.
+
+Success `{ ok: true, plans, packages, rates, sessionPriceCents, currency, platformFeeBps, tierDiscounts, tierMaxPrices, stripeConfigured }`.
+Errors: `unauthorized`.
+
+### `PUT /api/v1/admin/pricing/plans/:id`
+
+Admin JWT. Updates an existing plan or package. If amount or interval changes, it marks the plan as needing Stripe sync.
+
+Body: optional fields `{ name, nameFa, description, descriptionFa, priceCents, sessionsCount, discountBps, validityDays, active }`.
+Success: `{ ok: true, plan }`.
+Errors: `unauthorized`, `not_found`, `invalid`.
+
+### `POST /api/v1/admin/pricing/plans/:id/sync`
+
+Admin JWT. Syncs a specific plan or package with Stripe (creates/updates Stripe Product and creates/activates Price ID, archiving previous Price IDs if amount/interval changed).
+
+Success: `{ ok: true, plan }`.
+Errors: `unauthorized`, `not_found`, `gateway_unavailable`.
+
+### `POST /api/v1/admin/pricing/sync`
+
+Admin JWT. Syncs all active plans and packages with Stripe.
+
+Success: `{ ok: true, plans }`.
+Errors: `unauthorized`, `gateway_unavailable`.
+
+### `PUT /api/v1/admin/pricing/tiers`
+
+Admin JWT. Updates system baseline session price, platform fee bps, budget tier sliding discounts, and tier matching price caps.
+
+Body: `{ sessionPriceCents, platformFeeBps, tierDiscounts, tierMaxPrices }`.
+Success: `{ ok: true }`.
+Errors: `unauthorized`, `invalid`.

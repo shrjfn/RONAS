@@ -65,7 +65,9 @@ type ModelState struct {
 	PackageUnitPriceCents  int64  `json:"packageUnitPriceCents"`
 	PackageTotalCents      int64  `json:"packageTotalCents"`
 	SessionsPerPackage     int    `json:"sessionsPerPackage"`
+	PackageValidityDays    int    `json:"packageValidityDays"`
 	SubscriptionPriceCents int64  `json:"subscriptionPriceCents"`
+	SessionsPerPeriod      int    `json:"sessionsPerPeriod"`
 	Currency               string `json:"currency"`
 	DeliveredSessions      int    `json:"deliveredSessions"`
 	PlanReady              bool   `json:"planReady"`
@@ -142,17 +144,23 @@ func (s *Service) State(ctx context.Context, userID uuid.UUID) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
+	carePlan := s.ActiveCarePlan(ctx)
+	activePkg := s.ActivePackage(ctx)
 	rate := int64(t.SessionPriceCents)
 	single, e1 := payments.ApplySlidingScale(rate, client.BudgetTier)
-	unit, e2 := payments.PackageSessionPriceCents(rate, client.BudgetTier)
-	total, e3 := payments.PackagePriceCents(rate, client.BudgetTier)
-	plan, e4 := payments.SubscriptionPriceForTier(client.BudgetTier)
-	if err := errors.Join(e1, e2, e3, e4); err != nil {
+	unit, e2 := payments.ApplySlidingScale(rate, client.BudgetTier)
+	if e2 == nil {
+		unit = unit - ((unit*int64(activePkg.DiscountBps) + 9999) / 10000)
+	}
+	total := unit * int64(activePkg.SessionsCount)
+	plan, e4 := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+	if err := errors.Join(e1, e2, e4); err != nil {
 		return State{}, s.store("state_prices", err)
 	}
 	m := &ModelState{
 		PackageRemaining: out.Packages.Remaining, SinglePriceCents: single, PackageUnitPriceCents: unit, PackageTotalCents: total,
-		SessionsPerPackage: payments.PackageSessions, SubscriptionPriceCents: plan, Currency: t.Currency,
+		SessionsPerPackage: int(activePkg.SessionsCount), PackageValidityDays: int(activePkg.ValidityDays),
+		SubscriptionPriceCents: plan, SessionsPerPeriod: int(carePlan.SessionsCount), Currency: t.Currency,
 		DeliveredSessions: delivered, PlanReady: payments.HasCompletedFullPackage(delivered),
 		AutoRenewOptIn: client.AutoRenewOptIn, HasSubscription: sub != nil,
 	}
@@ -220,13 +228,18 @@ func (s *Service) StartSubscription(ctx context.Context, userID uuid.UUID, gatew
 	if err != nil {
 		return Checkout{}, err
 	}
-	price, err := payments.SubscriptionPriceForTier(client.BudgetTier)
+	carePlan := s.ActiveCarePlan(ctx)
+	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return Checkout{}, s.store("subscription_price", err)
 	}
+	var stripePriceID string
+	if client.BudgetTier == "standard" && carePlan.StripePriceID != nil {
+		stripePriceID = *carePlan.StripePriceID
+	}
 	res, err := sg.CreateSubscriptionCheckout(ctx, billing.SubscriptionCheckout{
 		ClientID: client.ID.String(), ClientEmail: email, CustomerID: deref(client.StripeCustomerID),
-		PriceCents: price, Currency: payments.CarePlan.Currency, Description: planDescription(),
+		PriceCents: price, PriceID: stripePriceID, Currency: carePlan.Currency, Description: fmt.Sprintf("RONAS Care - %d sessions / month", carePlan.SessionsCount),
 		Locale: locale(loc), SuccessURL: s.url(loc, "/dashboard?subscribed=1"), CancelURL: s.url(loc, "/plans"),
 	})
 	if err != nil {
@@ -330,8 +343,9 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 	case err != nil:
 		return MonthlyPlanResult{}, s.store("monthly_gateway", err)
 	}
+	carePlan := s.ActiveCarePlan(ctx)
 	if billing.ChargesNothing(gw.ID()) {
-		return reserve(nil, payments.CarePlan.SessionsPerPeriod)
+		return reserve(nil, int(carePlan.SessionsCount))
 	}
 	sg, ok := gw.(billing.SubscriptionGateway)
 	if !ok {
@@ -341,13 +355,17 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 	if err != nil {
 		return MonthlyPlanResult{}, err
 	}
-	price, err := payments.SubscriptionPriceForTier(client.BudgetTier)
+	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return MonthlyPlanResult{}, s.store("monthly_price", err)
 	}
+	var stripePriceID string
+	if client.BudgetTier == "standard" && carePlan.StripePriceID != nil {
+		stripePriceID = *carePlan.StripePriceID
+	}
 	res, err := sg.CreateSubscriptionCheckout(ctx, billing.SubscriptionCheckout{
 		ClientID: client.ID.String(), ClientEmail: email, CustomerID: deref(client.StripeCustomerID),
-		PriceCents: price, Currency: payments.CarePlan.Currency, Description: planDescription(),
+		PriceCents: price, PriceID: stripePriceID, Currency: carePlan.Currency, Description: fmt.Sprintf("RONAS Care - %d sessions / month", carePlan.SessionsCount),
 		Recurring: &billing.Recurring{TherapistID: client.SelectedTherapistID.String(), StartsAtMs: req.StartsAtMs, Format: format},
 		Locale:    locale(req.Locale), SuccessURL: s.url(req.Locale, "/dashboard?subscribed=1"),
 		// Back to the booking page with the plan, slot and format intact.

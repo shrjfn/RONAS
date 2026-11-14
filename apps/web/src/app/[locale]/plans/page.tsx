@@ -2,8 +2,9 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
 import { redirect, Link } from "@/i18n/navigation";
-import { CARE_PLAN, subscriptionPriceForTier } from "@/features/payments/pricing";
+import { CARE_PLAN, TIER_DISCOUNT_BPS } from "@/features/payments/pricing";
 import type { Billing } from "@/features/payments/types";
+import type { PublicPricing } from "@/features/admin/types";
 import { SubscribeButton } from "@/features/payments/components/subscribe-button";
 
 function money(locale: string, cents: number, currency: string) {
@@ -58,15 +59,29 @@ export default async function PlansPage({
   const client = account.profile;
 
   const t = await getTranslations("Payments");
-  const billing = await apiFetch<Billing>("/api/v1/billing");
-  const existing = billing.ok ? billing.subscription : null;
-  const planPriceCents = subscriptionPriceForTier(client.budgetTier);
-  const planPrice = money(locale, planPriceCents, CARE_PLAN.currency);
+  const [billing, pricing] = await Promise.all([
+    apiFetch<Billing>("/api/v1/billing"),
+    apiFetch<PublicPricing>("/api/v1/pricing"),
+  ]);
 
+  const existing = billing.ok ? billing.subscription : null;
   if (existing) {
     redirect({ href: "/dashboard", locale });
     return null;
   }
+
+  const plan = pricing.ok ? pricing.plans.find((p) => p.key === "care_monthly") ?? pricing.plans[0] : null;
+  const sessionsCount = plan?.sessionsCount ?? CARE_PLAN.sessionsPerPeriod;
+  const currency = plan?.currency ?? CARE_PLAN.currency;
+  const basePriceCents = plan?.priceCents ?? CARE_PLAN.priceCents;
+  const bps =
+    pricing.ok && pricing.tierDiscounts?.[client.budgetTier] !== undefined
+      ? pricing.tierDiscounts[client.budgetTier]
+      : (TIER_DISCOUNT_BPS[client.budgetTier] ?? 0);
+  const discount = Math.ceil((basePriceCents * bps) / 10_000);
+  const planPriceCents = basePriceCents - discount;
+  const planPrice = money(locale, planPriceCents, currency);
+  const planTitle = locale === "fa" && plan?.nameFa ? plan.nameFa : (plan?.name || t("carePlanName"));
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-5 py-16 text-ink">
@@ -74,13 +89,13 @@ export default async function PlansPage({
         <p className="text-sm font-semibold uppercase tracking-wide text-mist">
           {t("plansEyebrow")}
         </p>
-        <h1 className="display mt-2 text-3xl font-bold">{t("carePlanName")}</h1>
+        <h1 className="display mt-2 text-3xl font-bold">{planTitle}</h1>
         <p className="mt-4 text-4xl font-bold">{t("pricePerMonth", { price: planPrice })}</p>
         {client.budgetTier !== "standard" && (
           <p className="mt-1 text-sm text-mist">{t("slidingScaleApplied")}</p>
         )}
         <ul className="mt-6 space-y-2 text-start text-sm">
-          <li>• {t("careFeatureSessions", { count: CARE_PLAN.sessionsPerPeriod })}</li>
+          <li>• {t("careFeatureSessions", { count: sessionsCount })}</li>
           <li>• {t("careFeatureCancel")}</li>
           <li>• {t("careFeatureNoRollover")}</li>
         </ul>
@@ -99,7 +114,7 @@ export default async function PlansPage({
           {t("bookInstead")}
         </Link>
         <Link
-          href={{ pathname: "/pay", query: { plan: CARE_PLAN.id } }}
+          href={{ pathname: "/pay", query: { plan: plan?.key ?? CARE_PLAN.id } }}
           className="mt-4 block text-sm font-medium text-brand hover:underline"
         >
           {t("payManually")}
