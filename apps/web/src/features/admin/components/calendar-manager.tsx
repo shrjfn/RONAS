@@ -1,0 +1,324 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useTranslations, useLocale } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { apiFetch } from "@/lib/api";
+import { IconClock, IconSliders, IconClose, IconPlus } from "@/components/icons";
+
+export type CalendarEvent = {
+  id: string;
+  type: string;
+  therapistId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  clientName?: string | null;
+};
+
+export type TherapistOption = {
+  id: string;
+  name: string;
+};
+
+export type AvailabilityWindow = {
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+};
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function CalendarManager() {
+  const t = useTranslations("Admin.calendar");
+  const tCommon = useTranslations("Common");
+  const locale = useLocale();
+
+  const [therapists, setTherapists] = useState<TherapistOption[]>([]);
+  const [selectedTherapistId, setSelectedTherapistId] = useState<string>("");
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Availability modal
+  const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
+  const [windows, setWindows] = useState<AvailabilityWindow[]>([]);
+  const [savingWindows, setSavingWindows] = useState(false);
+
+  // Load therapists for dropdown
+  useEffect(() => {
+    async function loadTherapists() {
+      try {
+        const res = await apiFetch<{ ok: boolean; therapists: { id: string; name: string }[] }>(
+          "/api/v1/admin/therapists?limit=100"
+        );
+        if (res.ok) {
+          setTherapists(res.therapists);
+        }
+      } catch (err) {
+        console.error("load therapists error:", err);
+      }
+    }
+    loadTherapists();
+  }, []);
+
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    try {
+      const q = new URLSearchParams();
+      if (selectedTherapistId) q.set("therapistId", selectedTherapistId);
+
+      const res = await apiFetch<{ ok: boolean; events: CalendarEvent[] }>(
+        `/api/v1/admin/calendar/events?${q.toString()}`
+      );
+      if (res.ok) {
+        setEvents(res.events);
+      }
+    } catch (err) {
+      console.error("fetch events error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedTherapistId]);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  const handleSaveAvailability = async () => {
+    if (!selectedTherapistId) return;
+    setSavingWindows(true);
+    try {
+      const res = await apiFetch<{ ok: boolean }>(
+        `/api/v1/admin/calendar/therapists/${selectedTherapistId}/availability`,
+        {
+          method: "PUT",
+          json: { windows },
+        }
+      );
+      if (res.ok) {
+        setShowAvailabilityModal(false);
+        fetchEvents();
+      } else {
+        alert("Failed to save availability");
+      }
+    } catch {
+      alert("Network error");
+    } finally {
+      setSavingWindows(false);
+    }
+  };
+
+  const addWindow = () => {
+    setWindows([...windows, { weekday: 1, startMinute: 9 * 60, endMinute: 17 * 60 }]);
+  };
+
+  const removeWindow = (idx: number) => {
+    setWindows(windows.filter((_, i) => i !== idx));
+  };
+
+  const updateWindow = (idx: number, field: keyof AvailabilityWindow, val: number) => {
+    const updated = [...windows];
+    updated[idx] = { ...updated[idx], [field]: val };
+    setWindows(updated);
+  };
+
+  const formatDateTime = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={selectedTherapistId}
+            onChange={(e) => setSelectedTherapistId(e.target.value)}
+            className="input w-64 text-sm"
+          >
+            <option value="">{t("allTherapists")}</option>
+            {therapists.map((tp) => (
+              <option key={tp.id} value={tp.id}>
+                {tp.name}
+              </option>
+            ))}
+          </select>
+          <button onClick={() => fetchEvents()} className="btn btn-secondary text-sm">
+            {tCommon("refresh")}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/calendar/assignments"
+            className="btn btn-secondary text-sm flex items-center gap-2"
+          >
+            <IconSliders size={16} />
+            {t("manageAssignments")}
+          </Link>
+          {selectedTherapistId && (
+            <button
+              onClick={() => {
+                setWindows([
+                  { weekday: 1, startMinute: 540, endMinute: 1020 },
+                  { weekday: 2, startMinute: 540, endMinute: 1020 },
+                  { weekday: 3, startMinute: 540, endMinute: 1020 },
+                  { weekday: 4, startMinute: 540, endMinute: 1020 },
+                  { weekday: 5, startMinute: 540, endMinute: 1020 },
+                ]);
+                setShowAvailabilityModal(true);
+              }}
+              className="btn btn-primary text-sm flex items-center gap-2"
+            >
+              <IconClock size={16} />
+              {t("editWorkingHours")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Calendar Agenda Card */}
+      <div className="card p-6">
+        <h2 className="display text-lg font-bold text-ink mb-4">
+          {t("upcomingAgenda")} ({events.length})
+        </h2>
+        {loading ? (
+          <div className="p-8 text-center text-sm text-mist">{tCommon("loading")}</div>
+        ) : events.length === 0 ? (
+          <div className="p-8 text-center text-sm text-mist">{t("noEventsFound")}</div>
+        ) : (
+          <div className="space-y-3">
+            {events.map((ev) => (
+              <div
+                key={ev.id}
+                className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4 transition-all ${
+                  ev.type === "booking"
+                    ? "border-emerald-200 bg-emerald-50/30"
+                    : "border-amber-200 bg-amber-50/30"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded font-bold uppercase ${
+                        ev.type === "booking"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {ev.type}
+                    </span>
+                    <span className="font-semibold text-ink text-sm">{ev.title}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-mist">
+                    {formatDateTime(ev.startsAt)} — {formatDateTime(ev.endsAt)}
+                  </div>
+                </div>
+
+                <div className="text-end">
+                  <span className="text-xs font-semibold px-2 py-1 rounded bg-white/80 border border-line text-ink">
+                    {ev.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Working Hours / Availability Modal */}
+      {showAvailabilityModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="card w-full max-w-lg p-6 bg-white relative max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={() => setShowAvailabilityModal(false)}
+              className="absolute top-4 end-4 text-mist hover:text-ink"
+            >
+              <IconClose size={20} />
+            </button>
+            <h2 className="display text-xl font-bold mb-4">{t("editWorkingHours")}</h2>
+            <p className="text-xs text-mist mb-4">{t("workingHoursHelp")}</p>
+
+            <div className="space-y-3 mb-4">
+              {windows.map((w, idx) => (
+                <div key={idx} className="flex items-center gap-2 p-2 border border-line rounded">
+                  <select
+                    value={w.weekday}
+                    onChange={(e) => updateWindow(idx, "weekday", Number(e.target.value))}
+                    className="input text-xs w-24"
+                  >
+                    {WEEKDAYS.map((name, d) => (
+                      <option key={d} value={d}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    max="1440"
+                    step="30"
+                    value={w.startMinute}
+                    onChange={(e) => updateWindow(idx, "startMinute", Number(e.target.value))}
+                    className="input text-xs w-24"
+                    title="Start Minute from Midnight"
+                  />
+                  <span className="text-xs text-mist">to</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="1440"
+                    step="30"
+                    value={w.endMinute}
+                    onChange={(e) => updateWindow(idx, "endMinute", Number(e.target.value))}
+                    className="input text-xs w-24"
+                    title="End Minute from Midnight"
+                  />
+                  <button
+                    onClick={() => removeWindow(idx)}
+                    className="text-xs text-rose-600 hover:underline ms-auto"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={addWindow}
+              className="btn btn-secondary text-xs flex items-center gap-1 mb-6"
+            >
+              <IconPlus size={14} /> {t("addWindow")}
+            </button>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAvailabilityModal(false)}
+                className="btn btn-secondary text-sm"
+              >
+                {tCommon("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={savingWindows}
+                onClick={handleSaveAvailability}
+                className="btn btn-primary text-sm"
+              >
+                {savingWindows ? tCommon("saving") : t("save")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

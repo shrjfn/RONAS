@@ -52,6 +52,7 @@ var all = []migration{
 	{"00001", "initial schema", syncSchema},
 	{"00002", "super_admin role", addSuperAdminRole},
 	{"00003", "pricing plans", addPricingPlans},
+	{"00004", "admin empowerment", addAdminEmpowerment},
 }
 
 // Version identifies one migration.

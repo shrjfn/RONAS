@@ -1,0 +1,352 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useTranslations, useLocale } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { apiFetch } from "@/lib/api";
+import { IconCheck, IconClose } from "@/components/icons";
+
+type QueueTherapist = {
+  id: string;
+  name: string;
+  email: string;
+  headline?: string | null;
+  licenseCountry?: string | null;
+  licenseNumber?: string | null;
+  vettingStatus: string;
+  vettingCredentials: string;
+  vettingCulturalReview: string;
+  vettingTrialSessions: string;
+  payoutsEnabled: boolean;
+};
+
+type StatusLog = {
+  id: string;
+  fromStatus: string;
+  toStatus: string;
+  stage: string;
+  note?: string | null;
+  createdAt: string;
+};
+
+const STAGES = [
+  { key: "credentials", labelKey: "stageCredentials" },
+  { key: "culturalReview", labelKey: "stageCulturalReview" },
+  { key: "trialSessions", labelKey: "stageTrialSessions" },
+];
+
+export function TherapistStatusPipeline() {
+  const t = useTranslations("Admin.vetting");
+  const tTherapists = useTranslations("Admin.therapists");
+  const tCommon = useTranslations("Common");
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+  const queryId = searchParams.get("id");
+
+  const [queue, setQueue] = useState<QueueTherapist[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(queryId);
+  const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState<StatusLog[]>([]);
+  const [note, setNote] = useState("");
+  const [updating, setUpdating] = useState(false);
+
+  const fetchQueue = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; therapists: QueueTherapist[] }>("/api/v1/admin/therapists/queue");
+      if (res.ok) {
+        setQueue(res.therapists);
+        if (!selectedId && res.therapists.length > 0) {
+          setSelectedId(res.therapists[0].id);
+        }
+      }
+    } catch (err) {
+      console.error("fetch queue error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedId]);
+
+  const fetchHistory = useCallback(async (id: string) => {
+    try {
+      const res = await apiFetch<{ ok: boolean; history: StatusLog[] }>(`/api/v1/admin/therapists/${id}/status-history`);
+      if (res.ok) {
+        setHistory(res.history);
+      }
+    } catch {
+      setHistory([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchQueue();
+  }, [fetchQueue]);
+
+  useEffect(() => {
+    if (selectedId) {
+      fetchHistory(selectedId);
+    }
+  }, [selectedId, fetchHistory]);
+
+  const selectedTherapist = queue.find((tItem) => tItem.id === selectedId) || null;
+
+  const handleSetStep = async (step: string, outcome: string) => {
+    if (!selectedId) return;
+    setUpdating(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; error?: string }>(`/api/v1/admin/therapists/${selectedId}/vetting`, {
+        method: "POST",
+        json: { step, outcome },
+      });
+      if (res.ok) {
+        fetchQueue();
+      } else {
+        alert(res.error || "Cannot update step");
+      }
+    } catch {
+      alert("Network error");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdateStatus = async (toStatus: string, stage: string) => {
+    if (!selectedId) return;
+    setUpdating(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; error?: string }>(`/api/v1/admin/therapists/${selectedId}/status`, {
+        method: "POST",
+        json: {
+          stage,
+          toStatus,
+          note: note.trim() || undefined,
+        },
+      });
+      if (res.ok) {
+        setNote("");
+        fetchQueue();
+        fetchHistory(selectedId);
+      } else {
+        alert(res.error || "Failed to update status");
+      }
+    } catch {
+      alert("Network error");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const formatDate = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Left Roster Column */}
+      <div className="lg:col-span-1 space-y-3">
+        <h2 className="display text-lg font-bold text-ink mb-2">
+          {t("queueHeading")} ({queue.length})
+        </h2>
+        {loading ? (
+          <div className="card p-6 text-center text-sm text-mist">{tCommon("loading")}</div>
+        ) : queue.length === 0 ? (
+          <div className="card p-6 text-center text-sm text-mist">{t("queueEmpty")}</div>
+        ) : (
+          <div className="space-y-2">
+            {queue.map((tItem) => {
+              const active = tItem.id === selectedId;
+              return (
+                <button
+                  key={tItem.id}
+                  onClick={() => setSelectedId(tItem.id)}
+                  className={`card w-full text-start p-4 transition-all ${
+                    active
+                      ? "border-brand-deep ring-2 ring-brand-deep/20 bg-sand/30"
+                      : "hover:bg-sand/20"
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div>
+                      <div className="font-semibold text-ink text-sm">{tItem.name}</div>
+                      <div className="text-xs text-mist">{tItem.email}</div>
+                    </div>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded font-semibold ${
+                        tItem.vettingStatus === "approved"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : tItem.vettingStatus === "rejected"
+                          ? "bg-rose-100 text-rose-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {tItem.vettingStatus}
+                    </span>
+                  </div>
+                  {tItem.licenseNumber && (
+                    <div className="mt-2 text-xs font-mono text-mist">
+                      {tItem.licenseNumber} ({tItem.licenseCountry || "—"})
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Right Detail & Action Column */}
+      <div className="lg:col-span-2 space-y-6">
+        {selectedTherapist ? (
+          <>
+            {/* Header Card */}
+            <div className="card p-6">
+              <div className="flex flex-wrap justify-between items-start gap-4">
+                <div>
+                  <h2 className="display text-2xl font-bold text-ink">{selectedTherapist.name}</h2>
+                  <p className="text-sm text-mist">{selectedTherapist.email}</p>
+                  {selectedTherapist.headline && (
+                    <p className="text-sm text-ink/80 mt-1">{selectedTherapist.headline}</p>
+                  )}
+                </div>
+                <div className="text-end">
+                  <span
+                    className={`inline-block px-3 py-1 rounded text-sm font-bold ${
+                      selectedTherapist.vettingStatus === "approved"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : selectedTherapist.vettingStatus === "rejected"
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {selectedTherapist.vettingStatus.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+
+              {/* Step Review Pipeline */}
+              <div className="mt-6 border-t border-line pt-6">
+                <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-4">
+                  {t("stepsHeading")}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {STAGES.map((s) => {
+                    const status =
+                      s.key === "credentials"
+                        ? selectedTherapist.vettingCredentials
+                        : s.key === "culturalReview"
+                        ? selectedTherapist.vettingCulturalReview
+                        : selectedTherapist.vettingTrialSessions;
+
+                    return (
+                      <div key={s.key} className="p-4 rounded-xl border border-line bg-sand/20 space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs font-semibold text-ink">{t(s.labelKey)}</span>
+                          <span
+                            className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                              status === "passed"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : status === "failed"
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {status}
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            disabled={updating || status === "passed"}
+                            onClick={() => handleSetStep(s.key, "passed")}
+                            className="btn btn-secondary flex-1 text-xs py-1 flex items-center justify-center gap-1 text-emerald-700"
+                          >
+                            <IconCheck size={12} /> {t("pass")}
+                          </button>
+                          <button
+                            disabled={updating || status === "failed"}
+                            onClick={() => handleSetStep(s.key, "failed")}
+                            className="btn btn-secondary flex-1 text-xs py-1 flex items-center justify-center gap-1 text-rose-700"
+                          >
+                            <IconClose size={12} /> {t("fail")}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Status Transition & Admin Note */}
+              <div className="mt-6 border-t border-line pt-6 space-y-4">
+                <h3 className="text-xs font-semibold text-mist uppercase tracking-wider">
+                  {tTherapists("addStatusNote")}
+                </h3>
+                <textarea
+                  rows={2}
+                  placeholder={tTherapists("notePlaceholder")}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="input w-full text-sm"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    disabled={updating}
+                    onClick={() => handleUpdateStatus("approved", "final_approval")}
+                    className="btn btn-primary text-xs"
+                  >
+                    {tTherapists("approveForPlatform")}
+                  </button>
+                  <button
+                    disabled={updating}
+                    onClick={() => handleUpdateStatus("in_review", "interview_scheduled")}
+                    className="btn btn-secondary text-xs"
+                  >
+                    {tTherapists("markInReview")}
+                  </button>
+                  <button
+                    disabled={updating}
+                    onClick={() => handleUpdateStatus("rejected", "vetting_failed")}
+                    className="btn bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                  >
+                    {tTherapists("rejectTherapist")}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Audit History Timeline */}
+            <div className="card p-6">
+              <h3 className="display text-base font-bold text-ink mb-4">
+                {tTherapists("statusTimeline")}
+              </h3>
+              {history.length === 0 ? (
+                <p className="text-xs text-mist">{tTherapists("noHistory")}</p>
+              ) : (
+                <div className="space-y-4">
+                  {history.map((h) => (
+                    <div key={h.id} className="border-s-2 border-brand-deep ps-4 space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-ink">
+                          {h.fromStatus} → {h.toStatus} ({h.stage})
+                        </span>
+                        <span className="text-mist">{formatDate(h.createdAt)}</span>
+                      </div>
+                      {h.note && <p className="text-xs text-ink/80">{h.note}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="card p-12 text-center text-mist text-sm">
+            {tTherapists("selectTherapistPrompt")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -34,5 +34,13 @@ func All() []any {
 		&SystemSetting{},
 		&PaymentEvent{},
 		&PricingPlan{},
+		&VoucherContract{},
+		&Voucher{},
+		&VoucherRedemption{},
+		&AdminPermission{},
+		&AdminRole{},
+		&AdminRolePermission{},
+		&AdminUserRole{},
+		&TherapistStatusLog{},
 	}
 }

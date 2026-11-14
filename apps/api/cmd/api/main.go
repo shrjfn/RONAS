@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ronas/api/internal/account"
+	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/admin"
 	"github.com/ronas/api/internal/auth"
 	"github.com/ronas/api/internal/billing"
@@ -126,6 +127,9 @@ func run() int {
 	registry.Register(stripegw.New(creds))
 	registry.Register(paypalgw.New(creds, paypalgw.WithPlanStore(billing.PlanStore{DB: db.Gorm()})))
 	ledger := billing.NewDBLedger(db.Gorm(), nil)
+
+	aclService := acl.NewService(db.Gorm())
+	vettingAdmin.BindDependencies(aclService, registry, ledger)
 
 	// Calendar sync and the personal feed. A provider with no client id and secret
 	// is not configured: its start route answers not_configured and never redirects.

@@ -281,3 +281,12 @@ export function IconArrow({
     </Svg>
   );
 }
+
+export function IconKey(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="m10.5 12.5 8-8M15.5 4.5l3 3M13.5 6.5l2 2" />
+    </Svg>
+  );
+}

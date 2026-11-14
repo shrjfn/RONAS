@@ -3,6 +3,7 @@
 package authz
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -139,6 +140,32 @@ func RequireAdmin(parse AccessParser) gin.HandlerFunc {
 		}
 		if !roles.IsStaff(p.Role) {
 			httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		c.Set(principalKey, p)
+		c.Next()
+	}
+}
+
+// PermissionChecker verifies whether a user has a specific permission.
+type PermissionChecker interface {
+	HasPermission(ctx context.Context, userID uuid.UUID, role, perm string) bool
+}
+
+// RequirePermission requires role admin or super_admin and the given permission.
+// Super Admin always has implicit wildcard permission.
+func RequirePermission(parse AccessParser, checker PermissionChecker, perm string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		p, ok := require(c, parse)
+		if !ok {
+			return
+		}
+		if !roles.IsStaff(p.Role) {
+			httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		if checker != nil && !checker.HasPermission(c.Request.Context(), p.UserID, p.Role, perm) {
+			httpserver.WriteError(c, http.StatusForbidden, "forbidden")
 			return
 		}
 		c.Set(principalKey, p)

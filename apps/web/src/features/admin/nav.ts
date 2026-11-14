@@ -1,15 +1,18 @@
 import {
-  IconChart,
+  IconCalendar,
   IconCard,
+  IconChart,
+  IconClock,
   IconDoc,
   IconGift,
   IconGlobe,
   IconGrid,
   IconHeartMessage,
-  IconMail,
+  IconKey,
   IconMegaphone,
   IconPeople,
   IconShield,
+  IconSliders,
 } from "@/components/icons";
 
 export type IconComponent = (p: { size?: number; className?: string }) => React.ReactElement;
@@ -52,26 +55,34 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Admin.nav.sections.people",
     items: [
-      { label: "Admin.nav.therapists", href: "/admin/vetting", icon: IconShield, badge: "vetting" },
+      { label: "Admin.nav.users", href: "/admin/users", icon: IconPeople },
+      { label: "Admin.nav.therapists", href: "/admin/therapists", icon: IconShield },
+      { label: "Admin.nav.therapistStatus", href: "/admin/therapists/status", icon: IconChart, badge: "vetting" },
       { label: "Admin.nav.inbox", href: "/admin/inbox", icon: IconHeartMessage, badge: "inbox" },
+    ],
+  },
+  {
+    title: "Admin.nav.sections.operations",
+    items: [
+      { label: "Admin.nav.sessions", href: "/admin/sessions", icon: IconCalendar },
+      { label: "Admin.nav.calendar", href: "/admin/calendar", icon: IconClock },
+      { label: "Admin.nav.assignments", href: "/admin/calendar/assignments", icon: IconSliders },
     ],
   },
   {
     title: "Admin.nav.sections.money",
     items: [
       { label: "Admin.nav.pricing", href: "/admin/pricing", icon: IconChart },
+      { label: "Admin.nav.vouchers", href: "/admin/vouchers", icon: IconGift },
       { label: "Admin.nav.payments", href: "/admin/settings", icon: IconCard },
-      { label: "Admin.nav.giftCodes", href: "/admin/gift-codes", icon: IconGift },
     ],
   },
   {
-    title: "Admin.nav.sections.content",
+    title: "Admin.nav.sections.system",
     items: [
+      { label: "Admin.nav.roles", href: "/admin/roles", icon: IconKey },
+      { label: "Admin.nav.docs", href: "/admin/docs", icon: IconDoc },
       { label: "Admin.nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
-      { label: "Admin.docs.implementationReport", href: "/admin/docs/implementation-report", icon: IconDoc },
-      { label: "Admin.docs.emails", href: "/admin/docs/emails", icon: IconMail },
-      { label: "Admin.docs.userJourneys", href: "/admin/docs/user-journeys", icon: IconPeople },
-      { label: "Admin.docs.productDiagram", href: "/admin/docs/product-diagram", icon: IconChart },
     ],
   },
   {

@@ -62,12 +62,20 @@ var foreignKeys = []foreignKey{
 	{"gift_redemptions", "booking_id", "bookings", cascade},
 }
 
+func addForeignKey(tx *gorm.DB, fk foreignKey) error {
+	name := fk.table + "_" + fk.column + "_fkey"
+	refCol := "id"
+	if fk.table == "admin_role_permissions" && fk.column == "permission_key" {
+		refCol = "key"
+	}
+	def := fmt.Sprintf("FOREIGN KEY (%s) REFERENCES %s (%s) ON DELETE %s",
+		ident(fk.column), ident(fk.refTable), ident(refCol), fk.onDelete)
+	return addConstraint(tx, fk.table, name, def)
+}
+
 func addForeignKeys(tx *gorm.DB) error {
 	for _, fk := range foreignKeys {
-		name := fk.table + "_" + fk.column + "_fkey"
-		def := fmt.Sprintf("FOREIGN KEY (%s) REFERENCES %s (id) ON DELETE %s",
-			ident(fk.column), ident(fk.refTable), fk.onDelete)
-		if err := addConstraint(tx, fk.table, name, def); err != nil {
+		if err := addForeignKey(tx, fk); err != nil {
 			return err
 		}
 	}

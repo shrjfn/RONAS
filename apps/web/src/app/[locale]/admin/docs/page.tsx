@@ -1,9 +1,18 @@
-import { getLocale } from "next-intl/server";
-import { redirect } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
+import { AdminPageHeader } from "@/features/admin/components/admin-ui";
+import { DocsHub } from "@/features/admin/components/docs-hub";
 
-/** Every document has its own sidebar entry, so the docs root is a
- *  passthrough to the one that leads: the implementation report. */
 export default async function AdminDocsPage() {
-  redirect({ href: "/admin/docs/implementation-report", locale: await getLocale() });
-  return null;
+  const t = await getTranslations("Admin.docs");
+
+  return (
+    <div className="space-y-8">
+      <AdminPageHeader
+        eyebrow={t("hubEyebrow")}
+        title={t("hubTitle")}
+        description={t("hubDescription")}
+      />
+      <DocsHub />
+    </div>
+  );
 }
