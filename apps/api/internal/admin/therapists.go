@@ -5,6 +5,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -384,19 +385,28 @@ func (s *Service) GetTherapistDetail(ctx context.Context, id uuid.UUID) (*Therap
 
 // CreateTherapistInput is the input to onboard a therapist.
 type CreateTherapistInput struct {
-	Name              string   `json:"name"`
-	NameFa            *string  `json:"nameFa"`
-	Email             string   `json:"email"`
-	Password          string   `json:"password"`
-	Headline          *string  `json:"headline"`
-	Bio               *string  `json:"bio"`
-	Specialties       []string `json:"specialties"`
-	Dialects          []string `json:"dialects"`
-	LicenseCountry    *string  `json:"licenseCountry"`
-	LicenseRegion     *string  `json:"licenseRegion"`
-	LicenseNumber     *string  `json:"licenseNumber"`
-	SessionPriceCents int32    `json:"sessionPriceCents"`
-	Timezone          string   `json:"timezone"`
+	Name                    string   `json:"name"`
+	NameFa                  *string  `json:"nameFa"`
+	Email                   string   `json:"email"`
+	Password                string   `json:"password"`
+	Headline                *string  `json:"headline"`
+	HeadlineFa              *string  `json:"headlineFa"`
+	Bio                     *string  `json:"bio"`
+	BioFa                   *string  `json:"bioFa"`
+	Specialties             []string `json:"specialties"`
+	Dialects                []string `json:"dialects"`
+	LicenseCountry          *string  `json:"licenseCountry"`
+	LicenseRegion           *string  `json:"licenseRegion"`
+	LicenseNumber           *string  `json:"licenseNumber"`
+	SessionPriceCents       int32    `json:"sessionPriceCents"`
+	Currency                *string  `json:"currency"`
+	Timezone                string   `json:"timezone"`
+	CancellationWindowHours *int32   `json:"cancellationWindowHours"`
+	PayoutsEnabled          *bool    `json:"payoutsEnabled"`
+	VettingStatus           *string  `json:"vettingStatus"`
+	VettingCredentials      *string  `json:"vettingCredentials"`
+	VettingCulturalReview   *string  `json:"vettingCulturalReview"`
+	VettingTrialSessions    *string  `json:"vettingTrialSessions"`
 }
 
 // CreateTherapist creates an account and therapist profile.
@@ -437,11 +447,51 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 	if price <= 0 {
 		price = 5000
 	}
+	currency := "USD"
+	if in.Currency != nil && *in.Currency != "" {
+		currency = strings.ToUpper(strings.TrimSpace(*in.Currency))
+	}
+	cancelHours := int32(24)
+	if in.CancellationWindowHours != nil && *in.CancellationWindowHours >= 0 {
+		cancelHours = *in.CancellationWindowHours
+	}
+	payouts := false
+	if in.PayoutsEnabled != nil {
+		payouts = *in.PayoutsEnabled
+	}
+	vStatus := "pending"
+	if in.VettingStatus != nil && *in.VettingStatus != "" {
+		vStatus = *in.VettingStatus
+	}
+	vCred := "pending"
+	if in.VettingCredentials != nil && *in.VettingCredentials != "" {
+		vCred = *in.VettingCredentials
+	} else if vStatus == "approved" {
+		vCred = "passed"
+	}
+	vCult := "pending"
+	if in.VettingCulturalReview != nil && *in.VettingCulturalReview != "" {
+		vCult = *in.VettingCulturalReview
+	} else if vStatus == "approved" {
+		vCult = "passed"
+	}
+	vTrial := "pending"
+	if in.VettingTrialSessions != nil && *in.VettingTrialSessions != "" {
+		vTrial = *in.VettingTrialSessions
+	} else if vStatus == "approved" {
+		vTrial = "passed"
+	}
 
 	specJSON := datatypes.JSON([]byte("[]"))
 	if len(in.Specialties) > 0 {
-		if b, err := datatypes.JSONMap(map[string]any{"items": in.Specialties}).MarshalJSON(); err == nil {
-			_ = b
+		if b, err := json.Marshal(in.Specialties); err == nil {
+			specJSON = datatypes.JSON(b)
+		}
+	}
+	diaJSON := datatypes.JSON([]byte("[]"))
+	if len(in.Dialects) > 0 {
+		if b, err := json.Marshal(in.Dialects); err == nil {
+			diaJSON = datatypes.JSON(b)
 		}
 	}
 
@@ -450,22 +500,25 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 		UserID:                  u.ID,
 		NameFa:                  in.NameFa,
 		Headline:                in.Headline,
+		HeadlineFa:              in.HeadlineFa,
 		Bio:                     in.Bio,
+		BioFa:                   in.BioFa,
 		LicenseCountry:          in.LicenseCountry,
 		LicenseRegion:           in.LicenseRegion,
 		LicenseNumber:           in.LicenseNumber,
 		SessionPriceCents:       price,
-		Currency:                "USD",
+		Currency:                currency,
 		Timezone:                tz,
-		VettingStatus:           "pending",
-		VettingCredentials:      "pending",
-		VettingCulturalReview:   "pending",
-		VettingTrialSessions:    "pending",
-		CancellationWindowHours: 24,
+		PayoutsEnabled:          payouts,
+		VettingStatus:           vStatus,
+		VettingCredentials:      vCred,
+		VettingCulturalReview:   vCult,
+		VettingTrialSessions:    vTrial,
+		CancellationWindowHours: cancelHours,
 		CreatedAt:               now,
 		UpdatedAt:               now,
 		Specialties:             specJSON,
-		Dialects:                datatypes.JSON([]byte("[]")),
+		Dialects:                diaJSON,
 	}
 
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -498,20 +551,25 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 
 // UpdateTherapistInput is the input to edit therapist profile fields.
 type UpdateTherapistInput struct {
-	Headline                *string `json:"headline"`
-	HeadlineFa              *string `json:"headlineFa"`
-	Bio                     *string `json:"bio"`
-	BioFa                   *string `json:"bioFa"`
-	NameFa                  *string `json:"nameFa"`
-	SessionPriceCents       *int32  `json:"sessionPriceCents"`
-	Currency                *string `json:"currency"`
-	Timezone                *string `json:"timezone"`
-	CancellationWindowHours *int32  `json:"cancellationWindowHours"`
-	LicenseCountry          *string `json:"licenseCountry"`
-	LicenseRegion           *string `json:"licenseRegion"`
-	LicenseNumber           *string `json:"licenseNumber"`
-	PayoutsEnabled          *bool   `json:"payoutsEnabled"`
-	VettingStatus           *string `json:"vettingStatus"`
+	Headline                *string  `json:"headline"`
+	HeadlineFa              *string  `json:"headlineFa"`
+	Bio                     *string  `json:"bio"`
+	BioFa                   *string  `json:"bioFa"`
+	NameFa                  *string  `json:"nameFa"`
+	Specialties             []string `json:"specialties"`
+	Dialects                []string `json:"dialects"`
+	SessionPriceCents       *int32   `json:"sessionPriceCents"`
+	Currency                *string  `json:"currency"`
+	Timezone                *string  `json:"timezone"`
+	CancellationWindowHours *int32   `json:"cancellationWindowHours"`
+	LicenseCountry          *string  `json:"licenseCountry"`
+	LicenseRegion           *string  `json:"licenseRegion"`
+	LicenseNumber           *string  `json:"licenseNumber"`
+	PayoutsEnabled          *bool    `json:"payoutsEnabled"`
+	VettingStatus           *string  `json:"vettingStatus"`
+	VettingCredentials      *string  `json:"vettingCredentials"`
+	VettingCulturalReview   *string  `json:"vettingCulturalReview"`
+	VettingTrialSessions    *string  `json:"vettingTrialSessions"`
 }
 
 // UpdateTherapist modifies therapist profile attributes.
@@ -531,6 +589,16 @@ func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTh
 	}
 	if in.NameFa != nil {
 		updates["name_fa"] = in.NameFa
+	}
+	if in.Specialties != nil {
+		if b, err := json.Marshal(in.Specialties); err == nil {
+			updates["specialties"] = datatypes.JSON(b)
+		}
+	}
+	if in.Dialects != nil {
+		if b, err := json.Marshal(in.Dialects); err == nil {
+			updates["dialects"] = datatypes.JSON(b)
+		}
 	}
 	if in.SessionPriceCents != nil && *in.SessionPriceCents > 0 {
 		updates["session_price_cents"] = *in.SessionPriceCents
@@ -558,6 +626,15 @@ func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTh
 	}
 	if in.VettingStatus != nil {
 		updates["vetting_status"] = *in.VettingStatus
+	}
+	if in.VettingCredentials != nil {
+		updates["vetting_credentials"] = *in.VettingCredentials
+	}
+	if in.VettingCulturalReview != nil {
+		updates["vetting_cultural_review"] = *in.VettingCulturalReview
+	}
+	if in.VettingTrialSessions != nil {
+		updates["vetting_trial_sessions"] = *in.VettingTrialSessions
 	}
 
 	res := s.db.WithContext(ctx).Model(&model.TherapistProfile{}).Where("id = ?", id).Updates(updates)

@@ -53,6 +53,7 @@ var all = []migration{
 	{"00002", "super_admin role", addSuperAdminRole},
 	{"00003", "pricing plans", addPricingPlans},
 	{"00004", "admin empowerment", addAdminEmpowerment},
+	{"00005", "admin cancelled booking status", addAdminCancelledBookingStatus},
 }
 
 // Version identifies one migration.

@@ -56,7 +56,7 @@ var checks = []check{
 	oneOf("calendar_connections", "provider", "google", "outlook"),
 	oneOf("messages", "sender_role", "client", "care_team"),
 	oneOf("bookings", "format", "video", "audio", "chat"),
-	oneOf("bookings", "status", "pending", "confirmed", "completed", "cancelled_by_client", "cancelled_by_therapist"),
+	oneOf("bookings", "status", "pending", "confirmed", "completed", "cancelled_by_client", "cancelled_by_therapist", "cancelled_by_admin"),
 	oneOf("bookings", "payment_status", "unpaid", "paid", "covered", "refunded"),
 	oneOf("bookings", "payment_provider", "stripe", "paypal", "manual", "none"),
 	oneOf("bookings", "payout_state", "none", "owed", "paid"),

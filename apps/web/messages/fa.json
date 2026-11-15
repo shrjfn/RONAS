@@ -20,6 +20,15 @@
     "ctaPrimary": "درمانگر خود را پیدا کنید",
     "ctaExplore": "چگونه کار می‌کند",
     "ctaSecondary": "ورود",
+    "userMenuLabel": "منوی حساب کاربری",
+    "dashboard": "داشبورد",
+    "adminPanel": "پنل مدیریت",
+    "profile": "پروفایل من",
+    "messages": "پیام‌ها",
+    "availability": "ساعات کاری و زمان‌بندی",
+    "clients": "مراجعان",
+    "subscription": "طرح و پرداخت",
+    "progress": "مسیر و پیشرفت من",
     "ctaTherapistPrompt": "درمانگر هستید؟",
     "ctaTherapistLink": "به شبکهٔ ما بپیوندید",
     "scrollCue": "بیشتر ببینید",
@@ -374,15 +383,15 @@
     "budget": {
       "standard": {
         "label": "استاندارد",
-        "detail": "تا ۶۵ دلار برای هر جلسه"
+        "detail": "تا ۵۰ دلار برای هر جلسه"
       },
       "reduced": {
         "label": "کاهش‌یافته",
-        "detail": "تا ۵۰ دلار برای هر جلسه"
+        "detail": "تا ۴۰ دلار برای هر جلسه"
       },
       "sliding": {
         "label": "پلکانی",
-        "detail": "بر اساس درآمد، تا ۴۰ دلار برای هر جلسه"
+        "detail": "بر اساس درآمد، تا ۳۰ دلار برای هر جلسه"
       }
     },
     "therapist": {
@@ -851,10 +860,18 @@
       "email": "نشانی ایمیل",
       "password": "رمز عبور اولیه",
       "headline": "عنوان تخصصی",
-      "rateLabel": "نرخ جلسه (دلار)",
+      "headlineFa": "عنوان تخصصی (فارسی)",
+      "bio": "معرفی و بیوگرافی (انگلیسی)",
+      "bioFa": "معرفی و بیوگرافی (فارسی)",
+      "specialties": "تخصص‌ها",
+      "dialects": "زبان‌ها و گویش‌ها",
+      "rateLabel": "نرخ جلسه",
+      "currency": "واحد پول",
       "timezone": "منطقه زمانی",
-      "licenseCountry": "کشور پروانه",
+      "licenseCountry": "کشور پروانه (ISO)",
+      "licenseRegion": "استان یا ایالت پروانه",
       "licenseNumber": "شماره پروانه",
+      "cancellationWindowHours": "مهلت لغو رایگان (ساعت)",
       "create": "ایجاد پرونده درمانگر",
       "editTherapist": "ویرایش پرونده درمانگر",
       "vettingStatus": "وضعیت تایید",
@@ -1027,8 +1044,18 @@
       "customRole": "سفارشی",
       "configurePermissions": "تنظیم دسترسی‌ها",
       "roleName": "شناسه نقش",
-      "roleDescription": "توضیحات",
+      "createRoleIntro": "ایجاد نقش‌های سفارشی برای اعطای دسترسی‌های تخصصی به پرسنل و همکاران پلتفرم.",
+      "roleKeyHelp": "شناسه یکتا با حروف کوچک انگلیسی، اعداد و زیرخط (مانند care_coordinator یا billing_specialist).",
+      "roleKeyPlaceholder": "مثال: care_coordinator",
+      "roleDescription": "شرح وظایف و مسئولیت‌ها",
+      "roleDescriptionHelp": "شرح محدوده اختیارات و مسئولیت‌های این نقش برای سایر مدیران.",
+      "roleDescriptionPlaceholder": "مثال: بررسی مدارک، تخصیص درمانگر و رسیدگی به امور جلسات",
       "permissionMatrix": "ماتریس دسترسی‌ها",
+      "permissionMatrixHelp": "دسترسی‌های مورد نظر را برای این نقش انتخاب کنید. پرسنل این نقش به این قابلیت‌ها دسترسی خواهند داشت.",
+      "selectAll": "انتخاب همه",
+      "deselectAll": "لغو همه",
+      "permissionsCount": "{count} دسترسی انتخاب شده",
+      "noPermissionsAvailable": "دسترسی‌ای برای پیکربندی یافت نشد.",
       "save": "ذخیره دسترسی‌ها"
     },
     "pricing": {

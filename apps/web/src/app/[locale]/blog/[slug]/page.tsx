@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { getSessionUser } from "@/lib/session";
 import { RevealSection } from "@/components/motion/reveal-section";
 import { IconArrow } from "@/components/icons";
 import { AuthorByline, AuthorCard } from "@/features/blog/components/author-byline";
@@ -55,12 +56,15 @@ export default async function ArticlePage({ params }: ArticleProps) {
 
   const t = await getTranslations("Blog");
   const tLanding = await getTranslations("Landing");
-  const related = relatedPosts(slug, locale);
+  const [related, user] = await Promise.all([
+    relatedPosts(slug, locale),
+    getSessionUser(),
+  ]);
 
   return (
     <>
       <ReadingProgress />
-      <SiteHeader locale={locale} variant="solid" />
+      <SiteHeader locale={locale} variant="solid" user={user} />
 
       <main className="pt-20 lg:pt-24">
         <article>

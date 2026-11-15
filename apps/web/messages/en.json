@@ -20,6 +20,15 @@
     "ctaPrimary": "Find your therapist",
     "ctaExplore": "How it works",
     "ctaSecondary": "Sign in",
+    "userMenuLabel": "User account menu",
+    "dashboard": "Dashboard",
+    "adminPanel": "Admin Cockpit",
+    "profile": "My Profile",
+    "messages": "Messages",
+    "availability": "Availability",
+    "clients": "Clients",
+    "subscription": "Plan & Billing",
+    "progress": "My Progress",
     "ctaTherapistPrompt": "Are you a therapist?",
     "ctaTherapistLink": "Join our network",
     "scrollCue": "Discover more",
@@ -374,15 +383,15 @@
     "budget": {
       "standard": {
         "label": "Standard",
-        "detail": "Up to $65 per session"
+        "detail": "Up to $50 per session"
       },
       "reduced": {
         "label": "Reduced",
-        "detail": "Up to $50 per session"
+        "detail": "Up to $40 per session"
       },
       "sliding": {
         "label": "Sliding scale",
-        "detail": "Income-based, up to $40 per session"
+        "detail": "Income-based, up to $30 per session"
       }
     },
     "therapist": {
@@ -851,10 +860,18 @@
       "email": "Email Address",
       "password": "Initial Password",
       "headline": "Professional Headline",
-      "rateLabel": "Session Rate (USD)",
+      "headlineFa": "Professional Headline (Persian)",
+      "bio": "Biography / About (English)",
+      "bioFa": "Biography / About (Persian)",
+      "specialties": "Specialties",
+      "dialects": "Languages / Dialects",
+      "rateLabel": "Session Rate",
+      "currency": "Currency",
       "timezone": "Timezone (IANA)",
-      "licenseCountry": "License Country",
+      "licenseCountry": "License Country (ISO)",
+      "licenseRegion": "License Region / State",
       "licenseNumber": "License Number",
+      "cancellationWindowHours": "Free Cancellation Window (Hours)",
       "create": "Create Therapist",
       "editTherapist": "Edit Therapist Profile",
       "vettingStatus": "Vetting Status",
@@ -1027,8 +1044,18 @@
       "customRole": "Custom",
       "configurePermissions": "Configure",
       "roleName": "Role Key",
+      "createRoleIntro": "Define custom administrative roles to grant specialized access permissions to platform staff members.",
+      "roleKeyHelp": "Unique system identifier using lowercase letters and underscores (e.g. clinical_reviewer, billing_lead).",
+      "roleKeyPlaceholder": "e.g. care_coordinator",
       "roleDescription": "Description",
+      "roleDescriptionHelp": "Describe the responsibilities and scope of this role for other administrators.",
+      "roleDescriptionPlaceholder": "e.g. Review intake notes, assign therapists, and manage schedule disputes",
       "permissionMatrix": "Permission Matrix",
+      "permissionMatrixHelp": "Select the granular capabilities granted to accounts assigned this role. Permissions are grouped by module.",
+      "selectAll": "Select all",
+      "deselectAll": "Clear all",
+      "permissionsCount": "{count} selected",
+      "noPermissionsAvailable": "No permissions available to configure.",
       "save": "Save Permissions"
     },
     "pricing": {

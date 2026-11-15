@@ -9,6 +9,7 @@ import { PostCard } from "@/features/blog/components/post-card";
 import { listPosts } from "@/features/blog/queries";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch } from "@/lib/api";
+import { getSessionUser } from "@/lib/session";
 import type { PublicPricing } from "@/features/admin/types";
 import {
   LIST_SESSION_PRICE_CENTS,
@@ -64,8 +65,11 @@ export default async function LandingPage({
     answer: t(`faq.items.${key}.a`),
   }));
 
-  // Load centralized pricing from the API, falling back to schema defaults.
-  const pricingRes = await apiFetch<PublicPricing>("/api/v1/pricing");
+  // Load centralized pricing and current session in parallel
+  const [pricingRes, sessionUser] = await Promise.all([
+    apiFetch<PublicPricing>("/api/v1/pricing"),
+    getSessionUser(),
+  ]);
   const sessionRateCents = pricingRes.ok ? pricingRes.sessionPriceCents : LIST_SESSION_PRICE_CENTS;
   const activePkg = pricingRes.ok && pricingRes.packages.length > 0 ? pricingRes.packages[0] : null;
   const pkgSessions = activePkg ? activePkg.sessionsCount : SESSION_PACKAGE.sessions;
@@ -117,7 +121,7 @@ export default async function LandingPage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
+      <SiteHeader locale={locale} user={sessionUser} />
 
       <main className="landing-page">
         {/*

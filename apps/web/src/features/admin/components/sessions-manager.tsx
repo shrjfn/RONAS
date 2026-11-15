@@ -138,7 +138,8 @@ export function SessionsManager() {
         setCancelReason("");
         fetchSessions();
       } else {
-        alert(res.error || "Cancellation failed");
+        const msg = res.error && res.error !== "unknown" ? res.error : "Failed to cancel session. Please try again.";
+        alert(msg);
       }
     } catch {
       alert("Network error");
@@ -163,7 +164,8 @@ export function SessionsManager() {
         setRefundReason("");
         fetchSessions();
       } else {
-        alert(res.error || "Refund failed");
+        const msg = res.error && res.error !== "unknown" ? res.error : "Failed to execute refund. Please check gateway status.";
+        alert(msg);
       }
     } catch {
       alert("Network error during refund execution");

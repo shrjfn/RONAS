@@ -136,6 +136,14 @@ export function RolesManager() {
     setErrorMsg(null);
   };
 
+  const selectAll = () => {
+    setSelectedPerms(permissions.map((p) => p.key));
+  };
+
+  const deselectAll = () => {
+    setSelectedPerms([]);
+  };
+
   const resetForm = () => {
     setFormName("");
     setFormDesc("");
@@ -226,89 +234,131 @@ export function RolesManager() {
       {/* Create Role Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-2xl p-6 bg-white relative max-h-[90vh] overflow-y-auto">
+          <div className="card w-full max-w-2xl p-6 bg-surface border border-line relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setShowCreateModal(false)}
               className="absolute top-4 end-4 text-mist hover:text-ink"
             >
               <IconClose size={20} />
             </button>
-            <h2 className="display text-xl font-bold mb-4">{t("createRole")}</h2>
+            <h2 className="display text-xl font-bold">{t("createRole")}</h2>
+            <p className="text-xs text-mist mt-1 mb-4">{t("createRoleIntro")}</p>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
-            <form onSubmit={handleCreate} className="space-y-4">
+            <form onSubmit={handleCreate} className="space-y-5">
               <div>
                 <label className="block text-xs font-semibold mb-1">{t("roleName")}</label>
                 <input
                   required
                   type="text"
-                  placeholder="e.g. support_agent"
+                  placeholder={t("roleKeyPlaceholder")}
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   className="input w-full text-sm font-mono"
                 />
+                <p className="mt-1 text-[11px] text-mist">{t("roleKeyHelp")}</p>
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">{t("roleDescription")}</label>
                 <input
                   type="text"
+                  placeholder={t("roleDescriptionPlaceholder")}
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
                   className="input w-full text-sm"
                 />
+                <p className="mt-1 text-[11px] text-mist">{t("roleDescriptionHelp")}</p>
               </div>
 
               {/* Permission Matrix */}
-              <div>
-                <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-2">
-                  {t("permissionMatrix")}
-                </h3>
-                <div className="space-y-4 border border-line p-4 rounded-xl bg-canvas max-h-72 overflow-y-auto">
-                  {modules.map((mod) => (
-                    <div key={mod} className="space-y-2">
-                      <h4 className="text-xs font-bold text-ink uppercase">{mod}</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {permissions
-                          .filter((p) => p.module === mod)
-                          .map((p) => {
-                            const checked = selectedPerms.includes(p.key);
-                            return (
-                              <label
-                                key={p.key}
-                                onClick={() => togglePermission(p.key)}
-                                className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-all ${
-                                  checked
-                                    ? "border-brand-deep bg-brand-deep/5 text-ink font-semibold"
-                                    : "border-line bg-white text-mist"
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => {}}
-                                  className="sr-only"
-                                />
-                                <div
-                                  className={`w-4 h-4 rounded border flex items-center justify-center ${
-                                    checked ? "bg-brand-deep text-white border-brand-deep" : "border-line"
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
+                      {t("permissionMatrix")}
+                    </h3>
+                    <p className="text-[11px] text-mist mt-0.5">{t("permissionMatrixHelp")}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-brand-deep">
+                      {t("permissionsCount", { count: selectedPerms.length })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={selectAll}
+                      className="text-xs font-medium text-brand hover:underline"
+                    >
+                      {t("selectAll")}
+                    </button>
+                    <span className="text-mist text-xs">·</span>
+                    <button
+                      type="button"
+                      onClick={deselectAll}
+                      className="text-xs font-medium text-mist hover:text-ink hover:underline"
+                    >
+                      {t("deselectAll")}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4 border border-line p-4 rounded-card bg-canvas max-h-72 overflow-y-auto">
+                  {modules.length === 0 ? (
+                    <p className="text-xs text-mist text-center py-4">{t("noPermissionsAvailable")}</p>
+                  ) : (
+                    modules.map((mod) => (
+                      <div key={mod} className="space-y-2">
+                        <div className="flex items-center justify-between border-b border-line pb-1">
+                          <h4 className="text-xs font-bold text-ink uppercase tracking-wider">{mod}</h4>
+                          <span className="text-[10px] text-mist font-mono">
+                            {permissions.filter((p) => p.module === mod && selectedPerms.includes(p.key)).length} / {permissions.filter((p) => p.module === mod).length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {permissions
+                            .filter((p) => p.module === mod)
+                            .map((p) => {
+                              const checked = selectedPerms.includes(p.key);
+                              return (
+                                <label
+                                  key={p.key}
+                                  onClick={() => togglePermission(p.key)}
+                                  className={`flex items-center gap-2.5 p-2 rounded-card border text-xs cursor-pointer transition-all ${
+                                    checked
+                                      ? "border-brand bg-brand-wash text-ink font-semibold"
+                                      : "border-line bg-surface text-mist hover:text-ink"
                                   }`}
                                 >
-                                  {checked && <IconCheck size={10} />}
-                                </div>
-                                <span>{p.name}</span>
-                              </label>
-                            );
-                          })}
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => {}}
+                                    className="sr-only"
+                                  />
+                                  <div
+                                    className={`size-4 rounded border flex items-center justify-center shrink-0 ${
+                                      checked ? "bg-brand text-on-brand border-brand" : "border-line bg-canvas"
+                                    }`}
+                                  >
+                                    {checked && <IconCheck size={10} />}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="block truncate">{p.name}</span>
+                                    <span className="block text-[10px] text-mist font-mono truncate">{p.key}</span>
+                                  </div>
+                                </label>
+                              );
+                            })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
@@ -318,7 +368,7 @@ export function RolesManager() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || !formName.trim()}
                   className="btn btn-primary text-sm"
                 >
                   {saving ? tCommon("saving") : t("createRole")}
@@ -332,78 +382,116 @@ export function RolesManager() {
       {/* Edit Role Modal */}
       {editRole && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-2xl p-6 bg-white relative max-h-[90vh] overflow-y-auto">
+          <div className="card w-full max-w-2xl p-6 bg-surface border border-line relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setEditRole(null)}
               className="absolute top-4 end-4 text-mist hover:text-ink"
             >
               <IconClose size={20} />
             </button>
-            <h2 className="display text-xl font-bold mb-4">{t("configurePermissions")}: {editRole.name}</h2>
+            <h2 className="display text-xl font-bold">{t("configurePermissions")}: {editRole.name}</h2>
+            <p className="text-xs text-mist mt-1 mb-4">{t("permissionMatrixHelp")}</p>
             {errorMsg && (
-              <div className="p-3 mb-4 rounded bg-rose-50 text-rose-700 text-xs">
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
                 {errorMsg}
               </div>
             )}
-            <form onSubmit={handleUpdate} className="space-y-4">
+            <form onSubmit={handleUpdate} className="space-y-5">
               <div>
                 <label className="block text-xs font-semibold mb-1">{t("roleDescription")}</label>
                 <input
                   type="text"
+                  placeholder={t("roleDescriptionPlaceholder")}
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
                   className="input w-full text-sm"
                 />
+                <p className="mt-1 text-[11px] text-mist">{t("roleDescriptionHelp")}</p>
               </div>
 
               {/* Permission Matrix */}
-              <div>
-                <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-2">
-                  {t("permissionMatrix")}
-                </h3>
-                <div className="space-y-4 border border-line p-4 rounded-xl bg-canvas max-h-72 overflow-y-auto">
-                  {modules.map((mod) => (
-                    <div key={mod} className="space-y-2">
-                      <h4 className="text-xs font-bold text-ink uppercase">{mod}</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {permissions
-                          .filter((p) => p.module === mod)
-                          .map((p) => {
-                            const checked = selectedPerms.includes(p.key);
-                            return (
-                              <label
-                                key={p.key}
-                                onClick={() => togglePermission(p.key)}
-                                className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-all ${
-                                  checked
-                                    ? "border-brand-deep bg-brand-deep/5 text-ink font-semibold"
-                                    : "border-line bg-white text-mist"
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => {}}
-                                  className="sr-only"
-                                />
-                                <div
-                                  className={`w-4 h-4 rounded border flex items-center justify-center ${
-                                    checked ? "bg-brand-deep text-white border-brand-deep" : "border-line"
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
+                    {t("permissionMatrix")}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-brand-deep">
+                      {t("permissionsCount", { count: selectedPerms.length })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={selectAll}
+                      className="text-xs font-medium text-brand hover:underline"
+                    >
+                      {t("selectAll")}
+                    </button>
+                    <span className="text-mist text-xs">·</span>
+                    <button
+                      type="button"
+                      onClick={deselectAll}
+                      className="text-xs font-medium text-mist hover:text-ink hover:underline"
+                    >
+                      {t("deselectAll")}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4 border border-line p-4 rounded-card bg-canvas max-h-72 overflow-y-auto">
+                  {modules.length === 0 ? (
+                    <p className="text-xs text-mist text-center py-4">{t("noPermissionsAvailable")}</p>
+                  ) : (
+                    modules.map((mod) => (
+                      <div key={mod} className="space-y-2">
+                        <div className="flex items-center justify-between border-b border-line pb-1">
+                          <h4 className="text-xs font-bold text-ink uppercase tracking-wider">{mod}</h4>
+                          <span className="text-[10px] text-mist font-mono">
+                            {permissions.filter((p) => p.module === mod && selectedPerms.includes(p.key)).length} / {permissions.filter((p) => p.module === mod).length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {permissions
+                            .filter((p) => p.module === mod)
+                            .map((p) => {
+                              const checked = selectedPerms.includes(p.key);
+                              return (
+                                <label
+                                  key={p.key}
+                                  onClick={() => togglePermission(p.key)}
+                                  className={`flex items-center gap-2.5 p-2 rounded-card border text-xs cursor-pointer transition-all ${
+                                    checked
+                                      ? "border-brand bg-brand-wash text-ink font-semibold"
+                                      : "border-line bg-surface text-mist hover:text-ink"
                                   }`}
                                 >
-                                  {checked && <IconCheck size={10} />}
-                                </div>
-                                <span>{p.name}</span>
-                              </label>
-                            );
-                          })}
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => {}}
+                                    className="sr-only"
+                                  />
+                                  <div
+                                    className={`size-4 rounded border flex items-center justify-center shrink-0 ${
+                                      checked ? "bg-brand text-on-brand border-brand" : "border-line bg-canvas"
+                                    }`}
+                                  >
+                                    {checked && <IconCheck size={10} />}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="block truncate">{p.name}</span>
+                                    <span className="block text-[10px] text-mist font-mono truncate">{p.key}</span>
+                                  </div>
+                                </label>
+                              );
+                            })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setEditRole(null)}

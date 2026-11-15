@@ -38,9 +38,9 @@ func defaultPricingConfig() PricingConfig {
 			domain.TierSliding:  4000,
 		},
 		TierMaxPrices: map[string]int64{
-			domain.TierStandard: 6500,
-			domain.TierReduced:  5000,
-			domain.TierSliding:  4000,
+			domain.TierStandard: 5000,
+			domain.TierReduced:  4000,
+			domain.TierSliding:  3000,
 		},
 	}
 }
@@ -231,7 +231,24 @@ func (s *Service) GetPricing(ctx context.Context) (PublicPricing, error) {
 			res.Plans = append(res.Plans, pub)
 		case "package":
 			res.Packages = append(res.Packages, pub)
+		case "session":
+			res.SessionPriceCents = int64(p.PriceCents)
 		}
+	}
+
+	if res.TierMaxPrices == nil {
+		res.TierMaxPrices = make(map[string]int64)
+	}
+	if _, ok := res.TierMaxPrices[domain.TierStandard]; !ok {
+		res.TierMaxPrices[domain.TierStandard] = res.SessionPriceCents
+	}
+	if _, ok := res.TierMaxPrices[domain.TierReduced]; !ok {
+		disc := res.TierDiscounts[domain.TierReduced]
+		res.TierMaxPrices[domain.TierReduced] = res.SessionPriceCents - ((res.SessionPriceCents*disc + 9999) / 10000)
+	}
+	if _, ok := res.TierMaxPrices[domain.TierSliding]; !ok {
+		disc := res.TierDiscounts[domain.TierSliding]
+		res.TierMaxPrices[domain.TierSliding] = res.SessionPriceCents - ((res.SessionPriceCents*disc + 9999) / 10000)
 	}
 	return res, nil
 }

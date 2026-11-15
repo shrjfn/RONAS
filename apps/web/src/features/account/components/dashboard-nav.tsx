@@ -57,16 +57,16 @@ export function DashboardNav({ role }: { role: "client" | "therapist" }) {
 
   return (
     <nav aria-label={t("label")} className="border-b border-line bg-canvas">
-      <ul className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-5 sm:px-8">
+      <ul className="mx-auto flex h-12 w-full max-w-6xl items-center gap-1 overflow-x-auto px-5 sm:px-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {items.map(({ key, href }) => {
           const active = pathname === href;
           const Icon = ICONS[key];
           return (
-            <li key={key} className="shrink-0">
+            <li key={key} className="h-full shrink-0">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm transition-colors ${
+                className={`flex h-full items-center gap-2 border-b-2 px-3 text-sm transition-colors ${
                   active
                     ? "border-brand font-semibold text-ink"
                     : "border-transparent font-medium text-mist hover:text-ink"

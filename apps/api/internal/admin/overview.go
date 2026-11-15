@@ -118,7 +118,7 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 			COUNT(*) FILTER (WHERE status = 'confirmed' AND starts_at >= ?)                          AS upcoming,
 			COUNT(*) FILTER (WHERE status = 'confirmed' AND starts_at >= ? AND starts_at < ?)       AS next7,
 			COUNT(*) FILTER (WHERE status = 'completed' AND starts_at >= ? AND starts_at < ?)       AS completed,
-			COUNT(*) FILTER (WHERE status IN ('cancelled_by_client', 'cancelled_by_therapist')
+			COUNT(*) FILTER (WHERE status IN ('cancelled_by_client', 'cancelled_by_therapist', 'cancelled_by_admin')
 				AND starts_at >= ? AND starts_at < ?)                                                AS cancelled
 		FROM bookings`,
 		now, now, now.Add(7*24*time.Hour), month, now, month, now).Scan(&bookings).Error

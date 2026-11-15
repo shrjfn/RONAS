@@ -87,9 +87,9 @@ describe("BUDGET_TIERS and TIER_MAX_PRICE_CENTS", () => {
 
   it("pins the published caps (keep catalog copy in sync when changing)", () => {
     expect(TIER_MAX_PRICE_CENTS).toEqual({
-      standard: 6500,
-      reduced: 5000,
-      sliding: 4000,
+      standard: 5000,
+      reduced: 4000,
+      sliding: 3000,
     });
   });
 

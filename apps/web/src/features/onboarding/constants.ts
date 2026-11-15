@@ -22,9 +22,9 @@ export type BudgetTier = (typeof BUDGET_TIERS)[number];
 // Max per-session price (minor units, USD) a client in each tier can be matched to.
 // Licensing/jurisdiction filtering happens at booking time and is deterministic code.
 export const TIER_MAX_PRICE_CENTS: Record<BudgetTier, number> = {
-  standard: 6500,
-  reduced: 5000,
-  sliding: 4000,
+  standard: 5000,
+  reduced: 4000,
+  sliding: 3000,
 };
 
 export const SPECIALTIES = CONCERNS;

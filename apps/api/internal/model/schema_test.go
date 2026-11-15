@@ -47,8 +47,8 @@ func TestParsedModelsHaveTypeTags(t *testing.T) {
 		}
 		seen[parsed.Table] = cols
 	}
-	if len(seen) != 29 {
-		t.Fatalf("parsed %d tables, want 29", len(seen))
+	if len(seen) != 37 {
+		t.Fatalf("parsed %d tables, want 37", len(seen))
 	}
 	for _, name := range []string{"user", "account", "two_factor", "verification", "refresh_tokens", "system_settings", "payment_events", "pricing_plans"} {
 		if _, ok := seen[name]; !ok {
@@ -460,7 +460,7 @@ WHERE contype = 'c' AND connamespace = 'public'::regnamespace`).Scan(&checks).Er
 		"'google'", "'outlook'",
 		"'scheduled'",
 		"'video'", "'audio'", "'chat'",
-		"'cancelled_by_client'", "'cancelled_by_therapist'",
+		"'cancelled_by_client'", "'cancelled_by_therapist'", "'cancelled_by_admin'",
 		"'unpaid'", "'paid'", "'covered'",
 		"'stripe'", "'paypal'", "'manual'", "'none'",
 		"'technical'", "'billing'", "'privacy'",

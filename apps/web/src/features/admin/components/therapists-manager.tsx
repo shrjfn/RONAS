@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
-import { IconShield, IconChart, IconClose } from "@/components/icons";
+import { IconShield, IconChart, IconClose, IconCheck } from "@/components/icons";
+import { CONCERNS, DIALECTS } from "@/features/onboarding/constants";
 
 export type TherapistItem = {
   id: string;
@@ -14,6 +15,10 @@ export type TherapistItem = {
   email: string;
   headline?: string | null;
   headlineFa?: string | null;
+  bio?: string | null;
+  bioFa?: string | null;
+  specialties?: string[] | null;
+  dialects?: string[] | null;
   licenseCountry?: string | null;
   licenseRegion?: string | null;
   licenseNumber?: string | null;
@@ -31,6 +36,7 @@ export type TherapistItem = {
 export function TherapistsManager() {
   const t = useTranslations("Admin.therapists");
   const tCommon = useTranslations("Common");
+  const tOnboarding = useTranslations("Onboarding");
   const locale = useLocale();
 
   const [therapists, setTherapists] = useState<TherapistItem[]>([]);
@@ -51,10 +57,18 @@ export function TherapistsManager() {
   const [formEmail, setFormEmail] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formHeadline, setFormHeadline] = useState("");
+  const [formHeadlineFa, setFormHeadlineFa] = useState("");
+  const [formBio, setFormBio] = useState("");
+  const [formBioFa, setFormBioFa] = useState("");
+  const [formSpecialties, setFormSpecialties] = useState<string[]>([]);
+  const [formDialects, setFormDialects] = useState<string[]>(["farsi"]);
   const [formPrice, setFormPrice] = useState(50);
+  const [formCurrency, setFormCurrency] = useState("USD");
   const [formTimezone, setFormTimezone] = useState("UTC");
   const [formLicenseCountry, setFormLicenseCountry] = useState("");
+  const [formLicenseRegion, setFormLicenseRegion] = useState("");
   const [formLicenseNumber, setFormLicenseNumber] = useState("");
+  const [formCancelHours, setFormCancelHours] = useState(24);
   const [formPayouts, setFormPayouts] = useState(false);
   const [formVettingStatus, setFormVettingStatus] = useState("pending");
   const [saving, setSaving] = useState(false);
@@ -92,6 +106,18 @@ export function TherapistsManager() {
     fetchTherapists();
   }, [fetchTherapists]);
 
+  const toggleSpecialty = (key: string) => {
+    setFormSpecialties((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const toggleDialect = (key: string) => {
+    setFormDialects((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -105,10 +131,20 @@ export function TherapistsManager() {
           email: formEmail,
           password: formPassword,
           headline: formHeadline || undefined,
+          headlineFa: formHeadlineFa || undefined,
+          bio: formBio || undefined,
+          bioFa: formBioFa || undefined,
+          specialties: formSpecialties,
+          dialects: formDialects,
           sessionPriceCents: Math.round(formPrice * 100),
+          currency: formCurrency,
           timezone: formTimezone,
           licenseCountry: formLicenseCountry || undefined,
+          licenseRegion: formLicenseRegion || undefined,
           licenseNumber: formLicenseNumber || undefined,
+          cancellationWindowHours: formCancelHours,
+          payoutsEnabled: formPayouts,
+          vettingStatus: formVettingStatus,
         },
       });
       if (res.ok) {
@@ -138,10 +174,18 @@ export function TherapistsManager() {
           json: {
             nameFa: formNameFa || null,
             headline: formHeadline || null,
+            headlineFa: formHeadlineFa || null,
+            bio: formBio || null,
+            bioFa: formBioFa || null,
+            specialties: formSpecialties,
+            dialects: formDialects,
             sessionPriceCents: Math.round(formPrice * 100),
+            currency: formCurrency,
             timezone: formTimezone,
             licenseCountry: formLicenseCountry || null,
+            licenseRegion: formLicenseRegion || null,
             licenseNumber: formLicenseNumber || null,
+            cancellationWindowHours: formCancelHours,
             payoutsEnabled: formPayouts,
             vettingStatus: formVettingStatus,
           },
@@ -167,10 +211,18 @@ export function TherapistsManager() {
     setFormNameFa(tItem.nameFa || "");
     setFormEmail(tItem.email);
     setFormHeadline(tItem.headline || "");
+    setFormHeadlineFa(tItem.headlineFa || "");
+    setFormBio(tItem.bio || "");
+    setFormBioFa(tItem.bioFa || "");
+    setFormSpecialties(Array.isArray(tItem.specialties) ? tItem.specialties : []);
+    setFormDialects(Array.isArray(tItem.dialects) && tItem.dialects.length > 0 ? tItem.dialects : ["farsi"]);
     setFormPrice(tItem.sessionPriceCents / 100);
+    setFormCurrency(tItem.currency || "USD");
     setFormTimezone(tItem.timezone);
     setFormLicenseCountry(tItem.licenseCountry || "");
+    setFormLicenseRegion(tItem.licenseRegion || "");
     setFormLicenseNumber(tItem.licenseNumber || "");
+    setFormCancelHours(tItem.cancellationWindowHours ?? 24);
     setFormPayouts(tItem.payoutsEnabled);
     setFormVettingStatus(tItem.vettingStatus);
     setErrorMsg(null);
@@ -182,10 +234,18 @@ export function TherapistsManager() {
     setFormEmail("");
     setFormPassword("");
     setFormHeadline("");
+    setFormHeadlineFa("");
+    setFormBio("");
+    setFormBioFa("");
+    setFormSpecialties([]);
+    setFormDialects(["farsi"]);
     setFormPrice(50);
+    setFormCurrency("USD");
     setFormTimezone("UTC");
     setFormLicenseCountry("");
+    setFormLicenseRegion("");
     setFormLicenseNumber("");
+    setFormCancelHours(24);
     setFormPayouts(false);
     setFormVettingStatus("pending");
     setErrorMsg(null);
@@ -378,7 +438,7 @@ export function TherapistsManager() {
       {/* Onboard / Create Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-lg p-6 bg-white relative max-h-[90vh] overflow-y-auto">
+          <div className="card w-full max-w-2xl p-6 bg-surface border border-line relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setShowCreateModal(false)}
               className="absolute top-4 end-4 text-mist hover:text-ink"
@@ -391,102 +451,278 @@ export function TherapistsManager() {
                 {errorMsg}
               </div>
             )}
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("name")}</label>
-                  <input
-                    required
-                    type="text"
-                    value={formName}
-                    onChange={(e) => setFormName(e.target.value)}
-                    className="input w-full text-sm"
-                  />
+            <form onSubmit={handleCreate} className="space-y-5">
+              {/* Account Credentials */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("therapistDetails")} — Account
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("name")}</label>
+                    <input
+                      required
+                      type="text"
+                      value={formName}
+                      onChange={(e) => setFormName(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("nameFa")}</label>
+                    <input
+                      type="text"
+                      value={formNameFa}
+                      onChange={(e) => setFormNameFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("nameFa")}</label>
-                  <input
-                    type="text"
-                    value={formNameFa}
-                    onChange={(e) => setFormNameFa(e.target.value)}
-                    className="input w-full text-sm"
-                    dir="rtl"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("email")}</label>
-                  <input
-                    required
-                    type="email"
-                    value={formEmail}
-                    onChange={(e) => setFormEmail(e.target.value)}
-                    className="input w-full text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("password")}</label>
-                  <input
-                    required
-                    type="password"
-                    value={formPassword}
-                    onChange={(e) => setFormPassword(e.target.value)}
-                    className="input w-full text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">{t("headline")}</label>
-                <input
-                  type="text"
-                  value={formHeadline}
-                  onChange={(e) => setFormHeadline(e.target.value)}
-                  className="input w-full text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("rateLabel")}</label>
-                  <input
-                    type="number"
-                    min="10"
-                    step="5"
-                    value={formPrice}
-                    onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="input w-full text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("timezone")}</label>
-                  <input
-                    type="text"
-                    value={formTimezone}
-                    onChange={(e) => setFormTimezone(e.target.value)}
-                    className="input w-full text-sm font-mono"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("email")}</label>
+                    <input
+                      required
+                      type="email"
+                      value={formEmail}
+                      onChange={(e) => setFormEmail(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("password")}</label>
+                    <input
+                      required
+                      type="password"
+                      value={formPassword}
+                      onChange={(e) => setFormPassword(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
-                  <input
-                    type="text"
-                    value={formLicenseCountry}
-                    onChange={(e) => setFormLicenseCountry(e.target.value)}
-                    className="input w-full text-sm"
-                  />
+
+              {/* Clinical Profile */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("headline")} & Bio
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("headline")}</label>
+                    <input
+                      type="text"
+                      value={formHeadline}
+                      onChange={(e) => setFormHeadline(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("headlineFa")}</label>
+                    <input
+                      type="text"
+                      value={formHeadlineFa}
+                      onChange={(e) => setFormHeadlineFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("licenseNumber")}</label>
-                  <input
-                    type="text"
-                    value={formLicenseNumber}
-                    onChange={(e) => setFormLicenseNumber(e.target.value)}
-                    className="input w-full text-sm font-mono"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("bio")}</label>
+                    <textarea
+                      rows={3}
+                      value={formBio}
+                      onChange={(e) => setFormBio(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("bioFa")}</label>
+                    <textarea
+                      rows={3}
+                      value={formBioFa}
+                      onChange={(e) => setFormBioFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Specialties & Dialects */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("specialties")} & {t("dialects")}
+                </h3>
+                <div>
+                  <label className="block text-xs font-semibold mb-2">{t("specialties")}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {CONCERNS.map((spec) => {
+                      const active = formSpecialties.includes(spec);
+                      return (
+                        <button
+                          key={spec}
+                          type="button"
+                          onClick={() => toggleSpecialty(spec)}
+                          className={`rounded-btn border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-brand-deep bg-brand-deep/10 text-brand-deep font-semibold"
+                              : "border-line bg-canvas text-mist hover:text-ink"
+                          }`}
+                        >
+                          {active && <span className="me-1">✓</span>}
+                          {tOnboarding(`concerns.${spec}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-2">{t("dialects")}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {DIALECTS.map((d) => {
+                      const active = formDialects.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleDialect(d)}
+                          className={`rounded-btn border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-brand-deep bg-brand-deep/10 text-brand-deep font-semibold"
+                              : "border-line bg-canvas text-mist hover:text-ink"
+                          }`}
+                        >
+                          {active && <span className="me-1">✓</span>}
+                          {tOnboarding(`dialects.${d}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Licensing & Scheduling */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("licenseColumn")} & Scheduling
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. US, DE, IR"
+                      value={formLicenseCountry}
+                      onChange={(e) => setFormLicenseCountry(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseRegion")}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. CA, Berlin"
+                      value={formLicenseRegion}
+                      onChange={(e) => setFormLicenseRegion(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseNumber")}</label>
+                    <input
+                      type="text"
+                      value={formLicenseNumber}
+                      onChange={(e) => setFormLicenseNumber(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("timezone")}</label>
+                    <input
+                      type="text"
+                      value={formTimezone}
+                      onChange={(e) => setFormTimezone(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("cancellationWindowHours")}</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="168"
+                      value={formCancelHours}
+                      onChange={(e) => setFormCancelHours(Number(e.target.value))}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Rates, Payouts & Vetting */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("rateLabel")} & {t("vettingStatus")}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("rateLabel")}</label>
+                    <input
+                      type="number"
+                      min="10"
+                      step="5"
+                      value={formPrice}
+                      onChange={(e) => setFormPrice(Number(e.target.value))}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("currency")}</label>
+                    <select
+                      value={formCurrency}
+                      onChange={(e) => setFormCurrency(e.target.value)}
+                      className="input w-full text-sm font-semibold"
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
+                      <option value="CAD">CAD ($)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("vettingStatus")}</label>
+                    <select
+                      value={formVettingStatus}
+                      onChange={(e) => setFormVettingStatus(e.target.value)}
+                      className="input w-full text-sm font-semibold"
+                    >
+                      <option value="pending">{t("statusPending")}</option>
+                      <option value="in_review">{t("statusInReview")}</option>
+                      <option value="approved">{t("statusApproved")}</option>
+                      <option value="rejected">{t("statusRejected")}</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="checkbox"
+                    id="createPayoutsToggle"
+                    checked={formPayouts}
+                    onChange={(e) => setFormPayouts(e.target.checked)}
+                    className="rounded border-line"
+                  />
+                  <label htmlFor="createPayoutsToggle" className="text-xs font-medium cursor-pointer text-ink">
+                    {t("enablePayouts")}
+                  </label>
+                </div>
+              </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -511,7 +747,7 @@ export function TherapistsManager() {
       {/* Edit Modal */}
       {editTherapist && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-lg p-6 bg-white relative max-h-[90vh] overflow-y-auto">
+          <div className="card w-full max-w-2xl p-6 bg-surface border border-line relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setEditTherapist(null)}
               className="absolute top-4 end-4 text-mist hover:text-ink"
@@ -524,103 +760,255 @@ export function TherapistsManager() {
                 {errorMsg}
               </div>
             )}
-            <form onSubmit={handleUpdate} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("name")}</label>
-                  <input
-                    disabled
-                    type="text"
-                    value={formName}
-                    className="input w-full text-sm bg-canvas opacity-75"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("nameFa")}</label>
-                  <input
-                    type="text"
-                    value={formNameFa}
-                    onChange={(e) => setFormNameFa(e.target.value)}
-                    className="input w-full text-sm"
-                    dir="rtl"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">{t("headline")}</label>
-                <input
-                  type="text"
-                  value={formHeadline}
-                  onChange={(e) => setFormHeadline(e.target.value)}
-                  className="input w-full text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("rateLabel")}</label>
-                  <input
-                    type="number"
-                    min="10"
-                    step="5"
-                    value={formPrice}
-                    onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="input w-full text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">{t("timezone")}</label>
-                  <input
-                    type="text"
-                    value={formTimezone}
-                    onChange={(e) => setFormTimezone(e.target.value)}
-                    className="input w-full text-sm font-mono"
-                  />
+            <form onSubmit={handleUpdate} className="space-y-5">
+              {/* Account details */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  Account Details
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("name")}</label>
+                    <input
+                      disabled
+                      type="text"
+                      value={formName}
+                      className="input w-full text-sm bg-canvas opacity-75"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("nameFa")}</label>
+                    <input
+                      type="text"
+                      value={formNameFa}
+                      onChange={(e) => setFormNameFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+
+              {/* Clinical Profile */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("headline")} & Bio
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("headline")}</label>
+                    <input
+                      type="text"
+                      value={formHeadline}
+                      onChange={(e) => setFormHeadline(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("headlineFa")}</label>
+                    <input
+                      type="text"
+                      value={formHeadlineFa}
+                      onChange={(e) => setFormHeadlineFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("bio")}</label>
+                    <textarea
+                      rows={3}
+                      value={formBio}
+                      onChange={(e) => setFormBio(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("bioFa")}</label>
+                    <textarea
+                      rows={3}
+                      value={formBioFa}
+                      onChange={(e) => setFormBioFa(e.target.value)}
+                      className="input w-full text-sm"
+                      dir="rtl"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Specialties & Dialects */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("specialties")} & {t("dialects")}
+                </h3>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
-                  <input
-                    type="text"
-                    value={formLicenseCountry}
-                    onChange={(e) => setFormLicenseCountry(e.target.value)}
-                    className="input w-full text-sm"
-                  />
+                  <label className="block text-xs font-semibold mb-2">{t("specialties")}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {CONCERNS.map((spec) => {
+                      const active = formSpecialties.includes(spec);
+                      return (
+                        <button
+                          key={spec}
+                          type="button"
+                          onClick={() => toggleSpecialty(spec)}
+                          className={`rounded-btn border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-brand-deep bg-brand-deep/10 text-brand-deep font-semibold"
+                              : "border-line bg-canvas text-mist hover:text-ink"
+                          }`}
+                        >
+                          {active && <span className="me-1">✓</span>}
+                          {tOnboarding(`concerns.${spec}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">{t("licenseNumber")}</label>
-                  <input
-                    type="text"
-                    value={formLicenseNumber}
-                    onChange={(e) => setFormLicenseNumber(e.target.value)}
-                    className="input w-full text-sm font-mono"
-                  />
+                  <label className="block text-xs font-semibold mb-2">{t("dialects")}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {DIALECTS.map((d) => {
+                      const active = formDialects.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleDialect(d)}
+                          className={`rounded-btn border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-brand-deep bg-brand-deep/10 text-brand-deep font-semibold"
+                              : "border-line bg-canvas text-mist hover:text-ink"
+                          }`}
+                        >
+                          {active && <span className="me-1">✓</span>}
+                          {tOnboarding(`dialects.${d}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">{t("vettingStatus")}</label>
-                <select
-                  value={formVettingStatus}
-                  onChange={(e) => setFormVettingStatus(e.target.value)}
-                  className="input w-full text-sm font-semibold"
-                >
-                  <option value="pending">{t("statusPending")}</option>
-                  <option value="in_review">{t("statusInReview")}</option>
-                  <option value="approved">{t("statusApproved")}</option>
-                  <option value="rejected">{t("statusRejected")}</option>
-                </select>
+
+              {/* Licensing & Scheduling */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("licenseColumn")} & Scheduling
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. US, DE, IR"
+                      value={formLicenseCountry}
+                      onChange={(e) => setFormLicenseCountry(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseRegion")}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. CA, Berlin"
+                      value={formLicenseRegion}
+                      onChange={(e) => setFormLicenseRegion(e.target.value)}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("licenseNumber")}</label>
+                    <input
+                      type="text"
+                      value={formLicenseNumber}
+                      onChange={(e) => setFormLicenseNumber(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("timezone")}</label>
+                    <input
+                      type="text"
+                      value={formTimezone}
+                      onChange={(e) => setFormTimezone(e.target.value)}
+                      className="input w-full text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("cancellationWindowHours")}</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="168"
+                      value={formCancelHours}
+                      onChange={(e) => setFormCancelHours(Number(e.target.value))}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="payoutsToggle"
-                  checked={formPayouts}
-                  onChange={(e) => setFormPayouts(e.target.checked)}
-                />
-                <label htmlFor="payoutsToggle" className="text-xs font-medium cursor-pointer">
-                  {t("enablePayouts")}
-                </label>
+
+              {/* Rates, Payouts & Vetting */}
+              <div className="space-y-3 border-b border-line pb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
+                  {t("rateLabel")} & {t("vettingStatus")}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("rateLabel")}</label>
+                    <input
+                      type="number"
+                      min="10"
+                      step="5"
+                      value={formPrice}
+                      onChange={(e) => setFormPrice(Number(e.target.value))}
+                      className="input w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("currency")}</label>
+                    <select
+                      value={formCurrency}
+                      onChange={(e) => setFormCurrency(e.target.value)}
+                      className="input w-full text-sm font-semibold"
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
+                      <option value="CAD">CAD ($)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t("vettingStatus")}</label>
+                    <select
+                      value={formVettingStatus}
+                      onChange={(e) => setFormVettingStatus(e.target.value)}
+                      className="input w-full text-sm font-semibold"
+                    >
+                      <option value="pending">{t("statusPending")}</option>
+                      <option value="in_review">{t("statusInReview")}</option>
+                      <option value="approved">{t("statusApproved")}</option>
+                      <option value="rejected">{t("statusRejected")}</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="checkbox"
+                    id="editPayoutsToggle"
+                    checked={formPayouts}
+                    onChange={(e) => setFormPayouts(e.target.checked)}
+                    className="rounded border-line"
+                  />
+                  <label htmlFor="editPayoutsToggle" className="text-xs font-medium cursor-pointer text-ink">
+                    {t("enablePayouts")}
+                  </label>
+                </div>
               </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

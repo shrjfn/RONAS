@@ -6,6 +6,9 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { UserMenu } from "@/components/user-menu";
+import { apiFetch } from "@/lib/api";
+import type { SessionUser } from "@/features/account/types";
 
 type SiteHeaderProps = {
   locale: string;
@@ -15,6 +18,7 @@ type SiteHeaderProps = {
    * cream would be invisible there.
    */
   variant?: "overlay" | "solid";
+  user?: SessionUser | null;
 };
 
 /*
@@ -23,7 +27,7 @@ type SiteHeaderProps = {
   It also retracts while you scroll down and returns the moment you scroll up,
   so long sections read without a bar hanging over them.
 */
-export function SiteHeader({ locale, variant = "overlay" }: SiteHeaderProps) {
+export function SiteHeader({ locale, variant = "overlay", user }: SiteHeaderProps) {
   const t = useTranslations("Landing");
   const tBlog = useTranslations("Blog");
   const pathname = usePathname();
@@ -34,7 +38,24 @@ export function SiteHeader({ locale, variant = "overlay" }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(!overlay);
   const [retracted, setRetracted] = useState(false);
+  const [currentUser, setCurrentUser] = useState<SessionUser | null | undefined>(user);
   const lastY = useRef(0);
+
+  useEffect(() => {
+    if (user !== undefined) {
+      setCurrentUser(user);
+      return;
+    }
+    let active = true;
+    apiFetch<{ user: SessionUser | null }>("/api/v1/auth/session").then((res) => {
+      if (active) {
+        setCurrentUser(res.ok ? res.user : null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     lastY.current = scrollY.get();
@@ -123,18 +144,20 @@ export function SiteHeader({ locale, variant = "overlay" }: SiteHeaderProps) {
 
         <div className="relative z-10 flex shrink-0 items-center gap-2 sm:gap-3">
           <LocaleSwitcher tone={onCream ? "default" : "onDark"} />
-          {/* Pill-shaped so it reads as one set with the locale switcher beside
-              it — same radius, same hairline, same 34px height in both locales */}
-          <Link
-            href="/sign-in"
-            className={`hidden rounded-btn border px-4 py-1.5 text-sm font-medium leading-5 transition-colors xl:inline-block ${
-              onCream
-                ? "border-line text-mist hover:border-ink/30 hover:text-ink"
-                : "border-white/30 text-white/80 hover:border-white/60 hover:text-white"
-            }`}
-          >
-            {t("ctaSecondary")}
-          </Link>
+          {currentUser ? (
+            <UserMenu user={currentUser} tone={onCream ? "default" : "onDark"} />
+          ) : (
+            <Link
+              href="/sign-in"
+              className={`hidden rounded-btn border px-4 py-1.5 text-sm font-medium leading-5 transition-colors xl:inline-block ${
+                onCream
+                  ? "border-line text-mist hover:border-ink/30 hover:text-ink"
+                  : "border-white/30 text-white/80 hover:border-white/60 hover:text-white"
+              }`}
+            >
+              {t("ctaSecondary")}
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -194,13 +217,43 @@ export function SiteHeader({ locale, variant = "overlay" }: SiteHeaderProps) {
                   </Link>
                 )
               )}
-              <Link
-                href="/sign-in"
-                onClick={() => setOpen(false)}
-                className="text-base font-medium tracking-[0.6px] text-mist"
-              >
-                {t("ctaSecondary")}
-              </Link>
+              {currentUser ? (
+                <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-3 mt-1">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-brand font-semibold text-xs text-on-brand shrink-0">
+                      {currentUser.name?.[0]?.toUpperCase() ?? "U"}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate text-ink">{currentUser.name}</p>
+                      <p className="text-xs text-mist truncate" dir="ltr">{currentUser.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5 border-t border-line pt-2 text-sm">
+                    <Link
+                      href={currentUser.role === "admin" || currentUser.role === "super_admin" ? "/admin" : "/dashboard"}
+                      onClick={() => setOpen(false)}
+                      className="font-medium text-brand-deep hover:underline"
+                    >
+                      {currentUser.role === "admin" || currentUser.role === "super_admin" ? t("adminPanel") : t("dashboard")}
+                    </Link>
+                    <Link
+                      href="/dashboard/profile"
+                      onClick={() => setOpen(false)}
+                      className="font-medium text-mist hover:text-ink"
+                    >
+                      {t("profile")}
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  href="/sign-in"
+                  onClick={() => setOpen(false)}
+                  className="text-base font-medium tracking-[0.6px] text-mist"
+                >
+                  {t("ctaSecondary")}
+                </Link>
+              )}
               <Link
                 href="/onboarding"
                 onClick={() => setOpen(false)}

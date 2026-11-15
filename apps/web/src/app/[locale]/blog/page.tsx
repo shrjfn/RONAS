@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { getSessionUser } from "@/lib/session";
 import { RevealSection } from "@/components/motion/reveal-section";
 import { CategoryFilter } from "@/features/blog/components/category-filter";
 import { PostCard } from "@/features/blog/components/post-card";
@@ -43,12 +44,15 @@ export default async function BlogIndexPage({ params, searchParams }: BlogPagePr
   const active = isCategory(category) ? category : undefined;
 
   const t = await getTranslations("Blog");
-  const posts = listPosts(locale, active);
+  const [posts, user] = await Promise.all([
+    listPosts(locale, active),
+    getSessionUser(),
+  ]);
   const [featured, ...rest] = posts;
 
   return (
     <>
-      <SiteHeader locale={locale} variant="solid" />
+      <SiteHeader locale={locale} variant="solid" user={user} />
 
       <main className="pt-20 lg:pt-24">
         {/*
