@@ -61,7 +61,14 @@ func (s *Service) FulfillRecurring(ctx context.Context, req FulfillRequest) (Ful
 	if err != nil {
 		return Fulfilment{}, err
 	}
-	price, err := payments.ApplySlidingScale(int64(therapist.SessionPriceCents), client.BudgetTier)
+	rate := int64(therapist.SessionPriceCents)
+	var singlePlan model.PricingPlan
+	if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+		rate = int64(singlePlan.PriceCents)
+	} else if rate <= 0 {
+		rate = payments.ListSessionPriceCents
+	}
+	price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
 	if err != nil {
 		return Fulfilment{}, s.store("recurring_price", err)
 	}

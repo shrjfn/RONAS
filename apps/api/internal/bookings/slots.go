@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	domain "github.com/ronas/api/internal/domain/booking"
+	"github.com/ronas/api/internal/domain/payments"
 	"github.com/ronas/api/internal/model"
 	"gorm.io/gorm"
 )
@@ -129,9 +130,16 @@ func (s *Service) bookable(ctx context.Context, id string) (model.TherapistProfi
 		}
 		return model.TherapistProfile{}, BookableTherapist{}, s.store("bookable_user", err)
 	}
+	sessionPrice := t.SessionPriceCents
+	var singlePlan model.PricingPlan
+	if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+		sessionPrice = singlePlan.PriceCents
+	} else if sessionPrice <= 0 {
+		sessionPrice = int32(payments.ListSessionPriceCents)
+	}
 	return t, BookableTherapist{
 		ID: t.ID.String(), Name: user.Name, NameFa: t.NameFa, Headline: t.Headline, Timezone: t.Timezone,
-		SessionPriceCents: t.SessionPriceCents, Currency: t.Currency, CancellationWindowHours: t.CancellationWindowHours,
+		SessionPriceCents: sessionPrice, Currency: t.Currency, CancellationWindowHours: t.CancellationWindowHours,
 	}, nil
 }
 

@@ -146,7 +146,14 @@ func (s *Service) State(ctx context.Context, userID uuid.UUID) (State, error) {
 	}
 	carePlan := s.ActiveCarePlan(ctx)
 	activePkg := s.ActivePackage(ctx)
-	rate := int64(t.SessionPriceCents)
+	singlePlan := s.ActiveSingleSession(ctx)
+	rate := int64(singlePlan.PriceCents)
+	if rate <= 0 {
+		rate = int64(t.SessionPriceCents)
+	}
+	if rate <= 0 {
+		rate = payments.ListSessionPriceCents
+	}
 	single, e1 := payments.ApplySlidingScale(rate, client.BudgetTier)
 	unit, e2 := payments.ApplySlidingScale(rate, client.BudgetTier)
 	if e2 == nil {

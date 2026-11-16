@@ -26,7 +26,7 @@ var BudgetTiers = []string{"standard", "reduced", "sliding"}
 // TierMaxPriceCents is the match cap for each budget tier, in minor units.
 // This is not the sliding-scale discount.
 var TierMaxPriceCents = map[string]int64{
-	"standard": 6500,
-	"reduced":  5000,
-	"sliding":  4000,
+	"standard": 5000,
+	"reduced":  4000,
+	"sliding":  3000,
 }

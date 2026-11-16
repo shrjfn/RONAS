@@ -37,11 +37,11 @@ export function AdminPricingManager({ initial }: Props) {
     sessionRateDollars: initial.sessionPriceCents / 100,
     platformFeePercent: initial.platformFeeBps / 100,
     standardDiscount: (initial.tierDiscounts["standard"] || 0) / 100,
-    standardMax: (initial.tierMaxPrices["standard"] || 6500) / 100,
+    standardMax: (initial.tierMaxPrices["standard"] || 5000) / 100,
     reducedDiscount: (initial.tierDiscounts["reduced"] || 2000) / 100,
-    reducedMax: (initial.tierMaxPrices["reduced"] || 5000) / 100,
+    reducedMax: (initial.tierMaxPrices["reduced"] || 4000) / 100,
     slidingDiscount: (initial.tierDiscounts["sliding"] || 4000) / 100,
-    slidingMax: (initial.tierMaxPrices["sliding"] || 4000) / 100,
+    slidingMax: (initial.tierMaxPrices["sliding"] || 3000) / 100,
   });
 
   const [status, setStatus] = useState<"idle" | "saved" | "synced" | "error">("idle");

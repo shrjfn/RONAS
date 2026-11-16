@@ -152,7 +152,7 @@ func TestBudgetTiersAndCaps(t *testing.T) {
 			t.Fatal(tier, cents)
 		}
 	}
-	if onboarding.TierMaxPriceCents["standard"] != 6500 || onboarding.TierMaxPriceCents["reduced"] != 5000 || onboarding.TierMaxPriceCents["sliding"] != 4000 {
+	if onboarding.TierMaxPriceCents["standard"] != 5000 || onboarding.TierMaxPriceCents["reduced"] != 4000 || onboarding.TierMaxPriceCents["sliding"] != 3000 {
 		t.Fatal(onboarding.TierMaxPriceCents)
 	}
 	if !(onboarding.TierMaxPriceCents["standard"] > onboarding.TierMaxPriceCents["reduced"] && onboarding.TierMaxPriceCents["reduced"] > onboarding.TierMaxPriceCents["sliding"]) {

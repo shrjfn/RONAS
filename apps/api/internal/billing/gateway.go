@@ -345,7 +345,7 @@ func ProviderColumns(id string) (bookingColumn, packageColumn string) {
 // may still hold a payout transfer, and that transfer lives on the card gateway.
 func RefundGateway(provider string, hasTransfer bool) string {
 	switch provider {
-	case GatewayStripe, GatewayPayPal, GatewayManual:
+	case GatewayStripe, GatewayPayPal, GatewayManual, GatewayDev:
 		return provider
 	}
 	if hasTransfer {

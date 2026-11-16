@@ -62,7 +62,15 @@ func (s *Service) PreviewGift(ctx context.Context, userID uuid.UUID, rawCode str
 	if (credits != nil && credits.Remaining > 0) || pkgs.Next != nil {
 		return GiftPreview{}, ErrAlreadyCovered
 	}
-	price, err := payments.ApplySlidingScale(int64(t.SessionPriceCents), client.BudgetTier)
+	singlePlan := s.ActiveSingleSession(ctx)
+	rate := int64(singlePlan.PriceCents)
+	if rate <= 0 {
+		rate = int64(t.SessionPriceCents)
+	}
+	if rate <= 0 {
+		rate = payments.ListSessionPriceCents
+	}
+	price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
 	if err != nil {
 		return GiftPreview{}, s.store("preview_price", err)
 	}

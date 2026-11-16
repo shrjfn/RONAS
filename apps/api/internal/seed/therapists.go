@@ -34,7 +34,7 @@ var therapists = []therapist{
 		Dialects:          []string{"farsi", "english"},
 		LicenseCountry:    "DE",
 		LicenseRegion:     "Berlin",
-		SessionPriceCents: 5500,
+		SessionPriceCents: 5000,
 		Timezone:          "Europe/Berlin",
 	},
 	{
@@ -49,7 +49,7 @@ var therapists = []therapist{
 		Dialects:          []string{"farsi", "dari", "english"},
 		LicenseCountry:    "GB",
 		LicenseRegion:     "London",
-		SessionPriceCents: 4800,
+		SessionPriceCents: 5000,
 		Timezone:          "Europe/London",
 	},
 	{
@@ -64,7 +64,7 @@ var therapists = []therapist{
 		Dialects:          []string{"farsi"},
 		LicenseCountry:    "US",
 		LicenseRegion:     "CA",
-		SessionPriceCents: 3900,
+		SessionPriceCents: 5000,
 		Timezone:          "America/Los_Angeles",
 	},
 	{
@@ -79,7 +79,7 @@ var therapists = []therapist{
 		Dialects:          []string{"dari", "farsi", "english"},
 		LicenseCountry:    "AE",
 		LicenseRegion:     "Dubai",
-		SessionPriceCents: 6000,
+		SessionPriceCents: 5000,
 		Timezone:          "Asia/Dubai",
 	},
 }

@@ -514,3 +514,26 @@ func (s *Service) ActivePackage(ctx context.Context) model.PricingPlan {
 		Active:        true,
 	}
 }
+
+// ActiveSingleSession returns the active single session plan, or falls back to the domain default.
+func (s *Service) ActiveSingleSession(ctx context.Context) model.PricingPlan {
+	var p model.PricingPlan
+	if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&p).Error; err == nil && p.PriceCents > 0 {
+		return p
+	}
+	cfg := s.LoadPricingConfig(ctx)
+	price := cfg.ListSessionPriceCents
+	if price <= 0 {
+		price = domain.ListSessionPriceCents
+	}
+	return model.PricingPlan{
+		Key:           "single_session",
+		Type:          "session",
+		Name:          "Single Session",
+		PriceCents:    int32(price),
+		Currency:      cfg.Currency,
+		SessionsCount: 1,
+		DiscountBps:   0,
+		Active:        true,
+	}
+}

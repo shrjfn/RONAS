@@ -109,6 +109,12 @@ func (s *Service) preparePayment(ctx context.Context, in bookInput, client model
 	var plan payPlan
 	var err error
 	rate := int64(therapist.SessionPriceCents)
+	var singlePlan model.PricingPlan
+	if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+		rate = int64(singlePlan.PriceCents)
+	} else if rate <= 0 {
+		rate = payments.ListSessionPriceCents
+	}
 	if in.payWith == "package" {
 		plan.priceCents, err = payments.PackageSessionPriceCents(rate, client.BudgetTier)
 	} else {
@@ -184,7 +190,14 @@ func (s *Service) pickCredit(tx *gorm.DB, client model.ClientProfile, therapist 
 			return nil, err
 		}
 		if used < int64(sub.SessionsPerPeriod) {
-			price, err := payments.ApplySlidingScale(int64(therapist.SessionPriceCents), client.BudgetTier)
+			rate := int64(therapist.SessionPriceCents)
+			var singlePlan model.PricingPlan
+			if err := tx.Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+				rate = int64(singlePlan.PriceCents)
+			} else if rate <= 0 {
+				rate = payments.ListSessionPriceCents
+			}
+			price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
 			if err != nil {
 				return nil, err
 			}

@@ -138,7 +138,10 @@ export function SessionsManager() {
         setCancelReason("");
         fetchSessions();
       } else {
-        const msg = res.error && res.error !== "unknown" ? res.error : "Failed to cancel session. Please try again.";
+        let msg = "Failed to cancel session. Please try again.";
+        if (res.error === "not_found") msg = "Session not found.";
+        else if (res.error === "cancel_failed") msg = "Failed to cancel session. The session may already be completed or cancelled.";
+        else if (res.error && res.error !== "unknown") msg = res.error;
         alert(msg);
       }
     } catch {
@@ -164,7 +167,11 @@ export function SessionsManager() {
         setRefundReason("");
         fetchSessions();
       } else {
-        const msg = res.error && res.error !== "unknown" ? res.error : "Failed to execute refund. Please check gateway status.";
+        let msg = "Failed to execute refund. Please check gateway status.";
+        if (res.error === "not_found") msg = "Session not found.";
+        else if (res.error === "gateway_unavailable") msg = "Payment gateway is unavailable or credentials are not configured.";
+        else if (res.error === "refund_failed") msg = "Gateway rejected refund. Please check payment provider status.";
+        else if (res.error && res.error !== "unknown") msg = res.error;
         alert(msg);
       }
     } catch {

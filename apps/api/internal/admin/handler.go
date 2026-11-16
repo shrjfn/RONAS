@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
@@ -433,7 +434,11 @@ func (h *Handler) cancelSession(c *gin.Context) {
 	}
 	_ = c.ShouldBindJSON(&in)
 	if err := h.svc.CancelSession(c.Request.Context(), id, in.Reason); err != nil {
-		httpserver.Internal(c, "admin_failed")
+		if errors.Is(err, ErrNotFound) {
+			httpserver.WriteError(c, http.StatusNotFound, "not_found")
+			return
+		}
+		httpserver.WriteError(c, http.StatusBadRequest, "cancel_failed")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -450,7 +455,15 @@ func (h *Handler) refundSession(c *gin.Context) {
 	}
 	_ = c.ShouldBindJSON(&in)
 	if err := h.svc.RefundSession(c.Request.Context(), id, in.Reason); err != nil {
-		httpserver.Internal(c, "admin_failed")
+		if errors.Is(err, ErrNotFound) {
+			httpserver.WriteError(c, http.StatusNotFound, "not_found")
+			return
+		}
+		if errors.Is(err, billing.ErrGatewayUnavailable) {
+			httpserver.WriteError(c, http.StatusBadGateway, "gateway_unavailable")
+			return
+		}
+		httpserver.WriteError(c, http.StatusBadRequest, "refund_failed")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})

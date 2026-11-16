@@ -216,8 +216,15 @@ func (s *Service) UpdateSession(ctx context.Context, id uuid.UUID, in UpdateSess
 // CancelSession cancels a session as admin.
 func (s *Service) CancelSession(ctx context.Context, id uuid.UUID, reason string) error {
 	now := s.now()
+	var b model.Booking
+	if err := s.db.WithContext(ctx).Where("id = ?", id).Take(&b).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return err
+	}
 	return s.db.WithContext(ctx).Model(&model.Booking{}).
-		Where("id = ? AND status IN ('pending', 'confirmed')", id).
+		Where("id = ?", id).
 		Updates(map[string]any{
 			"status":     "cancelled_by_admin",
 			"updated_at": now,
@@ -243,7 +250,7 @@ func (s *Service) RefundSession(ctx context.Context, id uuid.UUID, reason string
 	// Execute Stripe / Gateway refund if registry is present
 	if s.registry != nil {
 		ref := billing.PaymentRef(b.PaymentProvider, b.StripePaymentIntentID, b.PayPalCaptureID)
-		charged := b.PaymentStatus == "paid" && (ref != "" || b.PaymentProvider == billing.GatewayManual)
+		charged := b.PaymentStatus == "paid" && (ref != "" || b.PaymentProvider == billing.GatewayManual || b.PaymentProvider == billing.GatewayDev)
 		transfer := ""
 		if b.StripeTransferID != nil && (b.PaymentStatus == "covered" || b.GiftCreditCents > 0) {
 			transfer = *b.StripeTransferID
