@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/domain/matching"
 	"github.com/ronas/api/internal/domain/onboarding"
+	"github.com/ronas/api/internal/domain/payments"
 	"github.com/ronas/api/internal/domain/vetting"
 	"github.com/ronas/api/internal/model"
 	"gorm.io/gorm"
@@ -108,8 +109,18 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 	if err != nil {
 		return Result{}, s.store("matches_therapists", err)
 	}
+	var singlePlan model.PricingPlan
+	centralPrice := payments.ListSessionPriceCents
+	if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+		centralPrice = int64(singlePlan.PriceCents)
+	}
+
 	therapists := make([]matching.Therapist, 0, len(rows))
 	for _, row := range rows {
+		price := centralPrice
+		if price <= 0 {
+			price = int64(row.SessionPriceCents)
+		}
 		therapists = append(therapists, matching.Therapist{
 			ID:                row.ID.String(),
 			Name:              row.UserName,
@@ -120,7 +131,7 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 			BioFa:             row.BioFa,
 			Specialties:       stringList(row.Specialties),
 			Dialects:          stringList(row.Dialects),
-			SessionPriceCents: int64(row.SessionPriceCents),
+			SessionPriceCents: price,
 			Currency:          row.Currency,
 			Timezone:          row.Timezone,
 			VettingStatus:     row.VettingStatus,
@@ -141,11 +152,12 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 
 	out := make([]Match, 0, len(candidates))
 	for _, c := range candidates {
+		clientPrice, _ := payments.ApplySlidingScale(c.SessionPriceCents, profile.BudgetTier)
 		out = append(out, Match{
 			TherapistID: c.TherapistID, Name: c.Name, NameFa: c.NameFa,
 			Headline: c.Headline, HeadlineFa: c.HeadlineFa, Bio: c.Bio, BioFa: c.BioFa,
 			Specialties: nonNil(c.Specialties), Dialects: nonNil(c.Dialects),
-			SessionPriceCents: c.SessionPriceCents, Currency: c.Currency, Timezone: c.Timezone,
+			SessionPriceCents: clientPrice, Currency: c.Currency, Timezone: c.Timezone,
 			Score: c.Score, SharedConcerns: nonNil(c.SharedConcerns),
 		})
 	}

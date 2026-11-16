@@ -2,11 +2,13 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAccountContext } from "@/lib/session";
 import { redirect } from "@/i18n/navigation";
+import { apiFetch } from "@/lib/api";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { RevealSection } from "@/components/motion/reveal-section";
 import { ClientIntakeWizard } from "@/features/onboarding/components/client-intake-wizard";
 import { needsIntroOffer } from "@/features/onboarding/intro";
+import type { PublicPricing } from "@/features/admin/types";
 
 /**
  * The client intake — what every "find your therapist" CTA opens on. Only
@@ -45,7 +47,10 @@ export default async function OnboardingPage({
     return null;
   }
 
-  const t = await getTranslations("Landing");
+  const [t, pricingRes] = await Promise.all([
+    getTranslations("Landing"),
+    apiFetch<PublicPricing>("/api/v1/pricing"),
+  ]);
 
   return (
     <>
@@ -93,7 +98,10 @@ export default async function OnboardingPage({
 
             <RevealSection delay={0.12}>
               <div className="card p-6 shadow-xl sm:p-9">
-                <ClientIntakeWizard needsAccount={!account} />
+                <ClientIntakeWizard
+                  needsAccount={!account}
+                  initialPricing={pricingRes.ok ? pricingRes : null}
+                />
               </div>
             </RevealSection>
           </div>

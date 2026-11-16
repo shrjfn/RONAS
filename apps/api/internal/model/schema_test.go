@@ -554,10 +554,10 @@ func assertSeed(t *testing.T, gdb *gorm.DB, adminEmail, adminPassword string) {
 	}
 
 	want := []seededTherapist{
-		{"leila.farahani@example.com", "Dr. Leila Farahani", "دکتر لیلا فراهانی", "Anxiety & migration-adjustment specialist", "Europe/Berlin", "DE", "Berlin", 5500, []string{"anxiety", "migration", "stress"}, []string{"farsi", "english"}, "CBT-informed"},
-		{"arman.rezaei@example.com", "Dr. Arman Rezaei", "دکتر آرمان رضایی", "Relationships, family, and couples work", "Europe/London", "GB", "London", 4800, []string{"relationships", "family", "identity"}, []string{"farsi", "dari", "english"}, "intergenerational"},
-		{"shirin.kaviani@example.com", "Shirin Kaviani", "شیرین کاویانی", "Depression, grief, and finding light again", "America/Los_Angeles", "US", "CA", 3900, []string{"depression", "grief", "identity"}, []string{"farsi"}, "depth-oriented"},
-		{"nadia.hosseini@example.com", "Dr. Nadia Hosseini", "دکتر نادیا حسینی", "Stress, burnout, and high-achiever exhaustion", "Asia/Dubai", "AE", "Dubai", 6000, []string{"stress", "anxiety", "depression"}, []string{"dari", "farsi", "english"}, "perfectionism"},
+		{"leila.farahani@example.com", "Dr. Leila Farahani", "دکتر لیلا فراهانی", "Anxiety & migration-adjustment specialist", "Europe/Berlin", "DE", "Berlin", 5000, []string{"anxiety", "migration", "stress"}, []string{"farsi", "english"}, "CBT-informed"},
+		{"arman.rezaei@example.com", "Dr. Arman Rezaei", "دکتر آرمان رضایی", "Relationships, family, and couples work", "Europe/London", "GB", "London", 5000, []string{"relationships", "family", "identity"}, []string{"farsi", "dari", "english"}, "intergenerational"},
+		{"shirin.kaviani@example.com", "Shirin Kaviani", "شیرین کاویانی", "Depression, grief, and finding light again", "America/Los_Angeles", "US", "CA", 5000, []string{"depression", "grief", "identity"}, []string{"farsi"}, "depth-oriented"},
+		{"nadia.hosseini@example.com", "Dr. Nadia Hosseini", "دکتر نادیا حسینی", "Stress, burnout, and high-achiever exhaustion", "Asia/Dubai", "AE", "Dubai", 5000, []string{"stress", "anxiety", "depression"}, []string{"dari", "farsi", "english"}, "perfectionism"},
 	}
 	for _, th := range want {
 		assertTherapist(t, gdb, th)

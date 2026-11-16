@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useId, useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { IconCheck } from "@/components/icons";
 import {
@@ -13,6 +13,7 @@ import {
   type Dialect,
 } from "@/features/onboarding/constants";
 import { apiFetch } from "@/lib/api";
+import type { PublicPricing } from "@/features/admin/types";
 
 export type ProfileFormValues = {
   name: string;
@@ -27,9 +28,16 @@ export type ProfileFormValues = {
  * matching and pricing. Everything here is sensitive — it is rendered for its
  * owner only and never leaves the form except through the server action.
  */
-export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
+export function ProfileForm({
+  initial,
+  initialPricing = null,
+}: {
+  initial: ProfileFormValues;
+  initialPricing?: PublicPricing | null;
+}) {
   const t = useTranslations("Account");
   const tOnboarding = useTranslations("Onboarding");
+  const locale = useLocale();
   const router = useRouter();
   const fieldId = useId();
   const [pending, startTransition] = useTransition();
@@ -43,7 +51,16 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
     (DIALECTS.find((d) => d === initial.preferredDialect) ?? "farsi") as Dialect
   );
   const [tier, setTier] = useState<BudgetTier>(initial.budgetTier);
+  const [pricing, setPricing] = useState<PublicPricing | null>(initialPricing ?? null);
   const [state, setState] = useState<"idle" | "saved" | "error" | "invalid_phone">("idle");
+
+  useEffect(() => {
+    if (!initialPricing) {
+      apiFetch<PublicPricing>("/api/v1/pricing").then((res) => {
+        if (res.ok) setPricing(res);
+      });
+    }
+  }, [initialPricing]);
 
   const field =
     "mt-1.5 w-full rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm outline-none transition focus:border-brand";
@@ -164,11 +181,20 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
             onChange={(e) => setTier(e.target.value as BudgetTier)}
             className={field}
           >
-            {BUDGET_TIERS.map((b) => (
-              <option key={b} value={b}>
-                {tOnboarding(`budget.${b}.label`)} — {tOnboarding(`budget.${b}.detail`)}
-              </option>
-            ))}
+            {BUDGET_TIERS.map((b) => {
+              let detail = tOnboarding(`budget.${b}.detail`);
+              if (pricing && pricing.tierMaxPrices && pricing.tierMaxPrices[b]) {
+                const formatted = new Intl.NumberFormat(locale, { style: "currency", currency: pricing.currency || "USD", maximumFractionDigits: 0 }).format(pricing.tierMaxPrices[b] / 100);
+                detail = locale === "fa"
+                  ? (b === "sliding" ? `بر اساس درآمد، تا ${formatted} برای هر جلسه` : `تا ${formatted} برای هر جلسه`)
+                  : (b === "sliding" ? `Income-based, up to ${formatted} per session` : `Up to ${formatted} per session`);
+              }
+              return (
+                <option key={b} value={b}>
+                  {tOnboarding(`budget.${b}.label`)} — {detail}
+                </option>
+              );
+            })}
           </select>
           <p className="mt-1.5 text-xs text-mist">{t("budgetHint")}</p>
         </div>

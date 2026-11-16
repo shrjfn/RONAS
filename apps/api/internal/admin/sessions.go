@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -223,12 +224,20 @@ func (s *Service) CancelSession(ctx context.Context, id uuid.UUID, reason string
 		}
 		return err
 	}
-	return s.db.WithContext(ctx).Model(&model.Booking{}).
+	if b.Status == "cancelled_by_admin" {
+		return nil // already cancelled
+	}
+	res := s.db.WithContext(ctx).Model(&model.Booking{}).
 		Where("id = ?", id).
 		Updates(map[string]any{
 			"status":     "cancelled_by_admin",
 			"updated_at": now,
-		}).Error
+		})
+	if res.Error != nil {
+		s.log.Error("admin_cancel_session_error", slog.String("booking_id", id.String()), slog.String("error", res.Error.Error()))
+		return fmt.Errorf("cancel session failed: %w", res.Error)
+	}
+	return nil
 }
 
 // RefundSession triggers a return/refund of a session payment via Stripe or gateway registry.
@@ -280,10 +289,15 @@ func (s *Service) RefundSession(ctx context.Context, id uuid.UUID, reason string
 	}
 
 	// Mark booking as refunded and cancelled by admin
-	return s.db.WithContext(ctx).Model(&model.Booking{}).Where("id = ?", id).Updates(map[string]any{
+	res := s.db.WithContext(ctx).Model(&model.Booking{}).Where("id = ?", id).Updates(map[string]any{
 		"status":         "cancelled_by_admin",
 		"payment_status": "refunded",
 		"payout_state":   "none",
 		"updated_at":     now,
-	}).Error
+	})
+	if res.Error != nil {
+		s.log.Error("admin_refund_session_error", slog.String("booking_id", id.String()), slog.String("error", res.Error.Error()))
+		return fmt.Errorf("refund session failed: %w", res.Error)
+	}
+	return nil
 }

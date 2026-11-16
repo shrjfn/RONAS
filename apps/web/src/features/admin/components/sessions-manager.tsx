@@ -125,6 +125,7 @@ export function SessionsManager() {
   const handleCancel = async () => {
     if (!cancelTarget) return;
     setSaving(true);
+    setActionError(null);
     try {
       const res = await apiFetch<{ ok: boolean; error?: string }>(
         `/api/v1/admin/sessions/${cancelTarget.id}/cancel`,
@@ -136,16 +137,18 @@ export function SessionsManager() {
       if (res.ok) {
         setCancelTarget(null);
         setCancelReason("");
+        setActionError(null);
         fetchSessions();
       } else {
-        let msg = "Failed to cancel session. Please try again.";
+        let msg = "Failed to cancel session.";
         if (res.error === "not_found") msg = "Session not found.";
-        else if (res.error === "cancel_failed") msg = "Failed to cancel session. The session may already be completed or cancelled.";
+        else if (res.error === "cancel_failed") msg = "Failed to cancel session. The session may already be cancelled or finalized.";
         else if (res.error && res.error !== "unknown") msg = res.error;
-        alert(msg);
+        else if (res.status === 500) msg = "Server error (500). Please check database constraints or server logs.";
+        setActionError(msg);
       }
     } catch {
-      alert("Network error");
+      setActionError("Network error during session cancellation");
     } finally {
       setSaving(false);
     }
@@ -154,6 +157,7 @@ export function SessionsManager() {
   const handleRefund = async () => {
     if (!refundTarget) return;
     setSaving(true);
+    setActionError(null);
     try {
       const res = await apiFetch<{ ok: boolean; error?: string }>(
         `/api/v1/admin/sessions/${refundTarget.id}/refund`,
@@ -165,17 +169,19 @@ export function SessionsManager() {
       if (res.ok) {
         setRefundTarget(null);
         setRefundReason("");
+        setActionError(null);
         fetchSessions();
       } else {
-        let msg = "Failed to execute refund. Please check gateway status.";
+        let msg = "Failed to execute refund.";
         if (res.error === "not_found") msg = "Session not found.";
         else if (res.error === "gateway_unavailable") msg = "Payment gateway is unavailable or credentials are not configured.";
         else if (res.error === "refund_failed") msg = "Gateway rejected refund. Please check payment provider status.";
         else if (res.error && res.error !== "unknown") msg = res.error;
-        alert(msg);
+        else if (res.status === 500) msg = "Server error (500). Please check database constraints or server logs.";
+        setActionError(msg);
       }
     } catch {
-      alert("Network error during refund execution");
+      setActionError("Network error during refund execution");
     } finally {
       setSaving(false);
     }
@@ -353,11 +359,12 @@ export function SessionsManager() {
                         >
                           {t("edit")}
                         </button>
-                        {s.paymentStatus === "paid" && s.paymentProvider === "stripe" && (
+                        {s.paymentStatus === "paid" && (
                           <button
                             onClick={() => {
                               setRefundTarget(s);
                               setRefundReason("");
+                              setActionError(null);
                             }}
                             className="text-xs font-bold text-danger-ink hover:underline flex items-center gap-1"
                           >
@@ -370,6 +377,7 @@ export function SessionsManager() {
                             onClick={() => {
                               setCancelTarget(s);
                               setCancelReason("");
+                              setActionError(null);
                             }}
                             className="text-xs font-semibold text-mist hover:text-ink hover:underline"
                           >
@@ -546,7 +554,10 @@ export function SessionsManager() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="card w-full max-w-md p-6 bg-white relative">
             <button
-              onClick={() => setRefundTarget(null)}
+              onClick={() => {
+                setRefundTarget(null);
+                setActionError(null);
+              }}
               className="absolute top-4 end-4 text-mist hover:text-ink"
             >
               <IconClose size={20} />
@@ -554,6 +565,11 @@ export function SessionsManager() {
             <h2 className="display text-xl font-bold text-danger-ink mb-2">
               {t("refundStripeTitle")}
             </h2>
+            {actionError && (
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
+                {actionError}
+              </div>
+            )}
             <p className="text-xs text-ink/80 mb-4">
               {t("refundStripeWarning", {
                 amount: formatPrice(refundTarget.priceCents, refundTarget.currency),
@@ -576,7 +592,10 @@ export function SessionsManager() {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setRefundTarget(null)}
+                onClick={() => {
+                  setRefundTarget(null);
+                  setActionError(null);
+                }}
                 className="btn btn-secondary text-sm"
               >
                 {tCommon("cancel")}
@@ -597,10 +616,24 @@ export function SessionsManager() {
       {/* Cancel Confirmation Modal */}
       {cancelTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-sm p-6 bg-white text-center">
+          <div className="card w-full max-w-sm p-6 bg-white text-center relative">
+            <button
+              onClick={() => {
+                setCancelTarget(null);
+                setActionError(null);
+              }}
+              className="absolute top-4 end-4 text-mist hover:text-ink"
+            >
+              <IconClose size={20} />
+            </button>
             <h3 className="display text-lg font-bold text-ink mb-2">
               {t("cancelSessionTitle")}
             </h3>
+            {actionError && (
+              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs text-start">
+                {actionError}
+              </div>
+            )}
             <p className="text-xs text-mist mb-4">
               {t("cancelSessionBody")}
             </p>
@@ -613,7 +646,10 @@ export function SessionsManager() {
             />
             <div className="flex justify-center gap-3">
               <button
-                onClick={() => setCancelTarget(null)}
+                onClick={() => {
+                  setCancelTarget(null);
+                  setActionError(null);
+                }}
                 className="btn btn-secondary text-sm"
               >
                 {tCommon("cancel")}

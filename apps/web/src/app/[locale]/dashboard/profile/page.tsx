@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
 import { getAccountContext } from "@/lib/session";
+import { apiFetch } from "@/lib/api";
 import { ProfileForm } from "@/features/account/components/profile-form";
+import type { PublicPricing } from "@/features/admin/types";
 
 /** The client's own record: identity, contact, and the intake answers. */
 export default async function ProfilePage() {
@@ -26,6 +28,8 @@ export default async function ProfilePage() {
     timeZone: account.profile.timezone,
   }).format(details?.createdAt ? new Date(details.createdAt) : new Date());
 
+  const pricingRes = await apiFetch<PublicPricing>("/api/v1/pricing");
+
   return (
     <div className="max-w-3xl space-y-8">
       <header>
@@ -42,6 +46,7 @@ export default async function ProfilePage() {
             preferredDialect: account.profile.preferredDialect,
             budgetTier: account.profile.budgetTier,
           }}
+          initialPricing={pricingRes.ok ? pricingRes : null}
         />
       </section>
 

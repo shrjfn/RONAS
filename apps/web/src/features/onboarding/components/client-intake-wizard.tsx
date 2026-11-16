@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
@@ -8,6 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { IconCheck } from "@/components/icons";
 import { CONCERNS, DIALECTS, BUDGET_TIERS, type Concern, type Dialect, type BudgetTier } from "../constants";
 import { CrisisNotice } from "./crisis-notice";
+import type { PublicPricing } from "@/features/admin/types";
 
 const INTAKE_STEPS = ["concerns", "dialect", "budget", "note"] as const;
 type Step = (typeof INTAKE_STEPS)[number] | "account";
@@ -40,7 +41,8 @@ function Marker({ on, round }: Readonly<{ on: boolean; round?: boolean }>) {
 
 export function ClientIntakeWizard({
   needsAccount = false,
-}: Readonly<{ needsAccount?: boolean }>) {
+  initialPricing = null,
+}: Readonly<{ needsAccount?: boolean; initialPricing?: PublicPricing | null }>) {
   const t = useTranslations("Onboarding");
   const tAuth = useTranslations("Auth");
   const locale = useLocale() as "fa" | "en";
@@ -58,12 +60,21 @@ export function ClientIntakeWizard({
   const [concerns, setConcerns] = useState<Concern[]>([]);
   const [dialect, setDialect] = useState<Dialect>("farsi");
   const [budget, setBudget] = useState<BudgetTier>("standard");
+  const [pricing, setPricing] = useState<PublicPricing | null>(initialPricing ?? null);
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<"generic" | "accountExists" | false>(false);
   const [crisisFlagged, setCrisisFlagged] = useState(false);
+
+  useEffect(() => {
+    if (!initialPricing) {
+      apiFetch<PublicPricing>("/api/v1/pricing").then((res) => {
+        if (res.ok) setPricing(res);
+      });
+    }
+  }, [initialPricing]);
 
   const stepIndex = steps.indexOf(step);
   const stepNumber = new Intl.NumberFormat(locale);
@@ -231,6 +242,22 @@ export function ClientIntakeWizard({
               <div className="grid gap-2.5" role="radiogroup" aria-label={t("steps.budget.title")}>
                 {BUDGET_TIERS.map((b) => {
                   const on = budget === b;
+                  let detail = t(`budget.${b}.detail`);
+                  if (pricing && pricing.tierMaxPrices && pricing.tierMaxPrices[b]) {
+                    const formatted = new Intl.NumberFormat(locale, {
+                      style: "currency",
+                      currency: pricing.currency || "USD",
+                      maximumFractionDigits: 0,
+                    }).format(pricing.tierMaxPrices[b] / 100);
+                    detail =
+                      locale === "fa"
+                        ? b === "sliding"
+                          ? `بر اساس درآمد، تا ${formatted} برای هر جلسه`
+                          : `تا ${formatted} برای هر جلسه`
+                        : b === "sliding"
+                        ? `Income-based, up to ${formatted} per session`
+                        : `Up to ${formatted} per session`;
+                  }
                   return (
                     <button
                       key={b}
@@ -246,7 +273,7 @@ export function ClientIntakeWizard({
                           {t(`budget.${b}.label`)}
                         </span>
                         <span className="mt-1 block text-sm text-mist">
-                          {t(`budget.${b}.detail`)}
+                          {detail}
                         </span>
                       </span>
                     </button>

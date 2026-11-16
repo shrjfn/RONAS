@@ -156,8 +156,8 @@ func TestFindMatchesEligibility(t *testing.T) {
 
 	t.Run("excludes therapists priced above the tier max; the boundary price is allowed", func(t *testing.T) {
 		got := match(t, needs{BudgetTier: "standard"}, []matching.Therapist{
-			row("at-max", matching.Therapist{SessionPriceCents: 6500}),
-			row("over-max", matching.Therapist{SessionPriceCents: 6501}),
+			row("at-max", matching.Therapist{SessionPriceCents: 5000}),
+			row("over-max", matching.Therapist{SessionPriceCents: 5001}),
 		}, matching.Options{})
 		if !reflect.DeepEqual(ids(got), []string{"at-max"}) {
 			t.Fatal(ids(got))
@@ -165,7 +165,7 @@ func TestFindMatchesEligibility(t *testing.T) {
 	})
 
 	t.Run("applies each budget tier's own price ceiling", func(t *testing.T) {
-		rows := []matching.Therapist{row("mid-price", matching.Therapist{SessionPriceCents: 4500})}
+		rows := []matching.Therapist{row("mid-price", matching.Therapist{SessionPriceCents: 3500})}
 		reduced := match(t, needs{BudgetTier: "reduced"}, rows, matching.Options{})
 		if !reflect.DeepEqual(ids(reduced), []string{"mid-price"}) {
 			t.Fatal(ids(reduced))
@@ -199,7 +199,7 @@ func TestFindMatchesScoring(t *testing.T) {
 		got := match(t, needs{Concerns: []string{"anxiety", "migration"}, Timezone: "Asia/Tehran"}, []matching.Therapist{
 			row("t1", matching.Therapist{
 				Specialties: []string{"anxiety", "migration", "grief"},
-				Timezone:    "Asia/Tehran", SessionPriceCents: 5200,
+				Timezone:    "Asia/Tehran", SessionPriceCents: 4000,
 			}),
 		}, matching.Options{})
 		if len(got) != 1 {
@@ -228,7 +228,7 @@ func TestFindMatchesScoring(t *testing.T) {
 				Specialties: []string{"anxiety"}, Timezone: "Europe/London", SessionPriceCents: 1,
 			}),
 			row("two-overlap-no-bonuses", matching.Therapist{
-				Specialties: []string{"anxiety", "depression"}, Timezone: "Asia/Dubai", SessionPriceCents: 6500,
+				Specialties: []string{"anxiety", "depression"}, Timezone: "Asia/Dubai", SessionPriceCents: 5000,
 			}),
 		}, matching.Options{})
 		if !reflect.DeepEqual(ids(got), []string{"two-overlap-no-bonuses", "one-overlap-perfect-bonuses"}) {
@@ -248,7 +248,7 @@ func TestFindMatchesScoring(t *testing.T) {
 
 	t.Run("breaks equal-overlap, equal-timezone ties in favor of the cheaper therapist", func(t *testing.T) {
 		got := match(t, needs{}, []matching.Therapist{
-			row("pricey", matching.Therapist{SessionPriceCents: 6000}),
+			row("pricey", matching.Therapist{SessionPriceCents: 4800}),
 			row("cheap", matching.Therapist{SessionPriceCents: 3000}),
 		}, matching.Options{})
 		if !reflect.DeepEqual(ids(got), []string{"cheap", "pricey"}) {
@@ -269,8 +269,8 @@ func TestFindMatchesScoring(t *testing.T) {
 
 	t.Run("still returns candidates when the client lists no concerns", func(t *testing.T) {
 		got := match(t, needs{Concerns: []string{}}, []matching.Therapist{
-			row("far", matching.Therapist{Timezone: "Asia/Dubai", SessionPriceCents: 6500}),
-			row("near", matching.Therapist{Timezone: "Europe/London", SessionPriceCents: 6500}),
+			row("far", matching.Therapist{Timezone: "Asia/Dubai", SessionPriceCents: 5000}),
+			row("near", matching.Therapist{Timezone: "Europe/London", SessionPriceCents: 5000}),
 		}, matching.Options{})
 		if !reflect.DeepEqual(ids(got), []string{"near", "far"}) {
 			t.Fatal(ids(got))
@@ -287,7 +287,7 @@ func TestFindMatchesScoring(t *testing.T) {
 				Headline: strPtr("Anxiety specialist"), HeadlineFa: strPtr("متخصص اضطراب"),
 				Bio: strPtr("bio-en"), BioFa: strPtr("bio-fa"),
 				Specialties: []string{"anxiety", "grief"}, Dialects: []string{"farsi", "english"},
-				SessionPriceCents: 5400, Currency: "EUR", Timezone: "Asia/Dubai",
+				SessionPriceCents: 5000, Currency: "EUR", Timezone: "Asia/Dubai",
 			}),
 		}, matching.Options{})
 		only := got[0]
@@ -303,7 +303,7 @@ func TestFindMatchesScoring(t *testing.T) {
 		if !reflect.DeepEqual(only.Specialties, []string{"anxiety", "grief"}) || !reflect.DeepEqual(only.Dialects, []string{"farsi", "english"}) {
 			t.Fatal("lists")
 		}
-		if only.SessionPriceCents != 5400 || only.Currency != "EUR" || only.Timezone != "Asia/Dubai" {
+		if only.SessionPriceCents != 5000 || only.Currency != "EUR" || only.Timezone != "Asia/Dubai" {
 			t.Fatal("money")
 		}
 	})

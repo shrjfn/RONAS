@@ -41,6 +41,11 @@ export default async function SubscriptionPage() {
 
   const nothingActive = !subscription && packages.packages.length === 0;
 
+  const autoRenewPlanPrice =
+    billingRes.ok && billingRes.model?.subscriptionPriceCents
+      ? money(billingRes.model.subscriptionPriceCents, billingRes.model.currency || CARE_PLAN.currency)
+      : money(subscriptionPriceForTier(profile.budgetTier), CARE_PLAN.currency);
+
   return (
     <div className="max-w-3xl space-y-8">
       <header>
@@ -148,7 +153,7 @@ export default async function SubscriptionPage() {
           {!subscription && (
             <AutoRenewToggle
               enabled={autoRenew.optedIn}
-              planPrice={money(subscriptionPriceForTier(profile.budgetTier), CARE_PLAN.currency)}
+              planPrice={autoRenewPlanPrice}
             />
           )}
         </section>
