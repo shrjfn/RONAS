@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/billing"
+	"github.com/ronas/api/internal/domain/payments"
 	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/domain/vetting"
 	"github.com/ronas/api/internal/model"
@@ -445,7 +446,12 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 	}
 	price := in.SessionPriceCents
 	if price <= 0 {
-		price = 5000
+		var singlePlan model.PricingPlan
+		if err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&singlePlan).Error; err == nil && singlePlan.PriceCents > 0 {
+			price = singlePlan.PriceCents
+		} else {
+			price = int32(payments.ListSessionPriceCents)
+		}
 	}
 	currency := "USD"
 	if in.Currency != nil && *in.Currency != "" {

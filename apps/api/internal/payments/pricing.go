@@ -236,18 +236,31 @@ func (s *Service) GetPricing(ctx context.Context) (PublicPricing, error) {
 		}
 	}
 
+	if res.SessionPriceCents <= 0 {
+		res.SessionPriceCents = cfg.ListSessionPriceCents
+	}
+	if res.SessionPriceCents <= 0 {
+		res.SessionPriceCents = domain.ListSessionPriceCents
+	}
+
 	if res.TierMaxPrices == nil {
 		res.TierMaxPrices = make(map[string]int64)
 	}
-	if _, ok := res.TierMaxPrices[domain.TierStandard]; !ok {
+	if res.TierMaxPrices[domain.TierStandard] <= 0 {
 		res.TierMaxPrices[domain.TierStandard] = res.SessionPriceCents
 	}
-	if _, ok := res.TierMaxPrices[domain.TierReduced]; !ok {
+	if res.TierMaxPrices[domain.TierReduced] <= 0 {
 		disc := res.TierDiscounts[domain.TierReduced]
+		if disc <= 0 {
+			disc = 2000
+		}
 		res.TierMaxPrices[domain.TierReduced] = res.SessionPriceCents - ((res.SessionPriceCents*disc + 9999) / 10000)
 	}
-	if _, ok := res.TierMaxPrices[domain.TierSliding]; !ok {
+	if res.TierMaxPrices[domain.TierSliding] <= 0 {
 		disc := res.TierDiscounts[domain.TierSliding]
+		if disc <= 0 {
+			disc = 4000
+		}
 		res.TierMaxPrices[domain.TierSliding] = res.SessionPriceCents - ((res.SessionPriceCents*disc + 9999) / 10000)
 	}
 	return res, nil
@@ -342,6 +355,21 @@ func (s *Service) UpdatePricingPlan(ctx context.Context, id uuid.UUID, patch Upd
 
 	if err := s.db.WithContext(ctx).Model(&p).Updates(updates).Error; err != nil {
 		return nil, s.store("plan_update", err)
+	}
+
+	if p.Type == "session" && patch.PriceCents != nil && *patch.PriceCents > 0 {
+		cfg := s.LoadPricingConfig(ctx)
+		cfg.ListSessionPriceCents = int64(*patch.PriceCents)
+		if raw, err := json.Marshal(cfg); err == nil {
+			_ = s.db.WithContext(ctx).Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "key"}},
+				DoUpdates: clause.AssignmentColumns([]string{"value_json", "updated_at"}),
+			}).Create(&model.SystemSetting{
+				Key:       pricingConfigKey,
+				ValueJSON: datatypes.JSON(raw),
+				UpdatedAt: s.now(),
+			}).Error
+		}
 	}
 
 	view := toAdminPlanView(p)
@@ -443,6 +471,12 @@ func (s *Service) UpdateTierConfig(ctx context.Context, patch TierConfigPatch) e
 	cfg := s.LoadPricingConfig(ctx)
 	if patch.SessionPriceCents != nil && *patch.SessionPriceCents > 0 {
 		cfg.ListSessionPriceCents = *patch.SessionPriceCents
+		_ = s.db.WithContext(ctx).Model(&model.PricingPlan{}).
+			Where("type = ? AND active = ?", "session", true).
+			Updates(map[string]any{
+				"price_cents": int32(*patch.SessionPriceCents),
+				"updated_at":  s.now(),
+			}).Error
 	}
 	if patch.PlatformFeeBps != nil && *patch.PlatformFeeBps >= 0 && *patch.PlatformFeeBps <= 10000 {
 		cfg.PlatformFeeBps = *patch.PlatformFeeBps

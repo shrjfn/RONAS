@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 import { IconShield, IconChart, IconClose, IconCheck } from "@/components/icons";
 import { CONCERNS, DIALECTS } from "@/features/onboarding/constants";
+import type { PublicPricing } from "../types";
 
 export type TherapistItem = {
   id: string;
@@ -105,6 +106,17 @@ export function TherapistsManager() {
   useEffect(() => {
     fetchTherapists();
   }, [fetchTherapists]);
+
+  useEffect(() => {
+    apiFetch<PublicPricing>("/api/v1/pricing").then((res) => {
+      if (res.ok && res.sessionPriceCents > 0) {
+        setFormPrice(res.sessionPriceCents / 100);
+        if (res.currency) {
+          setFormCurrency(res.currency);
+        }
+      }
+    });
+  }, []);
 
   const toggleSpecialty = (key: string) => {
     setFormSpecialties((prev) =>

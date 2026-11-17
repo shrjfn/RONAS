@@ -11,10 +11,7 @@ import type { Locale } from "@/i18n/routing";
 import { apiFetch } from "@/lib/api";
 import { getSessionUser } from "@/lib/session";
 import type { PublicPricing } from "@/features/admin/types";
-import {
-  LIST_SESSION_PRICE_CENTS,
-  SESSION_PACKAGE,
-} from "@/features/payments/pricing";
+import { LandingPricing } from "@/features/payments/components/landing-pricing";
 import {
   IconCheck,
   IconChevronDown,
@@ -23,6 +20,8 @@ import {
   IconPeople,
   IconShield,
 } from "@/components/icons";
+
+export const dynamic = "force-dynamic";
 
 const FEATURES = [
   { key: "therapists", Icon: IconPeople, badge: true },
@@ -53,11 +52,6 @@ export default async function LandingPage({
   const latestPosts = listPosts(locale).slice(0, 3);
 
   const num = new Intl.NumberFormat(locale);
-  const money = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  });
 
   const faqItems = FAQ_KEYS.map((key) => ({
     key,
@@ -70,54 +64,6 @@ export default async function LandingPage({
     apiFetch<PublicPricing>("/api/v1/pricing"),
     getSessionUser(),
   ]);
-  const sessionRateCents = pricingRes.ok ? pricingRes.sessionPriceCents : LIST_SESSION_PRICE_CENTS;
-  const activePkg = pricingRes.ok && pricingRes.packages.length > 0 ? pricingRes.packages[0] : null;
-  const pkgSessions = activePkg ? activePkg.sessionsCount : SESSION_PACKAGE.sessions;
-  const pkgDiscountBps = activePkg ? activePkg.discountBps : SESSION_PACKAGE.discountBps;
-  const reducedDiscountBps = pricingRes.ok && pricingRes.tierDiscounts["reduced"] ? pricingRes.tierDiscounts["reduced"] : 2000;
-
-  // Every advertised figure is derived from the billing engine rather than
-  // typed in, so the pricing section cannot drift away from what a client is
-  // actually charged. `money` prints major units, hence the /100.
-  const dollars = (cents: number) => money.format(cents / 100);
-  const packageUnitCents = sessionRateCents - Math.ceil((sessionRateCents * pkgDiscountBps) / 10000);
-  const packageTotalCents = packageUnitCents * pkgSessions;
-  // "For students" is the `reduced` budget tier, not a separate price list.
-  const studentCents = sessionRateCents - Math.ceil((sessionRateCents * reducedDiscountBps) / 10000);
-
-  // `unit` labels the headline figure, and has to be carried per tier rather
-  // than inferred: the package headline is a total for all
-  // sessions, not a per-session rate like the others.
-  const rates = [
-    {
-      key: "intro",
-      detail: t("pricing.tiers.intro.detail"),
-      price: t("pricing.free"),
-      unit: null,
-      note: null,
-    },
-    {
-      key: "single",
-      detail: t("pricing.tiers.single.detail"),
-      price: dollars(sessionRateCents),
-      unit: t("pricing.perSession"),
-      note: null,
-    },
-    {
-      key: "package",
-      detail: t("pricing.packageDetail", { count: num.format(pkgSessions) }),
-      price: dollars(packageTotalCents),
-      unit: t("pricing.total"),
-      note: `${t("pricing.packagePerSession")} ${dollars(packageUnitCents)}`,
-    },
-    {
-      key: "student",
-      detail: t("pricing.tiers.student.detail"),
-      price: dollars(studentCents),
-      unit: t("pricing.perSession"),
-      note: null,
-    },
-  ] as const;
 
   return (
     <>
@@ -380,8 +326,7 @@ export default async function LandingPage({
           </div>
         </section>
 
-        {/* Pricing: premium card grid, each tier distinct with visual hierarchy.
-            The single session ($55) stands out as the most accessible entry point. */}
+        {/* Pricing: premium card grid, each tier distinct with visual hierarchy. */}
         <section id="pricing" className="bg-canvas py-24 sm:py-28">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <RevealSection className="mx-auto mb-16 max-w-2xl text-center">
@@ -395,97 +340,8 @@ export default async function LandingPage({
               </p>
             </RevealSection>
 
-            {/* Pricing cards: 4 tiers in a single horizontal line */}
-            <RevealSection delay={0.1} className="mb-16">
-              <div className="flex justify-center gap-4 overflow-x-auto pb-2">
-                {rates.map((rate, i) => {
-                  const isSingleSession = rate.key === "single";
-
-                  return (
-                    <RevealSection
-                      key={rate.key}
-                      delay={0.08 + i * 0.06}
-                      className="flex flex-col"
-                    >
-                      <div
-                        className={`group flex w-56 flex-1 flex-col rounded-card border transition-all duration-300 ${isSingleSession
-                            ? "border-brand bg-gradient-to-br from-surface via-surface to-brand-wash shadow-lg ring-1 ring-brand/10"
-                            : "border-line bg-surface hover:border-line-strong hover:shadow-md"
-                          }`}
-                      >
-                        {/* Price tier header */}
-                        <div className="flex flex-col border-b border-line/50 px-5 py-4">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1">
-                              <p className="font-semibold leading-snug text-ink">
-                                {t(`pricing.tiers.${rate.key}.title`)}
-                              </p>
-                            </div>
-                            {isSingleSession ? (
-                              <span className="ms-2 shrink-0 whitespace-nowrap rounded-full bg-gold/15 px-2.5 py-1 text-xs font-semibold text-gold-ink">
-                                {t("pricing.popular")}
-                              </span>
-                            ) : null}
-                          </div>
-                          <p className="mt-2 text-xs leading-relaxed text-mist">
-                            {rate.detail}
-                          </p>
-                        </div>
-
-                        {/* Price display */}
-                        <div className="flex items-baseline gap-2 px-5 py-5">
-                          <span
-                            className={`${isSingleSession ? "text-brand" : "text-ink"
-                              } display text-3xl leading-none`}
-                          >
-                            {rate.price}
-                          </span>
-                          {rate.unit ? (
-                            <span className="text-xs text-mist">{rate.unit}</span>
-                          ) : null}
-                        </div>
-
-                        {/* Package note (if applicable) */}
-                        {rate.note ? (
-                          <div className="mb-3 px-5">
-                            <p className="text-xs leading-relaxed text-mist">
-                              {rate.note}{" "}
-                              {/*
-                                The single-session rate, struck through: what the
-                                package saves against paying per session. Announced
-                                for screen readers, which do not convey <s>.
-                              */}
-                              <s className="text-mist/50">
-                                <span className="sr-only">
-                                  {t("pricing.insteadOf", {
-                                    price: dollars(sessionRateCents),
-                                  })}
-                                </span>
-                                <span aria-hidden>{dollars(sessionRateCents)}</span>
-                              </s>
-                            </p>
-                          </div>
-                        ) : null}
-
-                        {/* CTA Button */}
-                        <div className="flex-1" aria-hidden />
-                        <div className="px-5 py-3">
-                          <Link
-                            href="/onboarding"
-                            className={`block w-full rounded-btn py-2.5 text-center text-xs font-semibold transition-all ${isSingleSession
-                                ? "bg-brand text-on-brand shadow-md hover:bg-brand-deep hover:shadow-lg"
-                                : "border border-line bg-surface text-ink hover:border-brand hover:text-brand"
-                              }`}
-                          >
-                            {t("pricing.choose")}
-                          </Link>
-                        </div>
-                      </div>
-                    </RevealSection>
-                  );
-                })}
-              </div>
-            </RevealSection>
+            {/* Centralized dynamic pricing tiers & care subscription banner */}
+            <LandingPricing initialPricing={pricingRes.ok ? pricingRes : null} locale={locale} />
 
             {/* Sliding scale and guarantee section: flowing prose, no box */}
             <RevealSection delay={0.4} className="mx-auto mb-16 max-w-2xl text-center">
