@@ -205,7 +205,7 @@ New. No auth. Success `{ "ok": true }`. 503 when the database ping fails. No sec
 
 Replaces Better Auth sign-up (`authClient.signUp.email` in `sign-up-form.tsx`). No auth.
 
-Request: `name` (required string, the form does not set a max), `email`, `password` (minimum 8), `role` `client` or `therapist`, optional `locale` (`fa` or `en`, the language of the confirmation mail). Any other role is stored as `client`. Admin is not accepted at sign-up.
+Request: `name` (required string, the form does not set a max), `email`, `password` (minimum 8), `role` `client` or `therapist`, optional `locale` (`fa` or `en`, the language of the confirmation mail), and `consents` (array of strings). `consents` must contain `terms` and `age_18`, or the answer is 400 `consent_required`; a client may add `health_data`; any other kind is dropped. Each kept kind is written to `consent_events` with the current consent version inside the sign-up transaction. Any other role is stored as `client`. Admin is not accepted at sign-up.
 
 Success: `{ ok: true, accessToken, user: { id, role, name, email, twoFactorEnabled } }` and the two cookies, unless the account already has verified TOTP, in which case the two-factor challenge body below. A new account does not have TOTP. Sign-in is not blocked on `emailVerified`.
 
@@ -751,6 +751,15 @@ A crisis flag on an intake note, a client message, or a report opens one `safety
 - `POST /api/v1/admin/safety/:id/close` (`safety:manage`): `{ outcome }`, one of `contacted_safe`, `referred_emergency`, `no_risk_found`, `unreachable`, `duplicate`. There is no free-text note. Errors `invalid`, `not_found`, 409 `closed`.
 
 `GET /api/v1/admin/overview` adds `care.openSafety`.
+
+### Consent and data rights (audit F-07, F-08)
+
+Health-data writes need the client's current `health_data` consent: `PUT /me/intake`, `POST /messages`, `POST /progress/mood`, `POST /progress/goals`, `POST /reports`. Without it they answer 403 `consent_required`. Reads never need it.
+
+- `GET /api/v1/me/consents` (any signed-in account): `{ ok: true, version, consents: [{ kind, granted, version, at }] }`, the latest event per kind.
+- `POST /api/v1/me/consents` (client): `{ kind: "health_data", granted: bool }`. Appends a `granted` or `withdrawn` event. Any other kind: `invalid`.
+- `GET /api/v1/me/export` (any signed-in account except the protected super admin): `{ ok: true, export }`, the account, consent history, and for a client the profile with the decrypted intake note, messages, mood, goals, reports, sessions, and safety follow-up status; for a therapist the profile and sessions. Five per hour per account, then `too_many`.
+- `POST /api/v1/me/delete` (client): `{ password }`. Errors `invalid`, `wrong_password`, 409 `has_upcoming_sessions` (a pending or confirmed future booking), `too_many` (10 per 15 minutes). Deletes the care thread and messages, mood, goals, reports, group memberships, sign-in credentials, two-factor, refresh tokens, calendar connections and verification rows; clears the intake note and preferences; records `health_data` withdrawn; renames the user to a placeholder with a `@deleted.invalid` address. Booking, payment, gift, consent and safety rows stay. Clears the auth cookies. A therapist or staff token gets 401 `unauthorized`.
 
 ### `GET /api/v1/admin/threads`
 

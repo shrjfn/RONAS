@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { CrisisNotice } from "@/features/onboarding/components/crisis-notice";
 import { REPORT_CATEGORIES, type ReportCategory } from "../constants";
+import { ConsentNeeded } from "@/features/legal/components/consent-needed";
 import { apiFetch } from "@/lib/api";
 
 export type ReportableSession = { id: string; label: string };
@@ -138,7 +139,7 @@ export function ReportForm({ sessions }: { sessions: ReportableSession[] }) {
         )}
         {state.kind === "error" && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {state.code === "too_many" ? t("errorTooMany") : t("error")}
+            {state.code === "too_many" ? t("errorTooMany") : state.code === "consent_required" ? <ConsentNeeded /> : t("error")}
           </p>
         )}
       </div>

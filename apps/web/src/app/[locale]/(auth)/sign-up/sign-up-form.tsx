@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { Link, useRouter } from "@/i18n/navigation";
+import { ConsentChecks, allGiven, type ConsentKind } from "@/features/legal/components/consent-checks";
 
 export function SignUpForm({
   initialRole,
@@ -14,6 +15,10 @@ export function SignUpForm({
   const [role, setRole] = useState<"client" | "therapist">(initialRole);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [consents, setConsents] = useState<ConsentKind[]>([]);
+  // A client also gives health-data consent; a therapist does not need it.
+  const needed: readonly ConsentKind[] =
+    role === "client" ? ["terms", "age_18", "health_data"] : ["terms", "age_18"];
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,6 +33,7 @@ export function SignUpForm({
         password: String(form.get("password")),
         role,
         locale,
+        consents: consents.filter((k) => needed.includes(k)),
       },
     });
     setPending(false);
@@ -101,6 +107,8 @@ export function SignUpForm({
           />
         </label>
 
+        <ConsentChecks kinds={needed} value={consents} onChange={setConsents} />
+
         {error && (
           <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
             {error}
@@ -109,7 +117,7 @@ export function SignUpForm({
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !allGiven(needed, consents)}
           className="w-full rounded-full bg-brand py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
         >
           {t("signUp")}

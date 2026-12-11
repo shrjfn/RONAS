@@ -105,7 +105,7 @@ func TestSuperAdminCannotBeChangedThroughAuthRoutes(t *testing.T) {
 
 	t.Run("nobody can sign up as or over the super admin", func(t *testing.T) {
 		code, body, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
-			"name": "Dup", "email": email, "password": testPassword, "role": "super_admin",
+			"consents": testConsents, "name": "Dup", "email": email, "password": testPassword, "role": "super_admin",
 		}, nil)
 		assertError(t, code, body, http.StatusConflict, "email_taken")
 

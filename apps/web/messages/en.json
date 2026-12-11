@@ -198,7 +198,11 @@
       "joinNetwork": "Join our network",
       "adminPanel": "Admin panel",
       "rights": "© {year} RONAS",
-      "urgentHelp": "Urgent help"
+      "urgentHelp": "Urgent help",
+      "legal": "Legal",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "imprint": "Imprint"
     },
     "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number."
   },
@@ -1571,6 +1575,44 @@
       "lede": "If you or someone near you is in danger right now, call your local emergency number.",
       "notCrisisService": "RONAS is not a crisis or emergency service. Our therapists and care team are not available around the clock, and messages are not read in real time.",
       "ifUnsafe": "If you are thinking about harming yourself, you do not have to wait for a session. The lines above are free, confidential, and open now."
+    }
+  },
+  "Legal": {
+    "consent": {
+      "legend": "Your consent",
+      "terms": "I agree to the <terms>Terms of use</terms> and have read the <privacy>Privacy notice</privacy>.",
+      "age": "I am 18 or older.",
+      "healthData": "I explicitly consent to RONAS processing information about my health that I share (my intake note, messages, mood and goals, and reports) to match me with a therapist and provide care. I can withdraw this consent at any time. <privacy>How we use it</privacy>"
+    },
+    "page": {
+      "draft": "Draft: this text is under legal review and is not final. Marked gaps are details the operator has not published yet.",
+      "missing": "to be published"
+    },
+    "data": {
+      "heading": "Your data",
+      "intro": "See what you agreed to, download everything we hold about you, or delete your account.",
+      "privacyLink": "Read the privacy notice",
+      "consentHeading": "Consent to process health information",
+      "consentGiven": "You have given consent. Your intake note, messages, mood, goals, and reports can be stored. If you withdraw it, nothing new is stored until you give it again; what you already shared stays until you delete it or your account.",
+      "consentNotGiven": "You have not given consent, so you cannot send messages, record mood or goals, file reports, or update your intake.",
+      "withdraw": "Withdraw consent",
+      "give": "Give consent",
+      "exportHeading": "Download your data",
+      "exportBody": "A file with your account, profile, intake note, messages, mood, goals, reports, sessions, and consent history.",
+      "exportButton": "Download my data",
+      "exportTooMany": "You have downloaded your data several times this hour. Try again later.",
+      "deleteHeading": "Delete your account",
+      "deleteBody": "This erases your health information, profile, and sign-in at once and cannot be undone. Records of past sessions and payments are kept without your name, as tax law requires. Cancel any upcoming sessions first.",
+      "deleteButton": "Delete my account",
+      "deletePassword": "Enter your password to confirm",
+      "deleteConfirm": "Delete permanently",
+      "cancel": "Cancel",
+      "deleteWrongPassword": "That password is not right.",
+      "deleteUpcoming": "You have an upcoming session. Cancel it first, then delete your account.",
+      "deleteTooMany": "Too many attempts. Wait 15 minutes, then try again.",
+      "error": "That did not work. Try again.",
+      "consentNeeded": "You need to give consent to the processing of your health information first.",
+      "consentNeededLink": "Open your data settings"
     }
   }
 }

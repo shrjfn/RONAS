@@ -264,3 +264,14 @@ func accept(c *gin.Context, parse AccessParser, raw string) (Principal, bool) {
 	}
 	return p, true
 }
+
+// OrRefuse returns gate, or a gate that refuses every request with
+// consent_required when gate is nil, so a missing consent check fails closed.
+func OrRefuse(gate gin.HandlerFunc) gin.HandlerFunc {
+	if gate != nil {
+		return gate
+	}
+	return func(c *gin.Context) {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"ok": false, "error": "consent_required"})
+	}
+}

@@ -11,15 +11,17 @@ import (
 
 // Handler is the care-delivery HTTP API.
 type Handler struct {
-	svc   *Service
-	parse authz.AccessParser
-	perms authz.PermissionChecker
+	svc     *Service
+	parse   authz.AccessParser
+	perms   authz.PermissionChecker
+	consent gin.HandlerFunc
 }
 
-// NewHandler binds the service, the access-token parser, and the permission
-// checker. A nil checker refuses the care-team inbox.
-func NewHandler(svc *Service, parse authz.AccessParser, perms authz.PermissionChecker) *Handler {
-	return &Handler{svc: svc, parse: parse, perms: perms}
+// NewHandler binds the service, the access-token parser, the permission
+// checker, and the health-data consent gate. A nil checker refuses the
+// care-team inbox; a nil gate refuses every health-data write.
+func NewHandler(svc *Service, parse authz.AccessParser, perms authz.PermissionChecker, healthConsent gin.HandlerFunc) *Handler {
+	return &Handler{svc: svc, parse: parse, perms: perms, consent: authz.OrRefuse(healthConsent)}
 }
 
 // Mount registers the care routes. Client routes need role client. The shared
@@ -39,16 +41,16 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.POST("/group-sessions/:id/token", participant, h.groupSessionToken)
 
 	v1.GET("/messages", client, h.thread)
-	v1.POST("/messages", client, h.sendMessage)
+	v1.POST("/messages", client, h.consent, h.sendMessage)
 
 	v1.GET("/progress", client, h.progress)
-	v1.POST("/progress/mood", client, h.mood)
-	v1.POST("/progress/goals", client, h.addGoal)
+	v1.POST("/progress/mood", client, h.consent, h.mood)
+	v1.POST("/progress/goals", client, h.consent, h.addGoal)
 	v1.POST("/progress/goals/:id/toggle", client, h.toggleGoal)
 	v1.PUT("/progress/sharing", client, h.sharing)
 
 	v1.GET("/reports", client, h.reports)
-	v1.POST("/reports", client, h.submitReport)
+	v1.POST("/reports", client, h.consent, h.submitReport)
 
 	v1.GET("/therapist/clients", therapist, h.clients)
 	v1.GET("/therapist/clients/:clientId/progress", therapist, h.sharedProgress)

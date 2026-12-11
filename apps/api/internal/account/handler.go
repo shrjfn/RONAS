@@ -11,13 +11,15 @@ import (
 
 // Handler is the profile, intake, and therapist-profile HTTP API.
 type Handler struct {
-	svc   *Service
-	parse authz.AccessParser
+	svc     *Service
+	parse   authz.AccessParser
+	consent gin.HandlerFunc
 }
 
-// NewHandler binds the service and the access-token parser.
-func NewHandler(svc *Service, parse authz.AccessParser) *Handler {
-	return &Handler{svc: svc, parse: parse}
+// NewHandler binds the service, the access-token parser, and the health-data
+// consent gate that runs before the intake is stored (nil refuses it).
+func NewHandler(svc *Service, parse authz.AccessParser, healthConsent gin.HandlerFunc) *Handler {
+	return &Handler{svc: svc, parse: parse, consent: authz.OrRefuse(healthConsent)}
 }
 
 // Mount registers the /api/v1/me routes. Client routes need role client.
@@ -29,7 +31,7 @@ func (h *Handler) Mount(r *gin.Engine) {
 	me.GET("", authz.RequireAccess(h.parse), h.me)
 	me.PATCH("/profile", authz.RequireClient(h.parse), h.updateProfile)
 	me.PATCH("/preferences", authz.RequireClient(h.parse), h.updatePreferences)
-	me.PUT("/intake", authz.RequireClient(h.parse), h.saveIntake)
+	me.PUT("/intake", authz.RequireClient(h.parse), h.consent, h.saveIntake)
 	me.GET("/intake", authz.RequireClient(h.parse), h.intake)
 	me.POST("/intro-offer", authz.RequireClient(h.parse), h.introOffer)
 	me.PUT("/therapist-profile", authz.RequireTherapist(h.parse), h.saveTherapistProfile)

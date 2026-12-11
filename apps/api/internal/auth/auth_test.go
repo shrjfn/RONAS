@@ -180,15 +180,15 @@ func TestIdentity(t *testing.T) {
 		}
 
 		code, body, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
-			"name": "Dup", "email": adminEmail, "password": testPassword, "role": "client",
+			"consents": testConsents, "name": "Dup", "email": adminEmail, "password": testPassword, "role": "client",
 		}, nil)
 		assertError(t, code, body, http.StatusConflict, "email_taken")
 		code, body, _ = env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
-			"name": "Short", "email": uniqueEmail(), "password": "short", "role": "client",
+			"consents": testConsents, "name": "Short", "email": uniqueEmail(), "password": "short", "role": "client",
 		}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "weak_password")
 		code, body, _ = env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
-			"name": "Bad", "email": "not-an-email", "password": testPassword, "role": "client",
+			"consents": testConsents, "name": "Bad", "email": "not-an-email", "password": testPassword, "role": "client",
 		}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "invalid")
 	})
@@ -637,7 +637,7 @@ func TestIdentity(t *testing.T) {
 		email := uniqueEmail()
 		env.track(email, testPassword)
 		code, body, rec := env.postSecure(t, "/api/v1/auth/sign-up", map[string]any{
-			"name": "Secure", "email": email, "password": testPassword, "role": "client",
+			"consents": testConsents, "name": "Secure", "email": email, "password": testPassword, "role": "client",
 		})
 		if code != http.StatusOK {
 			t.Fatalf("secure sign-up %d", code)
@@ -740,7 +740,7 @@ func (e *env) signUp(t *testing.T, name, email, pw, role string) (map[string]any
 	t.Helper()
 	e.track(email, pw, name)
 	code, body, rec := e.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
-		"name": name, "email": email, "password": pw, "role": role,
+		"consents": testConsents, "name": name, "email": email, "password": pw, "role": role,
 	}, nil)
 	if code != http.StatusOK {
 		t.Fatalf("sign-up %d %#v", code, keysOf(body))
@@ -1055,3 +1055,6 @@ func moduleRoot(t *testing.T) string {
 	}
 	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
 }
+
+// testConsents is what every sign-up form sends.
+var testConsents = []string{"terms", "age_18"}

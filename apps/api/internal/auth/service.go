@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/ronas/api/internal/consent"
 	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/jwt"
@@ -25,7 +26,9 @@ var (
 	errWeakPassword = errors.New("weak_password")
 	// errEmailTaken is a sign-up with an address that already has an account.
 	errEmailTaken = errors.New("email_taken")
-	errStore      = errors.New("auth store")
+	// errConsentRequired is a sign-up without the terms or the 18+ confirmation.
+	errConsentRequired = errors.New("consent_required")
+	errStore           = errors.New("auth store")
 	// errProtected is a change to the super admin account. No route may make it.
 	errProtected = errors.New("protected account")
 )
@@ -50,6 +53,7 @@ type Service struct {
 	mailer   AccountMailer
 	baseURL  string
 	dispatch func(func())
+	consents *consent.Store
 }
 
 // NewService prepares argon2id and the token issuer.
@@ -69,7 +73,7 @@ func NewService(gdb *gorm.DB, accessSecret, refreshSecret string, log *slog.Logg
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Service{db: gdb, tokens: issuer, dummy: dummy, log: log}, nil
+	return &Service{db: gdb, tokens: issuer, dummy: dummy, log: log, consents: consent.New(gdb, log, nil)}, nil
 }
 
 // ParseAccess verifies an access token for the route gate.
@@ -79,8 +83,12 @@ func (s *Service) ParseAccess(raw string) (jwt.Access, error) {
 
 // SignUp stores role client or therapist. Any other role, including admin, is stored as client.
 // Email verification is not required before a later sign-in. locale (fa or en)
-// picks the language of the confirmation mail.
-func (s *Service) SignUp(ctx context.Context, name, email, pw, role, locale string) (Result, error) {
+// picks the language of the confirmation mail. consents must include the terms
+// and the 18+ confirmation; a client may also give health-data consent here.
+func (s *Service) SignUp(ctx context.Context, name, email, pw, role, locale string, consents []string) (Result, error) {
+	if !consent.Covers(consents, consent.SignUpRequired) {
+		return Result{}, errConsentRequired
+	}
 	name = trimName(name)
 	if name == "" {
 		return Result{}, errInvalid
@@ -128,6 +136,9 @@ func (s *Service) SignUp(ctx context.Context, name, email, pw, role, locale stri
 		}
 		if err := tx.Create(&account).Error; err != nil {
 			return s.store(err)
+		}
+		if err := s.consents.Record(tx, user.ID, signUpConsents(consents, role), "granted"); err != nil {
+			return err
 		}
 		raw, err := s.insertEmailToken(tx, user.ID, now)
 		if err != nil {
@@ -242,6 +253,12 @@ func (s *Service) challengeRequired(ctx context.Context, user model.User) (bool,
 	return n > 0, nil
 }
 
+// VerifyPassword reports whether pw is the account's current password, for a
+// step that must be confirmed again (deleting the account).
+func (s *Service) VerifyPassword(ctx context.Context, userID uuid.UUID, pw string) bool {
+	return s.passwordMatches(ctx, userID, pw)
+}
+
 func (s *Service) passwordMatches(ctx context.Context, userID uuid.UUID, pw string) bool {
 	var account model.Account
 	err := s.db.WithContext(ctx).Where("user_id = ? AND provider_id = ?", userID, credentialProvider).Take(&account).Error
@@ -348,4 +365,14 @@ func (s *Service) logStore(err error) {
 func isUnique(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
+}
+
+// signUpConsents keeps the kinds a new account may give: the required ones,
+// and health-data consent for a client. Anything else is dropped.
+func signUpConsents(given []string, role string) []string {
+	out := append([]string(nil), consent.SignUpRequired...)
+	if role == "client" && consent.Covers(given, []string{consent.HealthData}) {
+		out = append(out, consent.HealthData)
+	}
+	return out
 }

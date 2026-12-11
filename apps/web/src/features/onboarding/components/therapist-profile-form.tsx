@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { Link, useRouter } from "@/i18n/navigation";
+import { ConsentChecks, allGiven, type ConsentKind } from "@/features/legal/components/consent-checks";
+
+const THERAPIST_CONSENTS: readonly ConsentKind[] = ["terms", "age_18"];
 import { CONCERNS, DIALECTS, type Concern, type Dialect } from "../constants";
 
 /**
@@ -41,6 +44,7 @@ export function TherapistProfileForm({
   const t = useTranslations("Onboarding");
   const tAuth = useTranslations("Auth");
   const locale = useLocale();
+  const [consents, setConsents] = useState<ConsentKind[]>([]);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [specialties, setSpecialties] = useState<Concern[]>([]);
@@ -110,6 +114,7 @@ export function TherapistProfileForm({
             password: String(form.get("password")),
             role: "therapist",
             locale,
+            consents,
           },
         });
         if (!signUp.ok) {
@@ -289,6 +294,7 @@ export function TherapistProfileForm({
               className={inputClass}
             />
           </label>
+          <ConsentChecks kinds={THERAPIST_CONSENTS} value={consents} onChange={setConsents} />
         </fieldset>
       )}
 
@@ -311,7 +317,12 @@ export function TherapistProfileForm({
 
       <button
         type="submit"
-        disabled={pending || specialties.length === 0 || dialects.length === 0}
+        disabled={
+          pending ||
+          specialties.length === 0 ||
+          dialects.length === 0 ||
+          (needsAccount && !allGiven(THERAPIST_CONSENTS, consents))
+        }
         className="btn btn-primary w-full py-3.5 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
       >
         {needsAccount ? t("therapist.createAccount") : t("therapist.submit")}

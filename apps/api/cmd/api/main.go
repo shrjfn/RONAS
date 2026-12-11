@@ -19,6 +19,7 @@ import (
 	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/calendar"
 	"github.com/ronas/api/internal/care"
+	"github.com/ronas/api/internal/consent"
 	"github.com/ronas/api/internal/domain/messaging"
 	"github.com/ronas/api/internal/email"
 	"github.com/ronas/api/internal/groups"
@@ -34,6 +35,7 @@ import (
 	"github.com/ronas/api/internal/platform/database"
 	"github.com/ronas/api/internal/platform/httpserver"
 	"github.com/ronas/api/internal/platform/logging"
+	"github.com/ronas/api/internal/privacy"
 	"github.com/ronas/api/internal/reminders"
 	"github.com/ronas/api/internal/safety"
 	"github.com/ronas/api/internal/superadmin"
@@ -156,6 +158,7 @@ func run() int {
 	}
 	// A crisis flag opens a safety follow-up and alerts staff (audit J-04).
 	safetySvc := safety.New(db.Gorm(), notifier, cfg.AppBaseURL, log, nil)
+	consents := consent.New(db.Gorm(), log, nil)
 	profiles.SetSafety(safetySvc)
 	pay, err := payments.New(payments.Options{
 		DB: db.Gorm(), Registry: registry, Ledger: ledger, Settings: creds, Rooms: rooms, Calendar: cal, Log: log, BaseURL: cfg.AppBaseURL,
@@ -216,11 +219,13 @@ func run() int {
 		CORSOrigin: cfg.APICorsOrigin,
 		Mount: func(r *gin.Engine) {
 			identityHandler.Mount(r)
-			account.NewHandler(profiles, parse).Mount(r)
+			account.NewHandler(profiles, parse, consents.RequireHealthData()).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
 			admin.NewHandler(vettingAdmin, parse, aclService).Mount(r)
 			bookings.NewHandler(scheduling, parse).Mount(r)
-			care.NewHandler(careSvc, parse, aclService).Mount(r)
+			care.NewHandler(careSvc, parse, aclService, consents.RequireHealthData()).Mount(r)
+			consent.NewHandler(consents, parse).Mount(r)
+			privacy.NewHandler(privacy.New(db.Gorm(), cipher, consents, identity, log, nil), parse, cfg.SecureCookies()).Mount(r)
 			safety.NewHandler(safetySvc, parse, aclService).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			payments.NewHandler(pay, adminSettings, registry, parse, aclService).Mount(r)

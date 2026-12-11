@@ -1,0 +1,314 @@
+// Package privacy is the data-subject self-service (audit F-08, G-15): a full
+// export of the caller's own data, and deletion of a client account.
+//
+// Deletion erases health content, profile detail, sign-in data, and calendar
+// links at once, and pseudonymizes the account row. Booking, payment, gift, and
+// voucher rows stay, without a name or contact, because tax and accounting law
+// keeps them; the consent history and any safety follow-up stay as the record of
+// what was agreed and what staff did. Retention periods are a counsel decision
+// documented in the privacy notice.
+package privacy
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/ronas/api/internal/consent"
+	"github.com/ronas/api/internal/model"
+	"github.com/ronas/api/internal/platform/crypto"
+	"gorm.io/gorm"
+)
+
+var (
+	ErrNotFound       = errors.New("not_found")
+	ErrNotSupported   = errors.New("not_supported")
+	ErrUpcoming       = errors.New("has_upcoming_sessions")
+	ErrWrongPassword  = errors.New("wrong_password")
+	ErrStore          = errors.New("store")
+	errDecryptSkipped = "[could not be decrypted]"
+)
+
+// PasswordChecker verifies the caller's current password. auth.Service
+// implements it.
+type PasswordChecker interface {
+	VerifyPassword(ctx context.Context, userID uuid.UUID, pw string) bool
+}
+
+// Service builds exports and erases accounts.
+type Service struct {
+	db       *gorm.DB
+	cipher   *crypto.Cipher
+	consents *consent.Store
+	pw       PasswordChecker
+	log      *slog.Logger
+	now      func() time.Time
+}
+
+// New binds the collaborators. now nil means time.Now.
+func New(db *gorm.DB, cipher *crypto.Cipher, consents *consent.Store, pw PasswordChecker, log *slog.Logger, now func() time.Time) *Service {
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	if now == nil {
+		now = time.Now
+	}
+	return &Service{db: db, cipher: cipher, consents: consents, pw: pw, log: log, now: now}
+}
+
+func (s *Service) open(v *string) *string {
+	if v == nil {
+		return nil
+	}
+	out, err := s.cipher.Decrypt(*v)
+	if err != nil {
+		s.log.Warn("privacy", slog.String("code", "export_decrypt_failed"))
+		return &errDecryptSkipped
+	}
+	return &out
+}
+
+func (s *Service) openText(v string) string {
+	return *s.open(&v)
+}
+
+func rfc(t time.Time) string { return t.UTC().Format(time.RFC3339) }
+
+// Export is everything RONAS holds about the caller, decrypted, as one JSON
+// document. Fields that belong to someone else (a therapist's notes, a care
+// worker's identity) are not included; replies from the care team are.
+func (s *Service) Export(ctx context.Context, userID uuid.UUID) (map[string]any, error) {
+	db := s.db.WithContext(ctx)
+	var user model.User
+	if err := db.Where("id = ?", userID).Take(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, s.fail(err)
+	}
+	out := map[string]any{
+		"exportedAt": rfc(s.now()),
+		"account": map[string]any{
+			"id": user.ID, "name": user.Name, "email": user.Email, "emailVerified": user.EmailVerified,
+			"phone": user.Phone, "role": user.Role, "twoFactorEnabled": user.TwoFactorEnabled,
+			"createdAt": rfc(user.CreatedAt),
+		},
+	}
+	history, err := s.consents.History(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	consents := make([]map[string]any, len(history))
+	for i, c := range history {
+		consents[i] = map[string]any{"kind": c.Kind, "action": c.Action, "version": c.Version, "at": rfc(c.CreatedAt)}
+	}
+	out["consents"] = consents
+
+	var client model.ClientProfile
+	err = db.Where("user_id = ?", userID).Take(&client).Error
+	switch {
+	case err == nil:
+		section, err := s.clientExport(db, client)
+		if err != nil {
+			return nil, err
+		}
+		out["client"] = section
+	case !errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, s.fail(err)
+	}
+
+	var therapist model.TherapistProfile
+	err = db.Where("user_id = ?", userID).Take(&therapist).Error
+	switch {
+	case err == nil:
+		var bookings []model.Booking
+		if err := db.Where("therapist_id = ?", therapist.ID).Order("starts_at").Find(&bookings).Error; err != nil {
+			return nil, s.fail(err)
+		}
+		out["therapist"] = map[string]any{"profile": therapist, "sessions": bookingRows(bookings)}
+	case !errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, s.fail(err)
+	}
+	return out, nil
+}
+
+func bookingRows(bookings []model.Booking) []map[string]any {
+	rows := make([]map[string]any, len(bookings))
+	for i, b := range bookings {
+		rows[i] = map[string]any{
+			"id": b.ID, "startsAt": rfc(b.StartsAt), "durationMin": b.DurationMin, "status": b.Status,
+			"priceCents": b.PriceCents, "currency": b.Currency, "paymentStatus": b.PaymentStatus,
+		}
+	}
+	return rows
+}
+
+func (s *Service) clientExport(db *gorm.DB, p model.ClientProfile) (map[string]any, error) {
+	var concerns []string
+	_ = json.Unmarshal(p.Concerns, &concerns)
+	section := map[string]any{
+		"profile": map[string]any{
+			"timezone": p.Timezone, "preferredLocale": p.PreferredLocale, "concerns": concerns,
+			"budgetTier": p.BudgetTier, "preferredDialect": p.PreferredDialect,
+			"intakeNote": s.open(p.IntakeNoteEncrypted), "intakeCrisisFlagged": p.IntakeCrisisFlagged,
+			"shareProgressWithTherapist": p.ShareProgressWithTherapist, "autoRenewOptIn": p.AutoRenewOptIn,
+			"createdAt": rfc(p.CreatedAt),
+		},
+	}
+
+	var msgs []model.Message
+	if err := db.Joins("JOIN message_threads t ON t.id = messages.thread_id").
+		Where("t.client_id = ?", p.ID).Order("messages.created_at").Find(&msgs).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	messages := make([]map[string]any, len(msgs))
+	for i, m := range msgs {
+		messages[i] = map[string]any{"from": m.SenderRole, "body": s.openText(m.BodyEncrypted), "crisisFlagged": m.CrisisFlagged, "at": rfc(m.CreatedAt)}
+	}
+	section["messages"] = messages
+
+	var moods []model.MoodEntry
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&moods).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	mood := make([]map[string]any, len(moods))
+	for i, m := range moods {
+		mood[i] = map[string]any{"score": m.Score, "note": s.open(m.NoteEncrypted), "at": rfc(m.CreatedAt)}
+	}
+	section["mood"] = mood
+
+	var goalRows []model.Goal
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&goalRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	goals := make([]map[string]any, len(goalRows))
+	for i, g := range goalRows {
+		goals[i] = map[string]any{"title": s.openText(g.TitleEncrypted), "status": g.Status, "at": rfc(g.CreatedAt)}
+	}
+	section["goals"] = goals
+
+	var reportRows []model.ClientReport
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&reportRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	reports := make([]map[string]any, len(reportRows))
+	for i, r := range reportRows {
+		reports[i] = map[string]any{
+			"category": r.Category, "subject": s.openText(r.SubjectEncrypted), "body": s.openText(r.BodyEncrypted),
+			"status": r.Status, "crisisFlagged": r.CrisisFlagged, "at": rfc(r.CreatedAt),
+		}
+	}
+	section["reports"] = reports
+
+	var bookings []model.Booking
+	if err := db.Where("client_id = ?", p.ID).Order("starts_at").Find(&bookings).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	section["sessions"] = bookingRows(bookings)
+
+	var followUps []model.SafetyFollowUp
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&followUps).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	safety := make([]map[string]any, len(followUps))
+	for i, f := range followUps {
+		safety[i] = map[string]any{"source": f.Source, "status": f.Status, "outcome": f.Outcome, "openedAt": rfc(f.CreatedAt)}
+	}
+	section["safetyFollowUps"] = safety
+	return section, nil
+}
+
+// Erase deletes a client account after checking the current password. A
+// therapist or staff account is refused (not_supported): its records involve
+// other people and are handled by support. A client with an upcoming session
+// must cancel it first, so no payment is left hanging.
+func (s *Service) Erase(ctx context.Context, userID uuid.UUID, password string) error {
+	db := s.db.WithContext(ctx)
+	var user model.User
+	if err := db.Where("id = ?", userID).Take(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return s.fail(err)
+	}
+	if user.Role != "client" {
+		return ErrNotSupported
+	}
+	if !s.pw.VerifyPassword(ctx, userID, password) {
+		return ErrWrongPassword
+	}
+	now := s.now().UTC()
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var profile model.ClientProfile
+		err := tx.Where("user_id = ?", userID).Take(&profile).Error
+		hasProfile := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if hasProfile {
+			var upcoming int64
+			if err := tx.Model(&model.Booking{}).
+				Where("client_id = ? AND status IN ('pending', 'confirmed') AND starts_at > ?", profile.ID, now).
+				Count(&upcoming).Error; err != nil {
+				return err
+			}
+			if upcoming > 0 {
+				return ErrUpcoming
+			}
+			for _, step := range []struct {
+				model any
+				where string
+			}{
+				{&model.MessageThread{}, "client_id = ?"},
+				{&model.MoodEntry{}, "client_id = ?"},
+				{&model.Goal{}, "client_id = ?"},
+				{&model.ClientReport{}, "client_id = ?"},
+				{&model.GroupMembership{}, "client_id = ?"},
+			} {
+				if err := tx.Where(step.where, profile.ID).Delete(step.model).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Model(&model.ClientProfile{}).Where("id = ?", profile.ID).Updates(map[string]any{
+				"intake_note_encrypted": nil, "intake_crisis_flagged": false, "concerns": gorm.Expr("'[]'::jsonb"),
+				"share_progress_with_therapist": false, "auto_renew_opt_in": false, "updated_at": now,
+			}).Error; err != nil {
+				return err
+			}
+		}
+		for _, m := range []any{&model.Account{}, &model.TwoFactor{}, &model.RefreshToken{}, &model.CalendarConnection{}} {
+			if err := tx.Where("user_id = ?", userID).Delete(m).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Where("identifier LIKE ?", "%"+userID.String()).Delete(&model.Verification{}).Error; err != nil {
+			return err
+		}
+		if err := s.consents.Record(tx, userID, []string{consent.HealthData}, "withdrawn"); err != nil {
+			return err
+		}
+		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]any{
+			"name": "Deleted account", "email": "deleted-" + userID.String() + "@deleted.invalid",
+			"email_verified": false, "image": nil, "phone": nil, "calendar_token": nil,
+			"two_factor_enabled": false, "updated_at": now,
+		}).Error
+	})
+	if errors.Is(err, ErrUpcoming) {
+		return ErrUpcoming
+	}
+	if err != nil {
+		return s.fail(err)
+	}
+	return nil
+}
+
+func (s *Service) fail(err error) error {
+	if errors.Is(err, ErrStore) {
+		return err
+	}
+	s.log.Error("privacy", slog.String("code", "privacy_store_failed"))
+	return ErrStore
+}

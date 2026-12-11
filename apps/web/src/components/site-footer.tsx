@@ -94,7 +94,18 @@ export async function SiteFooter({ locale }: { locale: string }) {
               {t("footer.urgentHelp")}
             </Link>
           </p>
-          <p className="shrink-0 text-xs">{t("footer.rights", { year })}</p>
+          <nav aria-label={t("footer.legal")} className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <Link href="/privacy" className="transition-colors hover:text-white">
+              {t("footer.privacy")}
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-white">
+              {t("footer.terms")}
+            </Link>
+            <Link href="/imprint" className="transition-colors hover:text-white">
+              {t("footer.imprint")}
+            </Link>
+            <span>{t("footer.rights", { year })}</span>
+          </nav>
         </div>
       </div>
     </footer>

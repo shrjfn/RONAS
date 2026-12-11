@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
+import { ConsentNeeded } from "@/features/legal/components/consent-needed";
 import type { ThreadMessage } from "../types";
 
 /**
@@ -25,7 +26,7 @@ export function MessageThread({
   const router = useRouter();
   const [body, setBody] = useState("");
   const [crisis, setCrisis] = useState(messages.some((m) => m.crisisFlagged));
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<false | "consent" | "other">(false);
   const [pending, startTransition] = useTransition();
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
@@ -49,7 +50,7 @@ export function MessageThread({
         if (res.crisisFlagged) setCrisis(true);
         router.refresh();
       } else {
-        setError(true);
+        setError(res.error === "consent_required" ? "consent" : "other");
       }
     });
   }
@@ -113,7 +114,7 @@ export function MessageThread({
       </form>
       {error && (
         <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">
-          {t("sendError")}
+          {error === "consent" ? <ConsentNeeded /> : t("sendError")}
         </p>
       )}
     </div>

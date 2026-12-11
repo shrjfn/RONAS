@@ -27,6 +27,7 @@ import (
 	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/calendar"
 	"github.com/ronas/api/internal/care"
+	"github.com/ronas/api/internal/consent"
 	"github.com/ronas/api/internal/domain/matching"
 	"github.com/ronas/api/internal/domain/messaging"
 	"github.com/ronas/api/internal/fakes"
@@ -40,7 +41,9 @@ import (
 	"github.com/ronas/api/internal/platform/database"
 	"github.com/ronas/api/internal/platform/httpserver"
 	"github.com/ronas/api/internal/platform/jwt"
+	"github.com/ronas/api/internal/platform/password"
 	"github.com/ronas/api/internal/platform/testdb"
+	"github.com/ronas/api/internal/privacy"
 	"github.com/ronas/api/internal/safety"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
@@ -126,6 +129,8 @@ type env struct {
 	// records what it sent.
 	safety *safety.Service
 	alerts *alertRecorder
+	// consents is the consent store behind the health-data gate.
+	consents *consent.Store
 
 	// pusher records the calendar pushes the booking and payment services make.
 	pusher *fakePusher
@@ -205,6 +210,7 @@ func buildEnv(t *testing.T, real bool) *env {
 	if real {
 		payHandler = payments.NewHandler(e.pay, e.adminSettings, registry, parse, perms)
 	}
+	e.consents = consent.New(db.Gorm(), log, nil)
 	e.alerts = &alertRecorder{}
 	e.safety = safety.New(db.Gorm(), e.alerts, "https://app.example.test", log, e.clock.Now)
 	t.Cleanup(e.safety.Wait)
@@ -244,12 +250,14 @@ func buildEnv(t *testing.T, real bool) *env {
 			t.Fatal(err)
 		}
 		e.routers[name] = httpserver.New(log, db, httpserver.Options{Mount: func(r *gin.Engine) {
-			account.NewHandler(profiles, parse).Mount(r)
+			account.NewHandler(profiles, parse, e.consents.RequireHealthData()).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
 			admin.NewHandler(queue, parse, perms).Mount(r)
 			bookings.NewHandler(scheduling, parse).Mount(r)
 			calendar.NewHandler(calSvc, parse, false).Mount(r)
-			care.NewHandler(careSvc, parse, perms).Mount(r)
+			care.NewHandler(careSvc, parse, perms, e.consents.RequireHealthData()).Mount(r)
+			consent.NewHandler(e.consents, parse).Mount(r)
+			privacy.NewHandler(privacy.New(db.Gorm(), cipher, e.consents, dbPasswords{db.Gorm()}, log, e.clock.Now), parse, false).Mount(r)
 			safety.NewHandler(e.safety, parse, perms).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			if payHandler != nil {
@@ -305,6 +313,15 @@ func (e *env) newUser(role string, twoFactor bool) person {
 		CreatedAt: now, UpdatedAt: now,
 	}
 	if err := e.db.Create(&user).Error; err != nil {
+		e.t.Fatal(err)
+	}
+	// Every test account has agreed to the terms, as sign-up requires; a client
+	// has also given health-data consent. TestHealthDataConsent covers refusal.
+	kinds := []string{consent.Terms, consent.Age18}
+	if role == "client" {
+		kinds = append(kinds, consent.HealthData)
+	}
+	if err := e.consents.Record(nil, id, kinds, "granted"); err != nil {
 		e.t.Fatal(err)
 	}
 	token, err := e.issuer.SignAccess(id, role, twoFactor, now)
@@ -532,4 +549,16 @@ func (a *alertRecorder) snapshot() []notify.SafetyFlag {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return append([]notify.SafetyFlag(nil), a.sent...)
+}
+
+// dbPasswords checks a password against the credential row, as auth does.
+type dbPasswords struct{ db *gorm.DB }
+
+func (d dbPasswords) VerifyPassword(ctx context.Context, userID uuid.UUID, pw string) bool {
+	var acct model.Account
+	if err := d.db.WithContext(ctx).Where("user_id = ? AND provider_id = 'credential'", userID).Take(&acct).Error; err != nil || acct.Password == nil {
+		return false
+	}
+	ok, err := password.Verify(*acct.Password, pw)
+	return err == nil && ok
 }

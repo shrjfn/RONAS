@@ -51,7 +51,7 @@ func TestAccountMailLinks(t *testing.T) {
 
 	email := uniqueEmail()
 	env.track(email)
-	code, payload, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{"name": "Mail", "email": email, "password": testPassword, "role": "client", "locale": "en"}, nil)
+	code, payload, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{"consents": testConsents, "name": "Mail", "email": email, "password": testPassword, "role": "client", "locale": "en"}, nil)
 	if code != http.StatusOK {
 		t.Fatalf("sign-up %d", code)
 	}

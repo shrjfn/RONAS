@@ -8,6 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { IconCheck } from "@/components/icons";
 import { CONCERNS, DIALECTS, BUDGET_TIERS, type Concern, type Dialect, type BudgetTier } from "../constants";
 import { CrisisNotice } from "./crisis-notice";
+import { ConsentChecks, allGiven, type ConsentKind } from "@/features/legal/components/consent-checks";
 import type { PublicPricing } from "@/features/admin/types";
 
 const INTAKE_STEPS = ["concerns", "dialect", "budget", "note"] as const;
@@ -65,6 +66,11 @@ export function ClientIntakeWizard({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [consents, setConsents] = useState<ConsentKind[]>([]);
+  // A new account gives every consent with sign-up; a signed-in client gives
+  // health-data consent before the intake is stored.
+  const neededConsents: readonly ConsentKind[] = needsAccount ? ["terms", "age_18", "health_data"] : ["health_data"];
+  const consentsGiven = allGiven(neededConsents, consents);
   const [error, setError] = useState<"generic" | "accountExists" | "weakPassword" | false>(false);
   const [crisisFlagged, setCrisisFlagged] = useState(false);
 
@@ -89,7 +95,7 @@ export function ClientIntakeWizard({
       if (needsAccount) {
         const signUp = await apiFetch("/api/v1/auth/sign-up", {
           method: "POST",
-          json: { name: name.trim(), email: email.trim(), password, role: "client", locale },
+          json: { name: name.trim(), email: email.trim(), password, role: "client", locale, consents },
         });
         if (!signUp.ok) {
           setError(
@@ -99,6 +105,16 @@ export function ClientIntakeWizard({
                 ? "weakPassword"
                 : "generic",
           );
+          return;
+        }
+      }
+      if (!needsAccount) {
+        const given = await apiFetch("/api/v1/me/consents", {
+          method: "POST",
+          json: { kind: "health_data", granted: true },
+        });
+        if (!given.ok) {
+          setError("generic");
           return;
         }
       }
@@ -288,15 +304,18 @@ export function ClientIntakeWizard({
             )}
 
             {step === "note" && (
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={6}
-                maxLength={2000}
-                placeholder={t("steps.note.placeholder")}
-                aria-label={t("steps.note.title")}
-                className="w-full rounded-card border border-line bg-canvas p-4 text-sm leading-relaxed outline-none transition-colors focus:border-brand"
-              />
+              <div className="space-y-5">
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={6}
+                  maxLength={2000}
+                  placeholder={t("steps.note.placeholder")}
+                  aria-label={t("steps.note.title")}
+                  className="w-full rounded-card border border-line bg-canvas p-4 text-sm leading-relaxed outline-none transition-colors focus:border-brand"
+                />
+                {!needsAccount && <ConsentChecks kinds={neededConsents} value={consents} onChange={setConsents} />}
+              </div>
             )}
 
             {step === "account" && (
@@ -342,6 +361,7 @@ export function ClientIntakeWizard({
                     className={FIELD}
                   />
                 </label>
+                <ConsentChecks kinds={neededConsents} value={consents} onChange={setConsents} />
               </form>
             )}
           </div>
@@ -389,6 +409,7 @@ export function ClientIntakeWizard({
             onClick={submit}
             disabled={
               pending ||
+              !consentsGiven ||
               (step === "account" && (!name.trim() || !email.trim() || password.length < 8))
             }
             className="btn btn-primary px-8 py-3 text-sm disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"

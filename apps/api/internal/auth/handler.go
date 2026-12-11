@@ -119,16 +119,17 @@ func (h *Handler) parseAccess(token string) (authz.Principal, error) {
 
 func (h *Handler) signUp(c *gin.Context) {
 	var req struct {
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Password string `json:"password"`
-		Role     string `json:"role"`
-		Locale   string `json:"locale"`
+		Name     string   `json:"name"`
+		Email    string   `json:"email"`
+		Password string   `json:"password"`
+		Role     string   `json:"role"`
+		Locale   string   `json:"locale"`
+		Consents []string `json:"consents"`
 	}
 	if !decode(c, &req) {
 		return
 	}
-	res, err := h.svc.SignUp(c.Request.Context(), req.Name, req.Email, req.Password, req.Role, req.Locale)
+	res, err := h.svc.SignUp(c.Request.Context(), req.Name, req.Email, req.Password, req.Role, req.Locale, req.Consents)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -369,6 +370,8 @@ func (h *Handler) fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusBadRequest, "weak_password")
 	case errors.Is(err, errEmailTaken):
 		httpserver.WriteError(c, http.StatusConflict, "email_taken")
+	case errors.Is(err, errConsentRequired):
+		httpserver.WriteError(c, http.StatusBadRequest, "consent_required")
 	case errors.Is(err, errProtected):
 		httpserver.WriteError(c, http.StatusForbidden, authz.ErrProtectedAccount)
 	default:
