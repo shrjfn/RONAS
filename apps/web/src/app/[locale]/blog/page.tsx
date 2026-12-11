@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
+import { localizedAlternates } from "@/lib/metadata";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getSessionUser } from "@/lib/session";
@@ -25,12 +26,9 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
   const t = await getTranslations({ locale, namespace: "Blog" });
 
   return {
-    title: `${t("title")} — RONAS`,
+    title: { absolute: t("title") },
     description: t("lede"),
-    alternates: {
-      canonical: `/${locale}/blog`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/blog`])),
-    },
+    alternates: localizedAlternates(locale, `/blog`),
   };
 }
 

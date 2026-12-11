@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { apiFetch, withQuery } from "@/lib/api";
@@ -45,7 +46,7 @@ export default async function ReportsPage() {
   }));
 
   const t = await getTranslations("Support");
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: profile.timezone,

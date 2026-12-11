@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
 import { IconGift, IconCard, IconClose } from "@/components/icons";
 
@@ -38,6 +39,7 @@ export type VoucherItem = {
 
 export function VouchersManager() {
   const t = useTranslations("Admin.vouchers");
+  const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
 
@@ -315,7 +317,7 @@ export function VouchersManager() {
                               : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {c.status}
+                          {enumLabel(tAdmin, "contractStatus", c.status)}
                         </span>
                       </td>
                     </tr>
@@ -378,7 +380,7 @@ export function VouchersManager() {
                               : "bg-rose-100 text-rose-800"
                           }`}
                         >
-                          {v.status}
+                          {enumLabel(tAdmin, "voucherStatus", v.status)}
                         </span>
                       </td>
                       <td className="p-3 text-end">

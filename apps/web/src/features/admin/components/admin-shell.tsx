@@ -138,13 +138,13 @@ export function AdminShell({
 }
 
 function SidebarNav({ badges, onNavigate }: { badges: NavBadges; onNavigate?: () => void }) {
-  const t = useTranslations();
+  const t = useTranslations("Admin");
   const locale = useLocale();
   const pathname = usePathname();
   const num = new Intl.NumberFormat(locale);
 
   return (
-    <nav aria-label={t("Admin.nav.label")} className="flex flex-col gap-6">
+    <nav aria-label={t("nav.label")} className="flex flex-col gap-6">
       {ADMIN_NAV.map((section) => (
         <div key={section.title}>
           <p className="eyebrow px-3">{t(section.title)}</p>

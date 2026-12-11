@@ -27,7 +27,7 @@ export type NavBadges = {
 };
 
 export type NavItem = {
-  /** full message-catalog path of the label */
+  /** message key of the label, inside the Admin namespace */
   label: string;
   href: string;
   icon: IconComponent;
@@ -40,7 +40,7 @@ export type NavItem = {
 };
 
 export type NavSection = {
-  /** full message-catalog path of the section title */
+  /** message key of the section title, inside the Admin namespace */
   title: string;
   items: NavItem[];
 };
@@ -52,49 +52,49 @@ export type NavSection = {
  */
 export const ADMIN_NAV: NavSection[] = [
   {
-    title: "Admin.nav.sections.overview",
-    items: [{ label: "Admin.nav.cockpit", href: "/admin", icon: IconGrid, exact: true }],
+    title: "nav.sections.overview",
+    items: [{ label: "nav.cockpit", href: "/admin", icon: IconGrid, exact: true }],
   },
   {
-    title: "Admin.nav.sections.people",
+    title: "nav.sections.people",
     items: [
-      { label: "Admin.nav.users", href: "/admin/users", icon: IconUser },
-      { label: "Admin.nav.therapists", href: "/admin/therapists", icon: IconPeople },
-      { label: "Admin.nav.therapistStatus", href: "/admin/therapists/status", icon: IconShield, badge: "vetting" },
-      { label: "Admin.nav.safety", href: "/admin/safety", icon: IconFlag, badge: "safety" },
-      { label: "Admin.nav.inbox", href: "/admin/inbox", icon: IconHeartMessage, badge: "inbox" },
+      { label: "nav.users", href: "/admin/users", icon: IconUser },
+      { label: "nav.therapists", href: "/admin/therapists", icon: IconPeople },
+      { label: "nav.therapistStatus", href: "/admin/therapists/status", icon: IconShield, badge: "vetting" },
+      { label: "nav.safety", href: "/admin/safety", icon: IconFlag, badge: "safety" },
+      { label: "nav.inbox", href: "/admin/inbox", icon: IconHeartMessage, badge: "inbox" },
     ],
   },
   {
-    title: "Admin.nav.sections.operations",
+    title: "nav.sections.operations",
     items: [
-      { label: "Admin.nav.sessions", href: "/admin/sessions", icon: IconCalendar },
-      { label: "Admin.nav.calendar", href: "/admin/calendar", icon: IconClock },
-      { label: "Admin.nav.assignments", href: "/admin/calendar/assignments", icon: IconSliders },
+      { label: "nav.sessions", href: "/admin/sessions", icon: IconCalendar },
+      { label: "nav.calendar", href: "/admin/calendar", icon: IconClock },
+      { label: "nav.assignments", href: "/admin/calendar/assignments", icon: IconSliders },
     ],
   },
   {
-    title: "Admin.nav.sections.money",
+    title: "nav.sections.money",
     items: [
-      { label: "Admin.nav.pricing", href: "/admin/pricing", icon: IconChart },
-      { label: "Admin.nav.vouchers", href: "/admin/vouchers", icon: IconGift },
-      { label: "Admin.nav.payments", href: "/admin/settings", icon: IconCard },
+      { label: "nav.pricing", href: "/admin/pricing", icon: IconChart },
+      { label: "nav.vouchers", href: "/admin/vouchers", icon: IconGift },
+      { label: "nav.payments", href: "/admin/settings", icon: IconCard },
     ],
   },
   {
-    title: "Admin.nav.sections.system",
+    title: "nav.sections.system",
     items: [
-      { label: "Admin.nav.roles", href: "/admin/roles", icon: IconKey },
-      { label: "Admin.nav.audit", href: "/admin/audit", icon: IconShield },
-      { label: "Admin.nav.docs", href: "/admin/docs", icon: IconDoc },
-      { label: "Admin.nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
+      { label: "nav.roles", href: "/admin/roles", icon: IconKey },
+      { label: "nav.audit", href: "/admin/audit", icon: IconShield },
+      { label: "nav.docs", href: "/admin/docs", icon: IconDoc },
+      { label: "nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
     ],
   },
   {
-    title: "Admin.nav.sections.site",
+    title: "nav.sections.site",
     items: [
-      { label: "Admin.nav.landing", href: "/", icon: IconGlobe, external: true },
-      { label: "Admin.nav.blog", href: "/blog", icon: IconDoc, external: true },
+      { label: "nav.landing", href: "/", icon: IconGlobe, external: true },
+      { label: "nav.blog", href: "/blog", icon: IconDoc, external: true },
     ],
   },
 ];

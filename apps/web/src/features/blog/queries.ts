@@ -1,3 +1,4 @@
+import { dateFormatter } from "../../lib/dates";
 import type { Locale } from "@/i18n/routing";
 import { POSTS } from "./content";
 import type { Block, Post, PostCategory } from "./content/types";
@@ -107,7 +108,7 @@ export function relatedPosts(slug: string, locale: Locale, limit = 3): ResolvedP
  * ICU default gives the Persian calendar and Persian digits, which is correct.
  */
 export function formatPostDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, {
+  return dateFormatter(locale, {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));

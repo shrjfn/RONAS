@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
+import { localizedAlternates } from "@/lib/metadata";
 import { LegalPage } from "@/features/legal/components/legal-page";
 import { legalDoc } from "@/features/legal/content";
 
@@ -15,12 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const doc = legalDoc(locale, "terms");
   return {
-    title: `${doc.title} — RONAS`,
+    title: doc.title,
     description: doc.lede,
-    alternates: {
-      canonical: `/${locale}/terms`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/terms`])),
-    },
+    alternates: localizedAlternates(locale, `/terms`),
   };
 }
 

@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getTranslations } from "next-intl/server";
 import type { ClientReport } from "../types";
 
@@ -26,7 +27,7 @@ export async function ReportList({
     return <p className="text-sm text-mist">{t("noReports")}</p>;
   }
 
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

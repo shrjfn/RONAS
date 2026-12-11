@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
 import { getAccountContext } from "@/lib/session";
@@ -23,7 +24,7 @@ export default async function ProfilePage() {
   const t = await getTranslations("Account");
   const tSecurity = await getTranslations("Security");
 
-  const memberSince = new Intl.DateTimeFormat(locale, {
+  const memberSince = dateFormatter(locale, {
     dateStyle: "long",
     timeZone: account.profile.timezone,
   }).format(details?.createdAt ? new Date(details.createdAt) : new Date());

@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { useTranslations, useLocale } from "next-intl";
 import type { MoodPoint } from "../types";
 
@@ -14,7 +15,7 @@ export function MoodTrend({ moods }: { moods: MoodPoint[] }) {
   }
 
   const points = [...moods].reverse();
-  const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+  const fmt = dateFormatter(locale, { month: "short", day: "numeric" });
 
   return (
     <div>

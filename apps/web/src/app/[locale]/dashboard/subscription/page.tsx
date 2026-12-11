@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
@@ -37,7 +38,7 @@ export default async function SubscriptionPage() {
       maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
     }).format(cents / 100);
   const date = (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: profile.timezone }).format(new Date(value));
+    dateFormatter(locale, { dateStyle: "long", timeZone: profile.timezone }).format(new Date(value));
 
   const nothingActive = !subscription && packages.packages.length === 0;
 

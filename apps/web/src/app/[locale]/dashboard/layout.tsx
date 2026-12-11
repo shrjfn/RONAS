@@ -1,3 +1,5 @@
+import { ScopedMessages } from "@/i18n/scoped-messages";
+import { PRIVATE_METADATA } from "@/lib/metadata";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
 import { BrandLogo } from "@/components/brand-logo";
@@ -5,6 +7,8 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
 import { DashboardNav } from "@/features/account/components/dashboard-nav";
 import { getAccountContext } from "@/lib/session";
+
+export const metadata = PRIVATE_METADATA;
 
 /**
  * The panel shell: masthead, section bar, and the ground every dashboard route
@@ -40,24 +44,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations("Landing");
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
-      <div className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-md">
-        <header className="border-b border-line">
-          <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-            <Link href="/dashboard" className="shrink-0">
-              <BrandLogo locale={locale} alt={t("brand")} className="h-11 w-auto" />
-            </Link>
-            <div className="flex items-center gap-3">
-              <LocaleSwitcher />
-              <SignOutButton />
+    <ScopedMessages route="dashboard">
+      <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+        <div className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-md">
+          <header className="border-b border-line">
+            <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+              <Link href="/dashboard" className="shrink-0">
+                <BrandLogo locale={locale} alt={t("brand")} className="h-11 w-auto" />
+              </Link>
+              <div className="flex items-center gap-3">
+                <LocaleSwitcher />
+                <SignOutButton />
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
 
-        <DashboardNav role={account.role} />
+          <DashboardNav role={account.role} />
+        </div>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-12">{children}</main>
       </div>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-12">{children}</main>
-    </div>
+    </ScopedMessages>
   );
 }

@@ -1,8 +1,12 @@
+import { ScopedMessages } from "@/i18n/scoped-messages";
+import { PRIVATE_METADATA } from "@/lib/metadata";
 import { getLocale } from "next-intl/server";
 import { getSessionUser } from "@/lib/session";
 import { redirect } from "@/i18n/navigation";
 import { getAdminOverview } from "@/features/admin/server";
 import { AdminShell } from "@/features/admin/components/admin-shell";
+
+export const metadata = PRIVATE_METADATA;
 
 /**
  * The admin cockpit's frame. Access is decided once here from the signed-in
@@ -38,8 +42,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
 
   return (
-    <AdminShell user={{ name: user.name, role: user.role }} badges={badges}>
-      {children}
-    </AdminShell>
+    <ScopedMessages route="admin">
+      <AdminShell user={{ name: user.name, role: user.role }} badges={badges}>
+        {children}
+      </AdminShell>
+    </ScopedMessages>
   );
 }

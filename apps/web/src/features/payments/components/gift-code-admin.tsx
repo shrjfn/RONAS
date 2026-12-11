@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -52,7 +53,7 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
     }).format(cents / 100);
 
   const date = (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+    dateFormatter(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
       new Date(value)
     );
 

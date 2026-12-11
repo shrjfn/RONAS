@@ -1357,6 +1357,63 @@
         "documentRead": "باز کردن مدرک بررسی",
         "other": "دیگر"
       }
+    },
+    "enum": {
+      "bookingStatus": {
+        "pending": "در انتظار",
+        "confirmed": "تأییدشده",
+        "completed": "انجام‌شده",
+        "cancelled_by_client": "لغو از سوی مراجع",
+        "cancelled_by_therapist": "لغو از سوی درمانگر",
+        "cancelled_by_admin": "لغو از سوی مدیر"
+      },
+      "paymentStatus": {
+        "unpaid": "پرداخت‌نشده",
+        "paid": "پرداخت‌شده",
+        "covered": "پوشش‌داده‌شده",
+        "refunded": "بازپرداخت‌شده"
+      },
+      "format": {
+        "video": "تصویری",
+        "audio": "صوتی",
+        "chat": "گفت‌وگوی متنی"
+      },
+      "role": {
+        "client": "مراجع",
+        "therapist": "درمانگر",
+        "admin": "مدیر",
+        "super_admin": "مدیر ارشد"
+      },
+      "calendarType": {
+        "booking": "جلسه",
+        "time_off": "مرخصی",
+        "busy_block": "مشغول"
+      },
+      "contractStatus": {
+        "active": "فعال",
+        "paused": "متوقف",
+        "archived": "بایگانی‌شده"
+      },
+      "voucherStatus": {
+        "active": "فعال",
+        "exhausted": "تمام‌شده",
+        "voided": "باطل‌شده"
+      },
+      "calendarStatus": {
+        "pending": "در انتظار",
+        "confirmed": "تأییدشده",
+        "completed": "انجام‌شده",
+        "cancelled_by_client": "لغو از سوی مراجع",
+        "cancelled_by_therapist": "لغو از سوی درمانگر",
+        "cancelled_by_admin": "لغو از سوی مدیر",
+        "blocked": "مسدود"
+      },
+      "paymentProvider": {
+        "stripe": "استرایپ",
+        "paypal": "پی‌پال",
+        "manual": "انتقال بانکی",
+        "none": "بدون پرداخت"
+      }
     }
   },
   "Progress": {
@@ -1685,5 +1742,14 @@
       "open": "دریافت",
       "auditedNote": "هر دریافت در گزارش ممیزی ثبت می‌شود."
     }
+  },
+  "Meta": {
+    "title": "روناس: درمان آنلاین به زبان فارسی، هر جای دنیا که باشید",
+    "description": "درمان آنلاین با درمانگران فارسی‌زبان، با زمان‌بندی در منطقه زمانی خودتان. جلسه‌های ویدیویی خصوصی که هرگز ضبط نمی‌شوند.",
+    "titleTemplate": "%s · روناس",
+    "notFoundTitle": "صفحه پیدا نشد",
+    "notFoundBody": "صفحه‌ای که دنبالش بودید وجود ندارد یا جابه‌جا شده است.",
+    "notFoundHome": "رفتن به صفحه اصلی",
+    "notFoundHelp": "اگر همین حالا به کمک نیاز دارید، صفحه کمک فوری را ببینید."
   }
 }

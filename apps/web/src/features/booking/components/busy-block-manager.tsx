@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -65,7 +66,7 @@ export function BusyBlockManager({
 
   const formatDate = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
-    return new Intl.DateTimeFormat(locale, {
+    return dateFormatter(locale, {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -75,7 +76,7 @@ export function BusyBlockManager({
   // Digits follow the active locale (Persian digits under fa) — the anchor
   // date is irrelevant, only the wall-clock minutes are shown.
   const formatTime = (minute: number) =>
-    new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(
+    dateFormatter(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(
       new Date(Date.UTC(2026, 0, 1, Math.floor(minute / 60), minute % 60))
     );
 

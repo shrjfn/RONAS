@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
@@ -29,7 +30,7 @@ export function TherapistDocuments({ locked }: Readonly<{ locked: boolean }>) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium" });
 
   const load = useCallback(async () => {
     const res = await apiFetch<{ documents: VettingDocument[] }>("/api/v1/therapist/documents");

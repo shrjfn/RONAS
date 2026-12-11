@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getAdminOverview } from "@/features/admin/server";
@@ -20,7 +21,7 @@ export default async function AdminHomePage() {
   const locale = await getLocale();
   const t = await getTranslations("Admin.overview");
   const data = await getAdminOverview();
-  const today = new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(new Date());
+  const today = dateFormatter(locale, { dateStyle: "full" }).format(new Date());
 
   const header = <AdminPageHeader eyebrow={t("eyebrow")} title={t("title")} description={today} />;
 

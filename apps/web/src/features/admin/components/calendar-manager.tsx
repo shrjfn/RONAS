@@ -1,7 +1,9 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { enumLabel } from "@/features/admin/enum-labels";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 import { IconClock, IconSliders, IconClose, IconPlus } from "@/components/icons";
@@ -32,6 +34,7 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function CalendarManager() {
   const t = useTranslations("Admin.calendar");
+  const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
 
@@ -131,7 +134,7 @@ export function CalendarManager() {
 
   const formatDateTime = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, {
+      return dateFormatter(locale, {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date(iso));
@@ -220,7 +223,7 @@ export function CalendarManager() {
                           : "bg-surface text-warning-ink border-line"
                       }`}
                     >
-                      {ev.type}
+                      {enumLabel(tAdmin, "calendarType", ev.type)}
                     </span>
                     <span className="font-semibold text-ink text-sm">{ev.title}</span>
                   </div>
@@ -231,7 +234,7 @@ export function CalendarManager() {
 
                 <div className="text-end">
                   <span className="text-xs font-semibold px-2 py-1 rounded bg-surface border border-line text-ink">
-                    {ev.status}
+                    {enumLabel(tAdmin, "calendarStatus", ev.status)}
                   </span>
                 </div>
               </div>

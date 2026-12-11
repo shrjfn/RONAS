@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useMemo, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -95,12 +96,12 @@ export function BookingFlow({
 
   const fmt = useMemo(
     () => ({
-      time: new Intl.DateTimeFormat(locale, {
+      time: dateFormatter(locale, {
         timeZone: timezone,
         hour: "numeric",
         minute: "2-digit",
       }),
-      weekday: new Intl.DateTimeFormat(locale, { timeZone: timezone, weekday: "long" }),
+      weekday: dateFormatter(locale, { timeZone: timezone, weekday: "long" }),
       step: new Intl.NumberFormat(locale),
     }),
     [locale, timezone]

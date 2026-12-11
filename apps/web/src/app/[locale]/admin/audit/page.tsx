@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch, withQuery } from "@/lib/api";
 import { Link } from "@/i18n/navigation";
@@ -34,7 +35,7 @@ export default async function AdminAuditPage({
   const locale = await getLocale();
   const t = await getTranslations("Admin.audit");
   const res = await apiFetch<{ entries: Entry[]; pageSize: number }>(withQuery("/api/v1/admin/audit", { before }));
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium", timeStyle: "medium" });
 
   if (!res.ok) {
     return (

@@ -1357,6 +1357,63 @@
         "documentRead": "Opened a vetting document",
         "other": "Other"
       }
+    },
+    "enum": {
+      "bookingStatus": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled_by_client": "Cancelled by client",
+        "cancelled_by_therapist": "Cancelled by therapist",
+        "cancelled_by_admin": "Cancelled by admin"
+      },
+      "paymentStatus": {
+        "unpaid": "Unpaid",
+        "paid": "Paid",
+        "covered": "Covered",
+        "refunded": "Refunded"
+      },
+      "format": {
+        "video": "Video",
+        "audio": "Audio",
+        "chat": "Chat"
+      },
+      "role": {
+        "client": "Client",
+        "therapist": "Therapist",
+        "admin": "Admin",
+        "super_admin": "Super admin"
+      },
+      "calendarType": {
+        "booking": "Session",
+        "time_off": "Time off",
+        "busy_block": "Busy"
+      },
+      "contractStatus": {
+        "active": "Active",
+        "paused": "Paused",
+        "archived": "Archived"
+      },
+      "voucherStatus": {
+        "active": "Active",
+        "exhausted": "Used up",
+        "voided": "Voided"
+      },
+      "calendarStatus": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled_by_client": "Cancelled by client",
+        "cancelled_by_therapist": "Cancelled by therapist",
+        "cancelled_by_admin": "Cancelled by admin",
+        "blocked": "Blocked"
+      },
+      "paymentProvider": {
+        "stripe": "Stripe",
+        "paypal": "PayPal",
+        "manual": "Bank transfer",
+        "none": "None"
+      }
     }
   },
   "Progress": {
@@ -1685,5 +1742,14 @@
       "open": "Download",
       "auditedNote": "Each download is recorded in the audit log."
     }
+  },
+  "Meta": {
+    "title": "RONAS: online therapy in Persian, wherever you live",
+    "description": "Online therapy with Persian-speaking therapists, scheduled in your own time zone. Private video sessions that are never recorded.",
+    "titleTemplate": "%s · RONAS",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you were looking for does not exist or has moved.",
+    "notFoundHome": "Go to the home page",
+    "notFoundHelp": "If you need help right now, see urgent help."
   }
 }

@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { Link } from "@/i18n/navigation";
@@ -21,7 +22,7 @@ export default async function AdminSafetyPage({
   const locale = await getLocale();
   const t = await getTranslations("Admin.safety");
   const res = await apiFetch<ListBody>(`/api/v1/admin/safety?status=${status}`);
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium", timeStyle: "short" });
 
   const tab = (key: "open" | "closed") =>
     `rounded-full px-4 py-1.5 text-sm font-medium transition ${

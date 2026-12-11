@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -26,7 +27,7 @@ export function TimeOffManager({
 
   const formatDate = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
-    return new Intl.DateTimeFormat(locale, {
+    return dateFormatter(locale, {
       year: "numeric",
       month: "short",
       day: "numeric",

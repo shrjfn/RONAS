@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useEffect, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiBlob, apiFetch } from "@/lib/api";
@@ -16,7 +17,7 @@ export function ReviewDocuments({ therapistId }: Readonly<{ therapistId: string 
   const [docs, setDocs] = useState<VettingDocument[] | null>(null);
   const [error, setError] = useState(false);
   const [pending, startTransition] = useTransition();
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium" });
   const base = `/api/v1/admin/therapists/${encodeURIComponent(therapistId)}/documents`;
 
   useEffect(() => {

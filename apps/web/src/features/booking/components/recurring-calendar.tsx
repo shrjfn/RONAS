@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { anchorOf, DAY_MS, isoDateIn, weekStartDay } from "../date-format";
@@ -31,12 +32,12 @@ export function RecurringCalendar({ occurrences, timezone }: Props) {
     // Day labels are formatted from a UTC anchor in UTC, so the calendar date
     // the anchor stands for is what renders, in the locale's own calendar.
     const day = (opts: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...opts });
+      dateFormatter(locale, { timeZone: "UTC", ...opts });
     return {
       weekday: day({ weekday: "narrow" }),
       dayNum: day({ day: "numeric" }),
       full: day({ weekday: "long", month: "long", day: "numeric" }),
-      time: new Intl.DateTimeFormat(locale, {
+      time: dateFormatter(locale, {
         timeZone: timezone,
         hour: "numeric",
         minute: "2-digit",

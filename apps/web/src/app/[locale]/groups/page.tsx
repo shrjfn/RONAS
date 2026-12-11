@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
@@ -32,7 +33,7 @@ export default async function GroupsPage() {
   const t = await getTranslations("Groups");
   const isFa = locale === "fa";
   const tz = (clientProfile ?? therapistProfile)!.timezone;
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: tz,

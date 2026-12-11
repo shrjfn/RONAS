@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Image from "next/image";
+import { localizedAlternates } from "@/lib/metadata";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -22,6 +24,12 @@ import {
 } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Meta" });
+  return { title: { absolute: t("title") }, description: t("description"), alternates: localizedAlternates(locale, "") };
+}
 
 const FEATURES = [
   { key: "therapists", Icon: IconPeople, badge: true },

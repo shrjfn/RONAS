@@ -53,7 +53,7 @@ pnpm build             # must pass before committing
 
 Seed gives four approved therapists (dev password `password1234`, 2FA off), one admin from `SEED_ADMIN_*`, and the default gateway rows (Stripe and manual on, PayPal off, default `stripe`). With no Stripe key set, a Stripe-default booking confirms on the dev path with no charge.
 
-Environment names are in `apps/api/.env.example` (the API) and `apps/web/.env.example` (only `API_INTERNAL_URL`). The API refuses to start without `DATABASE_URL`, and `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (at least 32 characters, different). `APP_ENV=production` makes `DATA_ENCRYPTION_KEY` mandatory. `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (at least 12 characters) go together: both empty skips the super admin with a warning, and a bad value or an email that another account uses stops startup. Do not commit secrets; real `.env` files are ignored.
+Environment names are in `apps/api/.env.example` (the API) and `apps/web/.env.example` (`API_INTERNAL_URL`, and `SITE_URL` for the sitemap, robots, and canonical links). The API refuses to start without `DATABASE_URL`, and `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (at least 32 characters, different). `APP_ENV=production` makes `DATA_ENCRYPTION_KEY` mandatory. `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (at least 12 characters) go together: both empty skips the super admin with a warning, and a bad value or an email that another account uses stops startup. Do not commit secrets; real `.env` files are ignored.
 
 ## Conventions
 
@@ -68,6 +68,9 @@ Environment names are in `apps/api/.env.example` (the API) and `apps/web/.env.ex
 ## i18n & RTL — Persian is a first-class locale, not a translation
 
 - Every user-facing string goes through `next-intl` message catalogs (`apps/web/messages/fa.json` and `en.json`). No hardcoded UI strings, including aria-labels and error messages. `i18n-parity.test.ts` fails when the catalogs drift.
+- The browser gets only the namespaces its route's client components use: the root layout ships `PUBLIC_NAMESPACES`, and each route folder's `layout.tsx` wraps its pages in `<ScopedMessages route="...">` (`src/i18n/client-messages.ts`). A client component always names its namespace (`useTranslations("X")`). `client-messages.test.ts` walks every page's imports and fails when a client component's namespace is not shipped; add it to the route's list. A new route folder with client components gets a layout and an entry.
+- Show dates and times only through `dateFormatter` / `formatDate` (`src/lib/dates.ts`): `Intl`'s Persian data reverses a weekday-plus-year date and joins with a Latin comma. A test fails on `new Intl.DateTimeFormat(locale` anywhere else. Admin enum values render through `enumLabel` (`features/admin/enum-labels.ts`), never raw.
+- Public pages set a title (the root layout's template adds the brand) and `localizedAlternates` (`src/lib/metadata.ts`); signed-in route layouts export `PRIVATE_METADATA` (noindex). `app/sitemap.ts` lists the public paths; `app/robots.ts` disallows the signed-in ones. Unknown paths render the localized `[locale]/not-found.tsx`.
 - Use **CSS logical properties** (`ms-*`, `me-*`, `ps-*`, `text-start`) — never `ml-*`/`mr-*`/`left`/`right` — so layouts mirror under `dir="rtl"`. The `fa` document is `dir="rtl"`.
 - Persian text renders in **Vazirmatn**; format dates and numbers with `Intl` under the active locale (Persian digits).
 - Test both locales when touching UI; RTL breakage is a release blocker.

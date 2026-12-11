@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -164,7 +165,7 @@ export function TherapistStatusPipeline() {
 
   const formatDate = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+      return dateFormatter(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
     } catch {
       return iso;
     }
@@ -301,7 +302,7 @@ export function TherapistStatusPipeline() {
                                 : "bg-surface text-warning-ink border-line"
                             }`}
                           >
-                            {status}
+                            {tAdmin(`stepStatus.${status}`)}
                           </span>
                         </div>
                         <div className="flex gap-2">

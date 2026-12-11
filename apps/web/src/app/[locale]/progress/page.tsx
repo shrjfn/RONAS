@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch, withQuery } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
@@ -31,7 +32,7 @@ export default async function ProgressPage() {
   const goals = progress.ok ? progress.goals : [];
   const history = historyRes.ok ? historyRes.bookings : [];
   const t = await getTranslations("Progress");
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: profile.timezone,

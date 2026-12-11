@@ -1,7 +1,9 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
 import { IconCalendar, IconCard, IconClose } from "@/components/icons";
 
@@ -33,8 +35,10 @@ export type SessionItem = {
 
 export function SessionsManager() {
   const t = useTranslations("Admin.sessions");
+  const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
+  const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" });
 
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -197,7 +201,7 @@ export function SessionsManager() {
 
   const formatDateTime = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+      return dateFormatter(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
     } catch {
       return iso;
     }
@@ -245,9 +249,9 @@ export function SessionsManager() {
             className="input w-32 text-sm"
           >
             <option value="">{t("allGateways")}</option>
-            <option value="stripe">Stripe</option>
-            <option value="paypal">PayPal</option>
-            <option value="manual">Manual</option>
+            <option value="stripe">{enumLabel(tAdmin, "paymentProvider", "stripe")}</option>
+            <option value="paypal">{enumLabel(tAdmin, "paymentProvider", "paypal")}</option>
+            <option value="manual">{enumLabel(tAdmin, "paymentProvider", "manual")}</option>
           </select>
           <button
             onClick={() => fetchSessions()}
@@ -303,7 +307,9 @@ export function SessionsManager() {
                     </td>
                     <td className="p-3">
                       <div className="font-medium text-ink">{formatDateTime(s.startsAt)}</div>
-                      <div className="text-xs text-mist">{s.durationMin} min ({s.format})</div>
+                      <div className="text-xs text-mist">
+                        {minutes.format(s.durationMin)} ({enumLabel(tAdmin, "format", s.format)})
+                      </div>
                     </td>
                     <td className="p-3">
                       <span
@@ -317,7 +323,7 @@ export function SessionsManager() {
                             : "bg-canvas text-warning-ink border-line"
                         }`}
                       >
-                        {s.status}
+                        {enumLabel(tAdmin, "bookingStatus", s.status)}
                       </span>
                     </td>
                     <td className="p-3">
@@ -334,10 +340,10 @@ export function SessionsManager() {
                               : "text-warning-ink"
                           }`}
                         >
-                          {s.paymentStatus}
+                          {enumLabel(tAdmin, "paymentStatus", s.paymentStatus)}
                         </span>
                         <span>•</span>
-                        <span>{s.paymentProvider}</span>
+                        <span>{enumLabel(tAdmin, "paymentProvider", s.paymentProvider)}</span>
                       </div>
                     </td>
                     <td className="p-3 text-end">
@@ -441,7 +447,7 @@ export function SessionsManager() {
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("timeColumn")}:</span>
-                <span>{formatDateTime(viewSession.startsAt)} ({viewSession.durationMin} min)</span>
+                <span>{formatDateTime(viewSession.startsAt)} ({minutes.format(viewSession.durationMin)})</span>
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("priceLabel")}:</span>

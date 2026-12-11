@@ -113,9 +113,11 @@ export function LandingPricing({
 
   return (
     <>
-      {/* Pricing cards: 4 tiers in a single horizontal line */}
+      {/* Pricing cards: stacked on phones, two across on tablets, one row of
+          four on desktop. No horizontal scroller: centred overflow hid the
+          first card under RTL (audit F-38). */}
       <RevealSection delay={0.1} className="mb-14">
-        <div className="flex justify-center gap-4 overflow-x-auto pb-2">
+        <div className="mx-auto grid max-w-sm grid-cols-1 gap-4 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
           {rates.map((rate, i) => {
             const isSingleSession = rate.key === "single";
 
@@ -126,7 +128,7 @@ export function LandingPricing({
                 className="flex flex-col"
               >
                 <div
-                  className={`group flex w-56 flex-1 flex-col rounded-card border transition-all duration-300 ${
+                  className={`group flex w-full flex-1 flex-col rounded-card border transition-all duration-300 ${
                     isSingleSession
                       ? "border-brand bg-gradient-to-br from-surface via-surface to-brand-wash shadow-lg ring-1 ring-brand/10"
                       : "border-line bg-surface hover:border-line-strong hover:shadow-md"

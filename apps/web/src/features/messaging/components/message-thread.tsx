@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -28,7 +29,7 @@ export function MessageThread({
   const [crisis, setCrisis] = useState(messages.some((m) => m.crisisFlagged));
   const [error, setError] = useState<false | "consent" | "other">(false);
   const [pending, startTransition] = useTransition();
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium", timeStyle: "short" });
 
   function submit() {
     const value = body.trim();

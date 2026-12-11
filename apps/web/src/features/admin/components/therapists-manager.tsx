@@ -36,6 +36,7 @@ export type TherapistItem = {
 
 export function TherapistsManager() {
   const t = useTranslations("Admin.therapists");
+  const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const tOnboarding = useTranslations("Onboarding");
   const locale = useLocale();
@@ -378,7 +379,7 @@ export function TherapistsManager() {
                             : "bg-canvas text-warning-ink border-line"
                         }`}
                       >
-                        {tItem.vettingStatus}
+                        {tAdmin(`status.${tItem.vettingStatus}`)}
                       </span>
                     </td>
                     <td className="p-3">
@@ -1049,7 +1050,7 @@ export function TherapistsManager() {
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("statusColumn")}:</span>
-                <span className="font-semibold">{viewTherapist.vettingStatus}</span>
+                <span className="font-semibold">{tAdmin(`status.${viewTherapist.vettingStatus}`)}</span>
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("payoutColumn")}:</span>

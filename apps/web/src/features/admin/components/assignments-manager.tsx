@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { apiFetch } from "@/lib/api";
@@ -118,7 +119,7 @@ export function AssignmentsManager() {
   const formatDate = (iso?: string | null) => {
     if (!iso) return "—";
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+      return dateFormatter(locale, { dateStyle: "medium" }).format(new Date(iso));
     } catch {
       return iso;
     }

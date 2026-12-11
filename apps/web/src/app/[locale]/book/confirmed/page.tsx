@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
@@ -58,7 +59,7 @@ export default async function BookingConfirmedPage({
   const tManual = await getTranslations("ManualPayment");
   const tLanding = await getTranslations("Landing");
 
-  const when = new Intl.DateTimeFormat(locale, {
+  const when = dateFormatter(locale, {
     timeZone: client.timezone,
     weekday: "long",
     month: "long",

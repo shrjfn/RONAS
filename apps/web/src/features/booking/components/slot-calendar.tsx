@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { anchorOf, DAY_MS, isoDateIn } from "../date-format";
@@ -71,13 +72,13 @@ export function SlotCalendar({
   // calendar with Persian digits.
   const fmt = useMemo(() => {
     const day = (opts: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...opts });
+      dateFormatter(locale, { timeZone: "UTC", ...opts });
     return {
       weekday: day({ weekday: "short" }),
       dayNum: day({ day: "numeric" }),
       month: day({ month: "short" }),
       full: day({ weekday: "long", month: "long", day: "numeric" }),
-      time: new Intl.DateTimeFormat(locale, {
+      time: dateFormatter(locale, {
         timeZone: timezone,
         hour: "numeric",
         minute: "2-digit",

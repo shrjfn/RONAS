@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useSyncExternalStore, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -58,7 +59,7 @@ export function BookingList({
   }
 
   const minutes = new Intl.NumberFormat(locale);
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     timeZone: timezone,
     weekday: "long",
     month: "long",

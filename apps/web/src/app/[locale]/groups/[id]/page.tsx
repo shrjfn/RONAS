@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
@@ -31,7 +32,7 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ id
   const t = await getTranslations("Groups");
   const isFa = locale === "fa";
   const tz = account.profile.timezone;
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = dateFormatter(locale, {
     dateStyle: "full",
     timeStyle: "short",
     timeZone: tz,

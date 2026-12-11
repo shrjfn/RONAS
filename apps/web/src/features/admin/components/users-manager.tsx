@@ -1,7 +1,9 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
 import { IconUser, IconCheck, IconClose } from "@/components/icons";
 
@@ -20,6 +22,7 @@ export type UserItem = {
 
 export function UsersManager() {
   const t = useTranslations("Admin.users");
+  const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
 
@@ -177,7 +180,7 @@ export function UsersManager() {
 
   const formatDate = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+      return dateFormatter(locale, { dateStyle: "medium" }).format(new Date(iso));
     } catch {
       return iso;
     }
@@ -271,7 +274,7 @@ export function UsersManager() {
                             : "bg-brand-wash text-success-ink border-line"
                         }`}
                       >
-                        {u.role}
+                        {enumLabel(tAdmin, "role", u.role)}
                       </span>
                     </td>
                     <td className="p-3">
@@ -571,7 +574,7 @@ export function UsersManager() {
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("role")}:</span>
-                <span className="font-semibold">{viewUser.role}</span>
+                <span className="font-semibold">{enumLabel(tAdmin, "role", viewUser.role)}</span>
               </div>
               <div className="flex justify-between border-b border-line pb-2">
                 <span className="text-mist">{t("totalBookings")}:</span>

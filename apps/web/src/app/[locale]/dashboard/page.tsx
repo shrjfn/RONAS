@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getTranslations, getLocale } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
 import { apiFetch, withQuery } from "@/lib/api";
@@ -44,7 +45,7 @@ export default async function DashboardPage() {
     </>
   );
 
-  const today = new Intl.DateTimeFormat(locale, {
+  const today = dateFormatter(locale, {
     dateStyle: "full",
     timeZone: account.profile.timezone,
   }).format(new Date());
@@ -149,7 +150,7 @@ export default async function DashboardPage() {
 
   const next = upcoming[0];
   const nextLabel = next
-    ? new Intl.DateTimeFormat(locale, {
+    ? dateFormatter(locale, {
         timeZone: profile.timezone,
         weekday: "long",
         day: "numeric",

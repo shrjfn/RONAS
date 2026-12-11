@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
+import { localizedAlternates } from "@/lib/metadata";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getSessionUser } from "@/lib/session";
@@ -31,12 +32,9 @@ export async function generateMetadata({ params }: ArticleProps): Promise<Metada
   if (!post) return {};
 
   return {
-    title: `${post.title} — RONAS`,
+    title: post.title,
     description: post.excerpt,
-    alternates: {
-      canonical: `/${locale}/blog/${slug}`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/blog/${slug}`])),
-    },
+    alternates: localizedAlternates(locale, `/blog/${slug}`),
     openGraph: {
       type: "article",
       title: post.title,

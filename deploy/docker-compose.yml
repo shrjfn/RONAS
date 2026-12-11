@@ -45,6 +45,9 @@ services:
     environment:
       # Server-side calls to the API. The browser uses relative /api/ URLs.
       API_INTERNAL_URL: http://api:8090
+      # Public origin for sitemap.xml, robots.txt, and canonical links. Set it
+      # in the shell or deploy/.env; empty falls back to the request host.
+      SITE_URL: ${SITE_URL:-}
     depends_on:
       api:
         condition: service_healthy

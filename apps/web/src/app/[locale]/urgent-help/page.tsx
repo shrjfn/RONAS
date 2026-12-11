@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { routing } from "@/i18n/routing";
+import { localizedAlternates } from "@/lib/metadata";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getSessionUser } from "@/lib/session";
@@ -17,12 +18,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Safety.urgent" });
   return {
-    title: `${t("title")} — RONAS`,
+    title: t("title"),
     description: t("lede"),
-    alternates: {
-      canonical: `/${locale}/urgent-help`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/urgent-help`])),
-    },
+    alternates: localizedAlternates(locale, `/urgent-help`),
   };
 }
 

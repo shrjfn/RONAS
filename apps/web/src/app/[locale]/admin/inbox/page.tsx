@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { Link } from "@/i18n/navigation";
@@ -12,7 +13,7 @@ export default async function AdminInboxPage() {
   const locale = await getLocale();
   const t = await getTranslations("Messaging");
   const res = await apiFetch<{ threads: CareThread[] }>("/api/v1/admin/threads");
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const fmt = dateFormatter(locale, { dateStyle: "medium", timeStyle: "short" });
 
   return (
     <div className="max-w-3xl space-y-8">

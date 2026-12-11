@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatter } from "@/lib/dates";
 import { useMemo, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -51,7 +52,7 @@ export function AvailabilityEditor({ initial, timezone }: { initial: Window[]; t
 
   const weekdayName = (wd: number) =>
     // any Sunday works as an anchor for weekday names; 2026-01-04 is a Sunday
-    new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
+    dateFormatter(locale, { weekday: "long" }).format(
       new Date(Date.UTC(2026, 0, 4 + wd, 12))
     );
 
