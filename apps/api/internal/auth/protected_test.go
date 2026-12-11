@@ -107,7 +107,7 @@ func TestSuperAdminCannotBeChangedThroughAuthRoutes(t *testing.T) {
 		code, body, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
 			"name": "Dup", "email": email, "password": testPassword, "role": "super_admin",
 		}, nil)
-		assertError(t, code, body, http.StatusBadRequest, "invalid")
+		assertError(t, code, body, http.StatusConflict, "email_taken")
 
 		other := uniqueEmail()
 		payload, _ := env.signUp(t, "Wannabe", other, testPassword, "super_admin")

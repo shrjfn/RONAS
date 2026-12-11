@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -9,6 +9,7 @@ export function SignUpForm({
   initialRole,
 }: Readonly<{ initialRole: "client" | "therapist" }>) {
   const t = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
   const [role, setRole] = useState<"client" | "therapist">(initialRole);
   const [error, setError] = useState<string | null>(null);
@@ -26,11 +27,20 @@ export function SignUpForm({
         email: String(form.get("email")),
         password: String(form.get("password")),
         role,
+        locale,
       },
     });
     setPending(false);
     if (!res.ok) {
-      setError(t("genericError"));
+      setError(
+        t(
+          res.error === "email_taken"
+            ? "emailTaken"
+            : res.error === "weak_password"
+              ? "weakPassword"
+              : "genericError",
+        ),
+      );
       return;
     }
     router.push("/dashboard");

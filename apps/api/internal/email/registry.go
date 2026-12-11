@@ -245,3 +245,26 @@ func SupportNotice(p SupportNoticeProps) Plain {
 			"\n\nOpen the report in the admin tool to read it.",
 	}
 }
+
+// SafetyNoticeProps is the input to SafetyNotice.
+type SafetyNoticeProps struct {
+	Reference string
+	Source    string
+	DueLabel  string
+	QueueURL  string
+}
+
+// SafetyNotice tells staff a crisis screen opened a safety follow-up. Like
+// SupportNotice it is content-free: a reference, where the flag came from, the
+// due time, and the queue link. Reference and Source must be identifiers;
+// anything else becomes "unknown".
+func SafetyNotice(p SafetyNoticeProps) Plain {
+	ref := token(p.Reference)
+	source := token(p.Source)
+	return Plain{
+		Subject: "[RONAS] Safety follow-up " + ref + " — crisis flag",
+		Text: "A crisis screen flagged a client " + source + ". A safety follow-up is open.\n\nReference: " + ref +
+			"\nDue: " + p.DueLabel + "\n\nOpen the safety queue to claim it: " + p.QueueURL +
+			"\n\nThis notice carries no client content.",
+	}
+}

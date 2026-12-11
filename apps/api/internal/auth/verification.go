@@ -14,11 +14,20 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// ForgotPassword always succeeds for a non-empty email. It does not reveal whether the mailbox exists
-// and it does not send mail.
-func (s *Service) ForgotPassword(ctx context.Context, email string) {
-	if _, err := s.startPasswordReset(ctx, email); err != nil {
+// ForgotPassword always succeeds for a non-empty email. It does not reveal whether the mailbox exists.
+// For a known, changeable account it mails a one-hour reset link in locale (fa or en), after the
+// response.
+func (s *Service) ForgotPassword(ctx context.Context, email, locale string) {
+	raw, err := s.startPasswordReset(ctx, email)
+	if err != nil {
 		s.logStore(err)
+		return
+	}
+	if raw == "" {
+		return
+	}
+	if to, ok := normalizeEmail(email); ok {
+		s.sendPasswordReset(to, locale, raw)
 	}
 }
 
@@ -60,8 +69,11 @@ func (s *Service) startPasswordReset(ctx context.Context, email string) (string,
 // ResetPassword consumes a hashed single-use token, stores a new argon2id hash, and revokes every refresh token.
 func (s *Service) ResetPassword(ctx context.Context, token, pw string) error {
 	token = strings.TrimSpace(token)
-	if token == "" || !passwordOK(pw) {
+	if token == "" {
 		return errInvalid
+	}
+	if !passwordOK(pw) {
+		return errWeakPassword
 	}
 	pwHash, err := password.Hash(pw)
 	if err != nil {
@@ -126,12 +138,15 @@ func (s *Service) issueEmailVerification(ctx context.Context, userID uuid.UUID) 
 	return raw, nil
 }
 
-func (s *Service) insertEmailToken(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
+func (s *Service) insertEmailToken(tx *gorm.DB, userID uuid.UUID, now time.Time) (string, error) {
 	raw, err := newRaw()
 	if err != nil {
-		return errStore
+		return "", errStore
 	}
-	return s.insertVerification(tx, emailPrefix+userID.String(), raw, now.Add(emailTTL), now)
+	if err := s.insertVerification(tx, emailPrefix+userID.String(), raw, now.Add(emailTTL), now); err != nil {
+		return "", err
+	}
+	return raw, nil
 }
 
 func (s *Service) insertVerification(tx *gorm.DB, identifier, raw string, expires, now time.Time) error {

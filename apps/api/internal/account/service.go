@@ -21,6 +21,7 @@ import (
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/crypto"
 	"github.com/ronas/api/internal/platform/validate"
+	"github.com/ronas/api/internal/safety"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -57,11 +58,15 @@ type Options struct {
 
 // Service holds the use cases. It never logs profile text, notes, or license data.
 type Service struct {
-	db   *gorm.DB
-	opts Options
-	log  *slog.Logger
-	now  func() time.Time
+	db     *gorm.DB
+	opts   Options
+	log    *slog.Logger
+	now    func() time.Time
+	safety safety.Raiser
 }
+
+// SetSafety wires the follow-up a flagged intake note opens. Nil opens none.
+func (s *Service) SetSafety(r safety.Raiser) { s.safety = r }
 
 // NewService binds the database. A cipher is required: the intake note is encrypted.
 func NewService(gdb *gorm.DB, opts Options) (*Service, error) {
@@ -305,6 +310,15 @@ func (s *Service) SaveIntake(ctx context.Context, userID uuid.UUID, req IntakeRe
 			return false, ErrUnauthorized
 		}
 		return false, s.store("intake_save", err)
+	}
+	if crisis && s.safety != nil {
+		// The upsert keeps the existing row's id, so read it back.
+		var saved model.ClientProfile
+		if err := s.db.WithContext(ctx).Select("id").Where("user_id = ?", userID).Take(&saved).Error; err == nil {
+			s.safety.Raise(ctx, safety.SourceIntake, saved.ID, saved.ID)
+		} else {
+			s.log.Error("account", slog.String("code", "safety_lookup_failed"))
+		}
 	}
 	return crisis, nil
 }

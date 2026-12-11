@@ -57,6 +57,7 @@ var all = []migration{
 	{"00006", "fix cancellation constraints", fixCancellationConstraints},
 	{"00007", "enforce clean cancellation constraints", enforceCleanCancellationConstraints},
 	{"00008", "care permissions", addCarePermissions},
+	{"00009", "safety follow-ups", addSafetyFollowUps},
 }
 
 // Version identifies one migration.

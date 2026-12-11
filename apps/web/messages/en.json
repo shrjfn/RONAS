@@ -197,7 +197,8 @@
       "account": "Account",
       "joinNetwork": "Join our network",
       "adminPanel": "Admin panel",
-      "rights": "© {year} RONAS"
+      "rights": "© {year} RONAS",
+      "urgentHelp": "Urgent help"
     },
     "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number."
   },
@@ -270,7 +271,33 @@
     "joinClient": "Find your therapist",
     "joinClientBody": "Answer a few questions and get matched.",
     "joinTherapist": "Join as a therapist",
-    "joinTherapistBody": "Apply to practise with RONAS."
+    "joinTherapistBody": "Apply to practise with RONAS.",
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotLede": "Enter the email you signed up with. We'll send a link to choose a new password.",
+    "forgotSubmit": "Send reset link",
+    "forgotSentTitle": "Check your email",
+    "forgotSentBody": "If an account uses that address, a reset link is on its way. It works once, for one hour. Check your spam folder if it doesn't arrive.",
+    "backToSignIn": "Back to sign in",
+    "resetTitle": "Choose a new password",
+    "resetLede": "Use at least 8 characters. Resetting signs you out on every device.",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat the new password",
+    "resetSubmit": "Save new password",
+    "resetMismatch": "The two passwords don't match.",
+    "resetExpired": "This link has expired or was already used.",
+    "resetRequestNew": "Request a new link",
+    "resetDoneTitle": "Password changed",
+    "resetDoneBody": "Your new password is saved and you have been signed out everywhere. Sign in with the new password.",
+    "weakPassword": "Use a password of at least 8 characters.",
+    "emailTaken": "An account with this email already exists. Sign in instead, or reset your password.",
+    "verifyTitle": "Confirm your email",
+    "verifyLede": "Confirm that this address belongs to you.",
+    "verifySubmit": "Confirm my email",
+    "verifyExpired": "This link has expired or was already used. Sign in to request a new one.",
+    "verifyDoneTitle": "Email confirmed",
+    "verifyDoneBody": "Thank you. Your email address is confirmed.",
+    "continue": "Continue"
   },
   "Dashboard": {
     "welcome": "Welcome, {name}",
@@ -420,7 +447,7 @@
     },
     "crisisDetectedTitle": "Please pause for a moment",
     "crisisDetectedBody": "Some of what you wrote suggests you may be going through a very hard time right now. If you are in danger or thinking about harming yourself, please contact local emergency services or a crisis line immediately — see the resources below. RONAS is not a crisis service.",
-    "crisisContinue": "I understand — continue to matching"
+    "crisisContinue": "I'm safe right now — continue"
   },
   "Matching": {
     "eyebrow": "Your matches",
@@ -708,7 +735,8 @@
       "docs": "Documentation Hub",
       "marketing": "Marketing",
       "landing": "Landing page",
-      "blog": "Blog"
+      "blog": "Blog",
+      "safety": "Safety follow-ups"
     },
     "openInNewTab": "Open in a new tab",
     "backToDashboard": "Back to dashboard",
@@ -1205,7 +1233,9 @@
         "payouts": "Approved therapists who haven't connected payouts",
         "payoutsAction": "See therapists",
         "owed": "Bookings with a PayPal payout still owed",
-        "owedAction": "Payment settings"
+        "owedAction": "Payment settings",
+        "safety": "Safety follow-ups open",
+        "safetyAction": "Open the safety queue"
       },
       "kpi": {
         "clients": "Clients",
@@ -1254,6 +1284,42 @@
         "open": "Payment settings",
         "openGifts": "Gift codes"
       }
+    },
+    "safety": {
+      "title": "Safety follow-ups",
+      "description": "Each crisis flag on an intake note, a care-team message, or a report opens one follow-up. Reach the client, then close it with what happened. The flagged words stay in the record they came from.",
+      "viewsLabel": "Follow-up views",
+      "viewOpen": "Open",
+      "viewClosed": "Closed",
+      "source": {
+        "intake": "Intake note",
+        "message": "Care-team message",
+        "report": "Report"
+      },
+      "dueBy": "Due by {when}",
+      "overdueSince": "Overdue since {when}",
+      "ownedBy": "Claimed by {name}",
+      "unclaimed": "Not claimed yet",
+      "claim": "Claim",
+      "close": "Close follow-up",
+      "outcomeLabel": "Choose an outcome",
+      "outcome": {
+        "contacted_safe": "Contacted, safe for now",
+        "referred_emergency": "Referred to emergency services",
+        "no_risk_found": "No risk found",
+        "unreachable": "Could not reach the client",
+        "duplicate": "Duplicate of another follow-up"
+      },
+      "emptyOpenTitle": "No open follow-ups",
+      "emptyClosedTitle": "No closed follow-ups yet",
+      "emptyBody": "Follow-ups appear here when the crisis screen flags something a client wrote.",
+      "errorTitle": "The queue could not load",
+      "errorBody": "Refresh the page. If it keeps failing, check the API logs.",
+      "forbiddenTitle": "No access to the safety queue",
+      "forbiddenBody": "Your role needs the safety:read permission.",
+      "errorClosed": "Someone already closed this follow-up.",
+      "errorForbidden": "Your role needs the safety:manage permission.",
+      "errorGeneric": "That did not work. Try again."
     }
   },
   "Progress": {
@@ -1485,6 +1551,26 @@
       "already_covered": "Your plan already covers this session, so your gift code stays untouched.",
       "generic": "Something went wrong. Please try again.",
       "too_many": "Too many codes tried. Wait an hour, then try again."
+    }
+  },
+  "Safety": {
+    "resources": {
+      "heading": "Get help now",
+      "countryLabel": "Country",
+      "otherCountry": "Another country",
+      "emergency": "Emergency services",
+      "notes": {
+        "free247": "Free, 24 hours a day",
+        "callOrText": "Call or text, 24 hours a day"
+      },
+      "fallback": "Call your local emergency number. To find a crisis line where you are,",
+      "directory": "search the international helpline directory"
+    },
+    "urgent": {
+      "title": "Urgent help",
+      "lede": "If you or someone near you is in danger right now, call your local emergency number.",
+      "notCrisisService": "RONAS is not a crisis or emergency service. Our therapists and care team are not available around the clock, and messages are not read in real time.",
+      "ifUnsafe": "If you are thinking about harming yourself, you do not have to wait for a session. The lines above are free, confidential, and open now."
     }
   }
 }

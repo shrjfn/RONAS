@@ -43,5 +43,5 @@ func (h *Handler) run(c *gin.Context) {
 		httpserver.Internal(c, "cron_failed")
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"processed": res.Processed, "autoSubscriptions": res.AutoSubscriptions})
+	c.JSON(http.StatusOK, gin.H{"processed": res.Processed, "autoSubscriptions": res.AutoSubscriptions, "completed": res.Completed})
 }

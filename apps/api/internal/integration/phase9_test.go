@@ -480,6 +480,7 @@ func TestPhase9(t *testing.T) {
 		{"cron windows", testCronWindows},
 		{"cron concurrent calls", testCronConcurrent},
 		{"cron sweep and failures", testCronSweep},
+		{"cron completes elapsed sessions", testCronCompletes},
 		{"cron mail content", testCronMail},
 		{"notices never carry a body", testNoticesCarryNoBody},
 		{"feed token", testFeedToken},
@@ -510,6 +511,31 @@ func TestPhase9(t *testing.T) {
 // dueBooking is a confirmed booking for a new pair, hours from now.
 func (e *env) dueBooking(p pair, in time.Duration, status string) model.Booking {
 	return e.careBooking(p.clientRow.ID, p.thRow.ID, time.Now().Add(in), status, nil)
+}
+
+// A confirmed session becomes completed two hours after its scheduled end
+// (audit F-16); one still inside that grace, a future one, and a cancelled one
+// stay as they are, and a second run changes nothing.
+func testCronCompletes(t *testing.T, e *env, x *p9) {
+	p := e.newPair()
+	// careBooking sessions last 50 minutes.
+	elapsed := e.dueBooking(p, -(reminders.CompleteAfter + 51*time.Minute), "confirmed")
+	grace := e.dueBooking(p, -(reminders.CompleteAfter + 49*time.Minute), "confirmed")
+	future := e.dueBooking(p, 72*time.Hour, "confirmed")
+	cancelled := e.dueBooking(p, -(reminders.CompleteAfter + 3*time.Hour), "cancelled_by_client")
+
+	code, body := x.cron(p9Cron1)
+	if code != http.StatusOK || body["completed"] != float64(1) {
+		t.Fatalf("cron %d %v", code, body)
+	}
+	for id, want := range map[uuid.UUID]string{elapsed.ID: "completed", grace.ID: "confirmed", future.ID: "confirmed", cancelled.ID: "cancelled_by_client"} {
+		if got := e.bookingRow(id.String()).Status; got != want {
+			t.Fatalf("booking %s: %s, want %s", id, got, want)
+		}
+	}
+	if code, body = x.cron(p9Cron1); code != http.StatusOK || body["completed"] != float64(0) {
+		t.Fatalf("second run %d %v", code, body)
+	}
 }
 
 func testCronAuth(t *testing.T, e *env, x *p9) {
@@ -870,10 +896,13 @@ func testNoticesCarryNoBody(t *testing.T, e *env, x *p9) {
 		"ClientReply":     {"Email", "Phone", "Locale", "MessagesURL"},
 		"ReportFiled":     {"ReportID", "Category", "CrisisFlagged"},
 		"SessionReminder": {"Email", "Phone", "Locale", "StartsAt", "Timezone", "Horizon", "SessionURL"},
+		"SafetyFlag":      {"Reference", "Source", "DueAt", "QueueURL"},
+		"AccountLink":     {"Email", "Locale", "URL", "ExpiresMinutes"},
 	}
 	for name, typ := range map[string]reflect.Type{
 		"ClientReply": reflect.TypeOf(notify.ClientReply{}), "ReportFiled": reflect.TypeOf(notify.ReportFiled{}),
 		"SessionReminder": reflect.TypeOf(notify.SessionReminder{}),
+		"SafetyFlag":      reflect.TypeOf(notify.SafetyFlag{}), "AccountLink": reflect.TypeOf(notify.AccountLink{}),
 	} {
 		var fields []string
 		for i := 0; i < typ.NumField(); i++ {

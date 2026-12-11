@@ -41,6 +41,7 @@ export default async function AdminHomePage() {
 
   // Everything below is waiting on a person; a row appears only while it is.
   const attention = [
+    { key: "safety", count: care.openSafety, href: "/admin/safety" },
     { key: "vetting", count: therapists.awaiting, href: "/admin/vetting?view=awaiting" },
     { key: "inbox", count: care.awaitingReply, href: "/admin/inbox" },
     { key: "payouts", count: therapists.payoutsNotSet, href: "/admin/vetting?view=approved" },

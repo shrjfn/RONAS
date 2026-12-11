@@ -9,6 +9,7 @@ import (
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/notify"
 	"github.com/ronas/api/internal/platform/validate"
+	"github.com/ronas/api/internal/safety"
 	"gorm.io/gorm"
 )
 
@@ -133,6 +134,9 @@ func (s *Service) SubmitReport(ctx context.Context, userID uuid.UUID, in ReportI
 	}
 	if capped {
 		return false, ErrTooMany
+	}
+	if crisis && s.opts.Safety != nil {
+		s.opts.Safety.Raise(ctx, safety.SourceReport, report.ID, client.ID)
 	}
 	s.send(ctx, func(ctx context.Context) error {
 		return s.notifier.NotifyReportFiled(ctx, notify.ReportFiled{

@@ -25,7 +25,7 @@ These routes do **not** use the `{ ok }` envelope. They keep the status and body
 | --- | --- | --- |
 | `POST /api/stripe/webhook` | 503 `{ "error": "not configured" }` when Stripe or the webhook secret is missing. 400 `{ "error": "missing signature" }` or `{ "error": "invalid signature" }` | 200 `{ "received": true }` |
 | `POST /api/paypal/webhook` | 400 on a failed verification | 2xx on a handled event. Same non-envelope rule |
-| `GET /api/cron/reminders` | 401 `{ "error": "unauthorized" }` when `CRON_SECRET` is missing or the bearer does not match | 200 `{ "processed": <number>, "autoSubscriptions": <number> }` |
+| `GET /api/cron/reminders` | 401 `{ "error": "unauthorized" }` when `CRON_SECRET` is missing or the bearer does not match | 200 `{ "processed": <number>, "autoSubscriptions": <number>, "completed": <number> }` |
 | `GET /api/calendar/{token}` | 404 with an empty body | `text/calendar` |
 | `GET /api/dev/emails` | 404 `{ "error": "not found" }` in production | HTML or plain text |
 
@@ -94,7 +94,7 @@ These are changes from the current app. They are part of the contract, not mista
 ## Parity gaps that stay gaps
 
 - **No jurisdiction filter.** `findMatches` keeps a therapist who is approved, whose `dialects` include the client's `preferredDialect`, and whose `sessionPriceCents` is at most the tier cap (`standard` 6500, `reduced` 5000, `sliding` 4000). `bookSession` and `bookIntroSession` check that same approved therapist and that they are `selectedTherapistId`. Neither compares the client's country to `licenseCountry`. The comment in `src/features/matching/engine.ts` that says licensing is enforced at booking time is wrong. `licenseCountry` is stored and uppercased on save. Do not add the filter.
-- **Unwired email templates stay unwired.** Product flows send only `session-reminder` (cron), `new-message` (care-team reply), and the content-free raw mail from `submitReport` when `SUPPORT_EMAIL` is set. These registry names are rendered for the dev gallery and are not sent: `verify-email`, `password-reset`, `password-changed`, `new-device-sign-in`, `two-factor-enabled`, `welcome`, `matches-ready`, `intake-abandoned`, `booking-confirmed`, `booking-cancelled`, `booking-rescheduled`, `session-no-show`, `payment-receipt`, `payment-failed`, `subscription-renewing`, `subscription-cancelled`, `payout-sent`, `booking-new-therapist`, `application-approved`, `application-rejected`, `licence-expiring`, `group-enrolled`, `group-session-starting`, `group-waitlist-open`. Forgot-password and email-verify endpoints must not become the first send-site for those templates. Better Auth may send its own auth mail outside this registry today; do not add registry send-sites to copy that.
+- **Account mail is wired (audit F-13).** Sign-up sends `verify-email` and forgot-password sends `password-reset`, after the response, in the request's `locale` (`fa` default). Their links are `{APP_BASE_URL}/{locale}/verify-email#token=...` and `{APP_BASE_URL}/{locale}/reset-password#token=...`: the token is in the fragment, so no server log sees it. Product flows also send `session-reminder` (scheduled run), `new-message` (care-team reply), the content-free report notice when `SUPPORT_EMAIL` is set, and the content-free safety alert. The other registry templates are still rendered only for the dev gallery.
 
 ## Corrections
 
@@ -205,11 +205,11 @@ New. No auth. Success `{ "ok": true }`. 503 when the database ping fails. No sec
 
 Replaces Better Auth sign-up (`authClient.signUp.email` in `sign-up-form.tsx`). No auth.
 
-Request: `name` (required string, the form does not set a max), `email`, `password` (minimum 8), `role` `client` or `therapist`. Any other role is stored as `client`. Admin is not accepted at sign-up.
+Request: `name` (required string, the form does not set a max), `email`, `password` (minimum 8), `role` `client` or `therapist`, optional `locale` (`fa` or `en`, the language of the confirmation mail). Any other role is stored as `client`. Admin is not accepted at sign-up.
 
 Success: `{ ok: true, accessToken, user: { id, role, name, email, twoFactorEnabled } }` and the two cookies, unless the account already has verified TOTP, in which case the two-factor challenge body below. A new account does not have TOTP. Sign-in is not blocked on `emailVerified`.
 
-Errors: `invalid` for a rejected body or a duplicate email. Today's form shows Better Auth's `error.message` when it has one; it does not use this envelope.
+Errors: 400 `weak_password` for a password under 8 characters, 409 `email_taken` for an address that already has an account, 400 `invalid` for any other rejected body. A new account is mailed a 24-hour `verify-email` link.
 
 ### `POST /api/v1/auth/sign-in`
 
@@ -243,15 +243,15 @@ Success with a token: `{ ok: true, user: { id, role, name, email, twoFactorEnabl
 
 ### `POST /api/v1/auth/password/forgot`
 
-No auth. Request: `email`. Success is always `{ ok: true }`, whether or not the email exists. Does not send the unwired `password-reset` template. At most 5 requests per email per hour issue a token; past that the answer is still `{ ok: true }` and nothing is issued.
+No auth. Request: `email`, optional `locale` (`fa` or `en`). Success is always `{ ok: true }`, whether or not the email exists. For a known, changeable account it mails a one-hour, single-use `password-reset` link after the response. At most 5 requests per email per hour issue a token; past that the answer is still `{ ok: true }` and nothing is issued.
 
 ### `POST /api/v1/auth/password/reset`
 
-No auth. Request: `token`, `password` (minimum 8). Re-hashes with argon2id and revokes every refresh token for that user. Success `{ ok: true }`. Errors: `invalid` (bad body, unknown token, or expired token — one code, so tokens are not enumerated).
+No auth. Request: `token`, `password` (minimum 8). Re-hashes with argon2id and revokes every refresh token for that user. Success `{ ok: true }`. Errors: `weak_password` for a short password (checked before the token), `invalid` (bad body, unknown token, or expired token — one code, so tokens are not enumerated).
 
 ### `POST /api/v1/auth/email/verify`
 
-No auth. Request: `token`. Success `{ ok: true }`. Errors: `invalid`. Does not send the unwired `verify-email` template. Sign-in stays allowed when email is unverified.
+No auth. Request: `token`. Success `{ ok: true }`. Errors: `invalid`. The web page posts only on a click, so a mail scanner opening the link confirms nothing. Sign-in stays allowed when email is unverified.
 
 ### `POST /api/v1/auth/two-factor/setup`
 
@@ -626,7 +626,7 @@ New. PayPal verification on the raw body, using the webhook id, before any booki
 
 Replaces `src/app/api/cron/reminders/route.ts`. `Authorization: Bearer <CRON_SECRET>`. That secret is not a user JWT and is not accepted on `/api/v1`.
 
-Sends the 24h and 1h `session-reminder` once each (columns `reminder24hSentAt` and `reminder1hSentAt`), then runs `sweepAutoSubscriptions`. Success `{ processed, autoSubscriptions }`. Missing or wrong secret is 401 `{ "error": "unauthorized" }`.
+Sends the 24h and 1h `session-reminder` once each (columns `reminder24hSentAt` and `reminder1hSentAt`), marks every `confirmed` booking whose scheduled end is at least 2 hours ago as `completed`, then runs `sweepAutoSubscriptions`. Success `{ processed, autoSubscriptions, completed }`. Missing or wrong secret is 401 `{ "error": "unauthorized" }`. The API also runs the same work itself every 5 minutes; both are idempotent, so an outside scheduler is optional.
 
 ## Care delivery
 
@@ -741,6 +741,16 @@ Therapist. Replaces `getTherapistClients`. Success `{ ok: true, clients }` of `c
 The selected therapist, and `shareProgressWithTherapist` is true. Replaces `getSharedProgress`. Writes one audit row `progress.view` (actor, action, subject client id, time; no payload).
 
 Success `{ ok: true, clientName, moods, goals }` with the same mood and goal fields as `GET /api/v1/progress`. Otherwise `not_found` (missing client, not the selected therapist, or sharing off — one code). Errors: `unauthorized`, `not_found`.
+
+### Safety follow-ups (audit J-04)
+
+A crisis flag on an intake note, a client message, or a report opens one `safety_follow_ups` row (one open row per flagged record) after the write, and staff get a content-free alert at `SAFETY_ALERT_EMAIL` (else `SUPPORT_EMAIL`) and `SAFETY_ALERT_PHONE`: a reference `SF-XXXXXXXX`, the source, the due time (4 hours, pending clinical sign-off), and the queue link. A failure here is logged and never fails or rolls back the client's write.
+
+- `GET /api/v1/admin/safety?status=open|closed` (`safety:read`): `{ ok: true, followUps: [{ id, reference, source, status, clientName, clientEmail, ownerName, outcome, dueAt, overdue, createdAt, closedAt }], outcomes }`. Open rows sort by due time; closed shows the latest 100. No flagged text is returned. Bad status: `invalid`.
+- `POST /api/v1/admin/safety/:id/claim` (`safety:manage`): sets the caller as owner. `not_found`, or 409 `closed`.
+- `POST /api/v1/admin/safety/:id/close` (`safety:manage`): `{ outcome }`, one of `contacted_safe`, `referred_emergency`, `no_risk_found`, `unreachable`, `duplicate`. There is no free-text note. Errors `invalid`, `not_found`, 409 `closed`.
+
+`GET /api/v1/admin/overview` adds `care.openSafety`.
 
 ### `GET /api/v1/admin/threads`
 

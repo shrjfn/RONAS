@@ -9,10 +9,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/notify"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,6 +41,7 @@ import (
 	"github.com/ronas/api/internal/platform/httpserver"
 	"github.com/ronas/api/internal/platform/jwt"
 	"github.com/ronas/api/internal/platform/testdb"
+	"github.com/ronas/api/internal/safety"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -119,6 +122,11 @@ type env struct {
 	notifier *fakes.Notifier
 	careSvcs []*care.Service
 
+	// safety is the follow-up service every crisis flag reaches; alerts
+	// records what it sent.
+	safety *safety.Service
+	alerts *alertRecorder
+
 	// pusher records the calendar pushes the booking and payment services make.
 	pusher *fakePusher
 
@@ -197,6 +205,9 @@ func buildEnv(t *testing.T, real bool) *env {
 	if real {
 		payHandler = payments.NewHandler(e.pay, e.adminSettings, registry, parse, perms)
 	}
+	e.alerts = &alertRecorder{}
+	e.safety = safety.New(db.Gorm(), e.alerts, "https://app.example.test", log, e.clock.Now)
+	t.Cleanup(e.safety.Wait)
 	for name, key := range map[string]string{routerNoKey: "", routerWithKey: "test-key"} {
 		profiles, err := account.NewService(db.Gorm(), account.Options{
 			Cipher: cipher, Log: log, AnthropicKey: key, ClassifierModel: "classifier-test", Classifier: e.classifier,
@@ -204,6 +215,7 @@ func buildEnv(t *testing.T, real bool) *env {
 		if err != nil {
 			t.Fatal(err)
 		}
+		profiles.SetSafety(e.safety)
 		matcher, err := matches.NewService(db.Gorm(), matches.Options{APIKey: key, Model: "model-test", Ranker: e.ranker, Log: log})
 		if err != nil {
 			t.Fatal(err)
@@ -215,6 +227,7 @@ func buildEnv(t *testing.T, real bool) *env {
 		careSvc, err := care.NewService(db.Gorm(), care.Options{
 			Cipher: cipher, Rooms: e.rooms, Notifier: e.notifier, BaseURL: "https://app.example.test",
 			AnthropicKey: key, ClassifierModel: "classifier-test", Classifier: e.classifier, Log: log, Now: e.clock.Now,
+			Safety: e.safety,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -237,6 +250,7 @@ func buildEnv(t *testing.T, real bool) *env {
 			bookings.NewHandler(scheduling, parse).Mount(r)
 			calendar.NewHandler(calSvc, parse, false).Mount(r)
 			care.NewHandler(careSvc, parse, perms).Mount(r)
+			safety.NewHandler(e.safety, parse, perms).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			if payHandler != nil {
 				payHandler.Mount(r)
@@ -500,3 +514,22 @@ func textBlocks(body string) []matching.ContentBlock {
 type testClock struct{ offset time.Duration }
 
 func (c *testClock) Now() time.Time { return time.Now().UTC().Add(c.offset) }
+
+// alertRecorder is the fake behind the safety alert.
+type alertRecorder struct {
+	mu   sync.Mutex
+	sent []notify.SafetyFlag
+}
+
+func (a *alertRecorder) NotifySafetyFlag(_ context.Context, n notify.SafetyFlag) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.sent = append(a.sent, n)
+	return nil
+}
+
+func (a *alertRecorder) snapshot() []notify.SafetyFlag {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]notify.SafetyFlag(nil), a.sent...)
+}

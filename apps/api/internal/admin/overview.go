@@ -52,6 +52,8 @@ type CareCounts struct {
 	AwaitingReply    int64 `json:"awaitingReply"`
 	OpenReports      int64 `json:"openReports"`
 	CrisisFlagged30d int64 `json:"crisisFlagged30d"`
+	// OpenSafety is the number of safety follow-ups no one has closed.
+	OpenSafety int64 `json:"openSafety"`
 }
 
 // BillingCounts is what needs a money decision.
@@ -131,7 +133,7 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 	}
 
 	var care struct {
-		Threads, Awaiting, Reports, Crisis int64
+		Threads, Awaiting, Reports, Crisis, Safety int64
 	}
 	err = db.Raw(`
 		SELECT
@@ -141,14 +143,15 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 					ORDER BY m.created_at DESC LIMIT 1) = 'client')                   AS awaiting,
 			(SELECT COUNT(*) FROM client_reports WHERE status = 'open')               AS reports,
 			(SELECT COUNT(*) FROM messages WHERE crisis_flagged AND created_at >= ?) +
-			(SELECT COUNT(*) FROM client_reports WHERE crisis_flagged AND created_at >= ?) AS crisis`,
+			(SELECT COUNT(*) FROM client_reports WHERE crisis_flagged AND created_at >= ?) AS crisis,
+			(SELECT COUNT(*) FROM safety_follow_ups WHERE status = 'open')            AS safety`,
 		month, month).Scan(&care).Error
 	if err != nil {
 		return Overview{}, s.store("overview_care", err)
 	}
 	out.Care = CareCounts{
 		Threads: care.Threads, AwaitingReply: care.Awaiting,
-		OpenReports: care.Reports, CrisisFlagged30d: care.Crisis,
+		OpenReports: care.Reports, CrisisFlagged30d: care.Crisis, OpenSafety: care.Safety,
 	}
 
 	var billing struct {

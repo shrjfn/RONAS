@@ -20,6 +20,10 @@ type Sender struct {
 	Env email.Env
 	// SupportEmail receives the content-free report notice. Empty sends none.
 	SupportEmail string
+	// SafetyEmail receives the safety follow-up alert; empty falls back to
+	// SupportEmail. SafetyPhone (E.164) also gets a text when set.
+	SafetyEmail string
+	SafetyPhone string
 }
 
 // replyNotificationBody is the SMS line for a care-team reply, from the web

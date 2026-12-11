@@ -65,7 +65,7 @@ export function ClientIntakeWizard({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<"generic" | "accountExists" | false>(false);
+  const [error, setError] = useState<"generic" | "accountExists" | "weakPassword" | false>(false);
   const [crisisFlagged, setCrisisFlagged] = useState(false);
 
   useEffect(() => {
@@ -89,11 +89,16 @@ export function ClientIntakeWizard({
       if (needsAccount) {
         const signUp = await apiFetch("/api/v1/auth/sign-up", {
           method: "POST",
-          json: { name: name.trim(), email: email.trim(), password, role: "client" },
+          json: { name: name.trim(), email: email.trim(), password, role: "client", locale },
         });
         if (!signUp.ok) {
-          // the API answers a taken email and a bad body with the same code
-          setError(signUp.error === "invalid" ? "accountExists" : "generic");
+          setError(
+            signUp.error === "email_taken"
+              ? "accountExists"
+              : signUp.error === "weak_password"
+                ? "weakPassword"
+                : "generic",
+          );
           return;
         }
       }
@@ -138,7 +143,7 @@ export function ClientIntakeWizard({
         <button
           type="button"
           onClick={() => router.push("/onboarding/intro")}
-          className="btn btn-primary mt-8 px-8 py-3 text-sm"
+          className="btn btn-outline mt-8 px-8 py-3 text-sm"
         >
           {t("crisisContinue")}
         </button>
@@ -352,6 +357,8 @@ export function ClientIntakeWizard({
                 {t("signInInstead")}
               </Link>
             </>
+          ) : error === "weakPassword" ? (
+            tAuth("weakPassword")
           ) : (
             t("genericError")
           )}

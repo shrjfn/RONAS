@@ -84,9 +84,17 @@ export function SignInForm() {
         </label>
 
         <div className="block text-sm">
-          <label htmlFor="signin-password" className="font-medium">
-            {t("password")}
-          </label>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="signin-password" className="font-medium">
+              {t("password")}
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-brand-deep underline-offset-4 hover:underline"
+            >
+              {t("forgotLink")}
+            </Link>
+          </div>
           {/* The value is always LTR, so the whole control is: the toggle then
               sits on the same physical edge in both locales. */}
           <div dir="ltr" className="relative mt-1.5">

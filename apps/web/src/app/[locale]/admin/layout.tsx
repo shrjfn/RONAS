@@ -34,6 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const badges = {
     vetting: overview?.therapists.awaiting ?? 0,
     inbox: overview?.care.awaitingReply ?? 0,
+    safety: overview?.care.openSafety ?? 0,
   };
 
   return (

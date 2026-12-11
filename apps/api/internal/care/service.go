@@ -21,6 +21,7 @@ import (
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/notify"
 	"github.com/ronas/api/internal/platform/crypto"
+	"github.com/ronas/api/internal/safety"
 	"github.com/ronas/api/internal/video"
 	"gorm.io/gorm"
 )
@@ -83,6 +84,8 @@ type Options struct {
 	Log             *slog.Logger
 	// Now is the clock. Nil means the wall clock.
 	Now func() time.Time
+	// Safety opens the follow-up a crisis flag needs. Nil opens none.
+	Safety safety.Raiser
 }
 
 // Service holds the use cases.

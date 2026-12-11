@@ -182,6 +182,14 @@ func TestIdentity(t *testing.T) {
 		code, body, _ := env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
 			"name": "Dup", "email": adminEmail, "password": testPassword, "role": "client",
 		}, nil)
+		assertError(t, code, body, http.StatusConflict, "email_taken")
+		code, body, _ = env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
+			"name": "Short", "email": uniqueEmail(), "password": "short", "role": "client",
+		}, nil)
+		assertError(t, code, body, http.StatusBadRequest, "weak_password")
+		code, body, _ = env.postJSON(t, "/api/v1/auth/sign-up", "", map[string]any{
+			"name": "Bad", "email": "not-an-email", "password": testPassword, "role": "client",
+		}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "invalid")
 	})
 
@@ -573,7 +581,7 @@ func TestIdentity(t *testing.T) {
 		const replacement = "pw-replacement-horse"
 		env.track(replacement)
 		code, body, _ = env.postJSON(t, "/api/v1/auth/password/reset", "", map[string]any{"token": raw, "password": "short"}, nil)
-		assertError(t, code, body, http.StatusBadRequest, "invalid")
+		assertError(t, code, body, http.StatusBadRequest, "weak_password")
 		code, body, _ = env.postJSON(t, "/api/v1/auth/password/reset", "", map[string]any{"token": raw, "password": replacement}, nil)
 		if code != http.StatusOK || len(body) != 1 {
 			t.Fatalf("reset %#v", body)

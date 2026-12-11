@@ -21,7 +21,11 @@ import (
 var (
 	errInvalid      = errors.New("invalid")
 	errUnauthorized = errors.New("unauthorized")
-	errStore        = errors.New("auth store")
+	// errWeakPassword is a new password under the minimum length.
+	errWeakPassword = errors.New("weak_password")
+	// errEmailTaken is a sign-up with an address that already has an account.
+	errEmailTaken = errors.New("email_taken")
+	errStore      = errors.New("auth store")
 	// errProtected is a change to the super admin account. No route may make it.
 	errProtected = errors.New("protected account")
 )
@@ -41,6 +45,11 @@ type Service struct {
 	tokens *jwt.Issuer
 	dummy  string
 	log    *slog.Logger
+	// mailer and baseURL send the account links (SetMailer). dispatch runs a
+	// send; nil means a goroutine.
+	mailer   AccountMailer
+	baseURL  string
+	dispatch func(func())
 }
 
 // NewService prepares argon2id and the token issuer.
@@ -69,15 +78,19 @@ func (s *Service) ParseAccess(raw string) (jwt.Access, error) {
 }
 
 // SignUp stores role client or therapist. Any other role, including admin, is stored as client.
-// Email verification is not required before a later sign-in.
-func (s *Service) SignUp(ctx context.Context, name, email, pw, role string) (Result, error) {
+// Email verification is not required before a later sign-in. locale (fa or en)
+// picks the language of the confirmation mail.
+func (s *Service) SignUp(ctx context.Context, name, email, pw, role, locale string) (Result, error) {
 	name = trimName(name)
-	if name == "" || !passwordOK(pw) {
+	if name == "" {
 		return Result{}, errInvalid
 	}
 	email, ok := normalizeEmail(email)
 	if !ok {
 		return Result{}, errInvalid
+	}
+	if !passwordOK(pw) {
+		return Result{}, errWeakPassword
 	}
 	role = coerceRole(role)
 	pwHash, err := password.Hash(pw)
@@ -86,6 +99,7 @@ func (s *Service) SignUp(ctx context.Context, name, email, pw, role string) (Res
 	}
 	now := s.nowUTC()
 	var issued Result
+	var verifyRaw string
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		user := model.User{
 			ID:               uuid.New(),
@@ -98,6 +112,9 @@ func (s *Service) SignUp(ctx context.Context, name, email, pw, role string) (Res
 			UpdatedAt:        now,
 		}
 		if err := tx.Create(&user).Error; err != nil {
+			if isUnique(err) {
+				return errEmailTaken
+			}
 			return s.store(err)
 		}
 		account := model.Account{
@@ -112,15 +129,18 @@ func (s *Service) SignUp(ctx context.Context, name, email, pw, role string) (Res
 		if err := tx.Create(&account).Error; err != nil {
 			return s.store(err)
 		}
-		if err := s.insertEmailToken(tx, user.ID, now); err != nil {
+		raw, err := s.insertEmailToken(tx, user.ID, now)
+		if err != nil {
 			return err
 		}
+		verifyRaw = raw
 		issued, err = s.issuePair(tx, user, uuid.Nil, now)
 		return err
 	})
 	if err != nil {
 		return Result{}, err
 	}
+	s.sendVerifyEmail(email, locale, verifyRaw)
 	return issued, nil
 }
 

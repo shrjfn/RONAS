@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { Link, useRouter } from "@/i18n/navigation";
 import { CONCERNS, DIALECTS, type Concern, type Dialect } from "../constants";
@@ -40,11 +40,12 @@ export function TherapistProfileForm({
 }: Readonly<{ needsAccount?: boolean }>) {
   const t = useTranslations("Onboarding");
   const tAuth = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [specialties, setSpecialties] = useState<Concern[]>([]);
   const [dialects, setDialects] = useState<Dialect[]>(["farsi"]);
-  const [error, setError] = useState<"generic" | "accountExists" | false>(false);
+  const [error, setError] = useState<"generic" | "accountExists" | "weakPassword" | false>(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Put back answers saved while the applicant set up two-step verification.
@@ -108,11 +109,17 @@ export function TherapistProfileForm({
             email: String(form.get("email")).trim(),
             password: String(form.get("password")),
             role: "therapist",
+            locale,
           },
         });
         if (!signUp.ok) {
-          // the API answers a taken email and a bad body with the same code
-          setError(signUp.error === "invalid" ? "accountExists" : "generic");
+          setError(
+            signUp.error === "email_taken"
+              ? "accountExists"
+              : signUp.error === "weak_password"
+                ? "weakPassword"
+                : "generic",
+          );
           return;
         }
       }
@@ -294,6 +301,8 @@ export function TherapistProfileForm({
                 {t("signInInstead")}
               </Link>
             </>
+          ) : error === "weakPassword" ? (
+            tAuth("weakPassword")
           ) : (
             t("genericError")
           )}

@@ -60,6 +60,7 @@ export type AdminOverview = {
     awaitingReply: number;
     openReports: number;
     crisisFlagged30d: number;
+    openSafety: number;
   };
   billing: {
     activeGiftCodes: number;

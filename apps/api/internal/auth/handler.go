@@ -123,11 +123,12 @@ func (h *Handler) signUp(c *gin.Context) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Role     string `json:"role"`
+		Locale   string `json:"locale"`
 	}
 	if !decode(c, &req) {
 		return
 	}
-	res, err := h.svc.SignUp(c.Request.Context(), req.Name, req.Email, req.Password, req.Role)
+	res, err := h.svc.SignUp(c.Request.Context(), req.Name, req.Email, req.Password, req.Role, req.Locale)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -201,7 +202,8 @@ func (h *Handler) session(c *gin.Context) {
 
 func (h *Handler) forgot(c *gin.Context) {
 	var req struct {
-		Email string `json:"email"`
+		Email  string `json:"email"`
+		Locale string `json:"locale"`
 	}
 	if !decode(c, &req) {
 		return
@@ -213,7 +215,7 @@ func (h *Handler) forgot(c *gin.Context) {
 	// Over the limit the answer is the same ok, so the response never says
 	// whether an address exists; no further reset mail is issued.
 	if h.resets.Allow(req.Email) {
-		h.svc.ForgotPassword(c.Request.Context(), req.Email)
+		h.svc.ForgotPassword(c.Request.Context(), req.Email, req.Locale)
 	}
 	c.JSON(http.StatusOK, okResponse{OK: true})
 }
@@ -363,6 +365,10 @@ func (h *Handler) fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 	case errors.Is(err, errUnauthorized):
 		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+	case errors.Is(err, errWeakPassword):
+		httpserver.WriteError(c, http.StatusBadRequest, "weak_password")
+	case errors.Is(err, errEmailTaken):
+		httpserver.WriteError(c, http.StatusConflict, "email_taken")
 	case errors.Is(err, errProtected):
 		httpserver.WriteError(c, http.StatusForbidden, authz.ErrProtectedAccount)
 	default:

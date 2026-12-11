@@ -13,6 +13,7 @@ import (
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/notify"
 	"github.com/ronas/api/internal/platform/validate"
+	"github.com/ronas/api/internal/safety"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -110,13 +111,14 @@ func (s *Service) SendClientMessage(ctx context.Context, userID uuid.UUID, body 
 		return false, err
 	}
 	now := s.now()
+	messageID := uuid.New()
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		thread, err := s.threadFor(tx, client.ID)
 		if err != nil {
 			return err
 		}
 		if err := tx.Create(&model.Message{
-			ID: uuid.New(), ThreadID: thread.ID, SenderRole: "client", SenderUserID: userID,
+			ID: messageID, ThreadID: thread.ID, SenderRole: "client", SenderUserID: userID,
 			BodyEncrypted: sealed, CrisisFlagged: crisis, CreatedAt: now,
 		}).Error; err != nil {
 			return err
@@ -125,6 +127,9 @@ func (s *Service) SendClientMessage(ctx context.Context, userID uuid.UUID, body 
 	})
 	if err != nil {
 		return false, s.store("message_insert", err)
+	}
+	if crisis && s.opts.Safety != nil {
+		s.opts.Safety.Raise(ctx, safety.SourceMessage, messageID, client.ID)
 	}
 	return crisis, nil
 }

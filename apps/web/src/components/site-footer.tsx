@@ -88,7 +88,12 @@ export async function SiteFooter({ locale }: { locale: string }) {
         </div>
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 md:flex-row">
-          <p className="text-xs leading-relaxed">{t("crisisNotice")}</p>
+          <p className="text-xs leading-relaxed">
+            {t("crisisNotice")}{" "}
+            <Link href="/urgent-help" className="font-semibold text-white underline underline-offset-4">
+              {t("footer.urgentHelp")}
+            </Link>
+          </p>
           <p className="shrink-0 text-xs">{t("footer.rights", { year })}</p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import {
   IconChart,
   IconClock,
   IconDoc,
+  IconFlag,
   IconGift,
   IconGlobe,
   IconGrid,
@@ -22,6 +23,7 @@ export type IconComponent = (p: { size?: number; className?: string }) => React.
 export type NavBadges = {
   vetting: number;
   inbox: number;
+  safety: number;
 };
 
 export type NavItem = {
@@ -59,6 +61,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Admin.nav.users", href: "/admin/users", icon: IconUser },
       { label: "Admin.nav.therapists", href: "/admin/therapists", icon: IconPeople },
       { label: "Admin.nav.therapistStatus", href: "/admin/therapists/status", icon: IconShield, badge: "vetting" },
+      { label: "Admin.nav.safety", href: "/admin/safety", icon: IconFlag, badge: "safety" },
       { label: "Admin.nav.inbox", href: "/admin/inbox", icon: IconHeartMessage, badge: "inbox" },
     ],
   },

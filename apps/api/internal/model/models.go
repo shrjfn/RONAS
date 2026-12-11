@@ -42,5 +42,6 @@ func All() []any {
 		&AdminRolePermission{},
 		&AdminUserRole{},
 		&TherapistStatusLog{},
+		&SafetyFollowUp{},
 	}
 }

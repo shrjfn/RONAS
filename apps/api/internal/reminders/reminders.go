@@ -96,7 +96,14 @@ type Result struct {
 	Processed int
 	// AutoSubscriptions is how many plans the sweep activated.
 	AutoSubscriptions int
+	// Completed is how many elapsed sessions moved from confirmed to completed.
+	Completed int
 }
+
+// CompleteAfter is how long after a session's scheduled end a confirmed
+// booking becomes completed (audit F-16). It is well past the video join
+// window, which closes 15 minutes after the end.
+const CompleteAfter = 2 * time.Hour
 
 type recipient struct {
 	Email    string
@@ -132,6 +139,11 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 			out.Processed++
 		}
 	}
+	completed, err := s.completeElapsed(ctx, now)
+	if err != nil {
+		return out, err
+	}
+	out.Completed = completed
 	if s.sweep != nil {
 		activated, err := s.sweep(ctx, now)
 		if err != nil {
@@ -141,6 +153,20 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 		out.AutoSubscriptions = activated
 	}
 	return out, nil
+}
+
+// completeElapsed marks every confirmed booking whose scheduled end is at least
+// CompleteAfter ago as completed. It is one idempotent statement, so a second
+// run or a concurrent one changes nothing.
+func (s *Service) completeElapsed(ctx context.Context, now time.Time) (int, error) {
+	res := s.db.WithContext(ctx).Model(&model.Booking{}).
+		Where("status = ? AND starts_at + duration_min * interval '1 minute' <= ?", "confirmed", now.Add(-CompleteAfter)).
+		Updates(map[string]any{"status": "completed", "updated_at": now})
+	if res.Error != nil {
+		s.log.Error("reminders", slog.String("code", "complete_failed"))
+		return 0, ErrStore
+	}
+	return int(res.RowsAffected), nil
 }
 
 // claim sets the sent-at column where it is still empty. It reports whether

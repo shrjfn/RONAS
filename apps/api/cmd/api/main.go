@@ -35,6 +35,7 @@ import (
 	"github.com/ronas/api/internal/platform/httpserver"
 	"github.com/ronas/api/internal/platform/logging"
 	"github.com/ronas/api/internal/reminders"
+	"github.com/ronas/api/internal/safety"
 	"github.com/ronas/api/internal/superadmin"
 	"github.com/ronas/api/internal/video"
 	"gorm.io/gorm"
@@ -150,7 +151,12 @@ func run() int {
 		SMS:          notify.Twilio{AccountSID: cfg.TwilioAccountSID, AuthToken: cfg.TwilioAuthToken, From: cfg.TwilioFromNumber},
 		Env:          email.Env{BaseURL: cfg.AppBaseURL},
 		SupportEmail: cfg.SupportEmail,
+		SafetyEmail:  cfg.SafetyAlertEmail,
+		SafetyPhone:  cfg.SafetyAlertPhone,
 	}
+	// A crisis flag opens a safety follow-up and alerts staff (audit J-04).
+	safetySvc := safety.New(db.Gorm(), notifier, cfg.AppBaseURL, log, nil)
+	profiles.SetSafety(safetySvc)
 	pay, err := payments.New(payments.Options{
 		DB: db.Gorm(), Registry: registry, Ledger: ledger, Settings: creds, Rooms: rooms, Calendar: cal, Log: log, BaseURL: cfg.AppBaseURL,
 	})
@@ -169,6 +175,7 @@ func run() int {
 	careSvc, err := care.NewService(db.Gorm(), care.Options{
 		Cipher: cipher, Rooms: rooms, Notifier: notifier, BaseURL: cfg.AppBaseURL,
 		AnthropicKey: cfg.AnthropicAPIKey, ClassifierModel: cfg.ClassifierModel, Classifier: classifier(model), Log: log,
+		Safety: safetySvc,
 	})
 	if err != nil {
 		log.Error("startup", slog.String("code", "care_invalid"))
@@ -180,7 +187,8 @@ func run() int {
 		log.Error("startup", slog.String("code", "groups_invalid"))
 		return 1
 	}
-	// The cron route sends the 24h and 1h reminders, then runs the auto-subscription sweep.
+	// The scheduled run sends the 24h and 1h reminders, completes elapsed
+	// sessions, then runs the auto-subscription sweep.
 	reminderSvc, err := reminders.New(reminders.Options{
 		DB: db.Gorm(), Notifier: notifier, BaseURL: cfg.AppBaseURL, Log: log,
 		Sweep: func(ctx context.Context, now time.Time) (int, error) {
@@ -196,7 +204,11 @@ func run() int {
 	// PayPal sends no checkout-expired event, so unpaid PayPal holds are released
 	// by sweep. Stripe holds end with its own webhook.
 	go sweepHolds(ctx, log, pay)
+	// The same run is also GET /api/cron/reminders; both are idempotent, so an
+	// outside scheduler calling the route does no harm.
+	go runSchedule(ctx, log, reminderSvc)
 
+	identity.SetMailer(notifier, cfg.AppBaseURL)
 	identityHandler := auth.NewHandler(identity, cfg.SecureCookies())
 	parse := identityHandler.Parser()
 	log.Info("listening", slog.String("addr", cfg.HTTPAddr))
@@ -209,6 +221,7 @@ func run() int {
 			admin.NewHandler(vettingAdmin, parse, aclService).Mount(r)
 			bookings.NewHandler(scheduling, parse).Mount(r)
 			care.NewHandler(careSvc, parse, aclService).Mount(r)
+			safety.NewHandler(safetySvc, parse, aclService).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			payments.NewHandler(pay, adminSettings, registry, parse, aclService).Mount(r)
 			calendar.NewHandler(cal, parse, cfg.SecureCookies()).Mount(r)
@@ -232,8 +245,25 @@ func classifier(model *anthropic.Client) messaging.Classifier {
 	return model
 }
 
+// runSchedule runs reminders, session completion, and the auto-subscription
+// sweep every few minutes until shutdown. Nothing in Compose calls the cron
+// route, so without this no reminder was ever sent.
+func runSchedule(ctx context.Context, log *slog.Logger, svc *reminders.Service) {
+	tick := time.NewTicker(5 * time.Minute)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			if _, err := svc.Run(ctx); err != nil {
+				log.Warn("reminders", slog.String("code", "scheduled_run_failed"))
+			}
+		}
+	}
+}
+
 // sweepHolds releases abandoned PayPal checkouts every few minutes until shutdown.
-// Reminders and auto-subscriptions run from GET /api/cron/reminders.
 func sweepHolds(ctx context.Context, log *slog.Logger, pay *payments.Service) {
 	tick := time.NewTicker(5 * time.Minute)
 	defer tick.Stop()

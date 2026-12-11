@@ -47,8 +47,8 @@ func TestParsedModelsHaveTypeTags(t *testing.T) {
 		}
 		seen[parsed.Table] = cols
 	}
-	if len(seen) != 37 {
-		t.Fatalf("parsed %d tables, want 37", len(seen))
+	if len(seen) != 38 {
+		t.Fatalf("parsed %d tables, want 38", len(seen))
 	}
 	for _, name := range []string{"user", "account", "two_factor", "verification", "refresh_tokens", "system_settings", "payment_events", "pricing_plans"} {
 		if _, ok := seen[name]; !ok {
@@ -321,6 +321,10 @@ func assertForeignKeys(t *testing.T, gdb *gorm.DB) {
 		"admin_user_roles.role_id":                 "RESTRICT",
 		"therapist_status_logs.therapist_id":       "CASCADE",
 		"therapist_status_logs.created_by_user_id": "RESTRICT",
+		// 00009 safety follow-ups
+		"safety_follow_ups.client_id":         "CASCADE",
+		"safety_follow_ups.owner_user_id":     "SET NULL",
+		"safety_follow_ups.closed_by_user_id": "SET NULL",
 	}
 	type fk struct {
 		Table  string

@@ -51,8 +51,12 @@ type Config struct {
 	ManualPaymentWhatsApp string
 	ManualPaymentDetails  string
 	SupportEmail          string
-	SeedAdminEmail        string
-	SeedAdminPassword     string
+	// SafetyAlertEmail and SafetyAlertPhone receive the crisis-flag alert.
+	// An empty email falls back to SupportEmail.
+	SafetyAlertEmail  string
+	SafetyAlertPhone  string
+	SeedAdminEmail    string
+	SeedAdminPassword string
 	// SuperAdminEmail and SuperAdminPassword define the one protected account the API
 	// creates and keeps in sync at startup. No UI action can change that account.
 	SuperAdminEmail    string
@@ -101,6 +105,8 @@ func Load() (Config, error) {
 		ManualPaymentWhatsApp:    strings.TrimSpace(os.Getenv("MANUAL_PAYMENT_WHATSAPP")),
 		ManualPaymentDetails:     os.Getenv("MANUAL_PAYMENT_DETAILS"),
 		SupportEmail:             strings.TrimSpace(os.Getenv("SUPPORT_EMAIL")),
+		SafetyAlertEmail:         strings.TrimSpace(os.Getenv("SAFETY_ALERT_EMAIL")),
+		SafetyAlertPhone:         strings.TrimSpace(os.Getenv("SAFETY_ALERT_PHONE")),
 		SeedAdminEmail:           strings.TrimSpace(os.Getenv("SEED_ADMIN_EMAIL")),
 		SeedAdminPassword:        os.Getenv("SEED_ADMIN_PASSWORD"),
 		SuperAdminEmail:          strings.TrimSpace(os.Getenv("SUPER_ADMIN_EMAIL")),
@@ -181,6 +187,8 @@ func (c Config) Secrets() []string {
 		c.ManualPaymentWhatsApp,
 		c.ManualPaymentDetails,
 		c.SupportEmail,
+		c.SafetyAlertEmail,
+		c.SafetyAlertPhone,
 		c.SeedAdminEmail,
 		c.SeedAdminPassword,
 		c.SuperAdminEmail,
