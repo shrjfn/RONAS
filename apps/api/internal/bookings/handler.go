@@ -24,14 +24,15 @@ func NewHandler(svc *Service, parse authz.AccessParser) *Handler {
 
 // Mount registers the client booking routes and the therapist scheduling routes.
 // Client routes need role client. Therapist routes need role therapist and the
-// twoFactor claim. Reading or cancelling one booking needs any signed-in role;
-// the service then checks the caller is a participant.
+// twoFactor claim. Reading or cancelling one booking needs any signed-in role
+// (a therapist with the twoFactor claim); the service then checks the caller is
+// a participant.
 func (h *Handler) Mount(r *gin.Engine) {
 	v1 := r.Group("/api/v1")
 	v1.Use(httpserver.NoStore)
 	client := authz.RequireClient(h.parse)
 	therapist := authz.RequireTherapist(h.parse)
-	participant := authz.RequireAccess(h.parse)
+	participant := authz.RequireParticipant(h.parse)
 
 	v1.GET("/therapists/:id/slots", client, h.slots)
 	v1.GET("/therapists/:id/recurring", client, h.recurring)

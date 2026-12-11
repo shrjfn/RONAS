@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AUTHORS, POSTS } from "./content";
+import { POST_AUTHORS, POSTS } from "./content";
 import type { Block, CoverMotif, CoverTone, Post } from "./content/types";
 import {
   CATEGORIES,
@@ -118,7 +118,7 @@ describe("content registry", () => {
 describe.each(POSTS.map((post) => [post.slug, post] as const))("post %s", (_slug, post) => {
   it("has valid category, author, and cover tokens", () => {
     expect(CATEGORIES).toContain(post.category);
-    expect(Object.keys(AUTHORS)).toContain(post.author);
+    expect(POST_AUTHORS).toContain(post.author);
     expect(MOTIFS).toContain(post.cover.motif);
     expect(TONES).toContain(post.cover.tone);
   });
@@ -184,20 +184,11 @@ describe.each(POSTS.map((post) => [post.slug, post] as const))("post %s", (_slug
 });
 
 describe("referenced assets", () => {
-  it("points every author portrait at a real file under public/", () => {
-    for (const [author, { portrait }] of Object.entries(AUTHORS)) {
-      expect(portrait.startsWith("/"), `${author} portrait must be a root-relative path`).toBe(
-        true,
-      );
-      const file = path.join(PUBLIC_DIR, portrait);
-      expect(existsSync(file), `${author} portrait missing: public${portrait}`).toBe(true);
-    }
-  });
-
-  it("maps each author to a distinct message key and portrait", () => {
-    const entries = Object.values(AUTHORS);
-    expect(new Set(entries.map((entry) => entry.messageKey)).size).toBe(entries.length);
-    expect(new Set(entries.map((entry) => entry.portrait)).size).toBe(entries.length);
+  it("credits no post to a named or pictured person", () => {
+    // Fictional clinicians were removed (audit G-02). A real author is added
+    // only with their consent, as a new entry in POST_AUTHORS.
+    expect([...POST_AUTHORS]).toEqual(["team"]);
+    expect(existsSync(path.join(PUBLIC_DIR, "therapists"))).toBe(false);
   });
 
   // Post covers are drawn (motif/tone tokens), not image files — validated per post above.

@@ -1,14 +1,12 @@
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { AUTHORS, type PostAuthor } from "../content/types";
+import type { PostAuthor } from "../content/types";
 
 /*
-  Authors are the therapists already on the landing page, so their names and
-  titles are read from `Landing.therapists.people.*` rather than duplicated into
-  the blog catalogue — a name should be translated in exactly one place.
+  Every article is by the RONAS editorial team, so the byline is the team's
+  monogram and name. The author prop stays so a vetted clinician can be added
+  later without touching the pages that render it.
 */
 export function AuthorByline({
-  author,
   size = "sm",
   className = "",
 }: {
@@ -16,51 +14,37 @@ export function AuthorByline({
   size?: "sm" | "lg";
   className?: string;
 }) {
-  const t = useTranslations("Landing.therapists.people");
-  const { messageKey, portrait } = AUTHORS[author];
+  const t = useTranslations("Blog.author");
   const large = size === "lg";
 
   return (
     <div className={`flex items-center gap-3.5 ${className}`}>
       <div
-        className={`relative shrink-0 overflow-hidden rounded-full border border-line ${
-          large ? "h-14 w-14" : "h-10 w-10"
+        aria-hidden
+        className={`display flex shrink-0 items-center justify-center rounded-full border border-line bg-brand-tint text-brand-deep ${
+          large ? "h-14 w-14 text-xl" : "h-10 w-10 text-base"
         }`}
       >
-        <Image
-          src={portrait}
-          alt={t(`${messageKey}.imageAlt`)}
-          fill
-          sizes={large ? "56px" : "40px"}
-          className="object-cover object-top"
-        />
+        {t("monogram")}
       </div>
       <div className="min-w-0">
-        <p className={`font-medium text-ink ${large ? "text-base" : "text-sm"}`}>
-          {t(`${messageKey}.name`)}
-        </p>
-        <p className={`text-mist ${large ? "text-sm" : "text-xs"}`}>{t(`${messageKey}.title`)}</p>
+        <p className={`font-medium text-ink ${large ? "text-base" : "text-sm"}`}>{t("name")}</p>
+        <p className={`text-mist ${large ? "text-sm" : "text-xs"}`}>{t("title")}</p>
       </div>
     </div>
   );
 }
 
-/** The fuller card that closes an article. */
+/** The fuller card that closes an article, with the general-information note. */
 export function AuthorCard({ author }: { author: PostAuthor }) {
-  const t = useTranslations("Landing.therapists.people");
+  const t = useTranslations("Blog.author");
   const tBlog = useTranslations("Blog");
-  const { messageKey } = AUTHORS[author];
 
   return (
     <aside className="card p-7 sm:p-8">
       <p className="eyebrow">{tBlog("writtenBy")}</p>
       <AuthorByline author={author} size="lg" className="mt-4" />
-      <p className="mt-5 text-sm leading-relaxed text-mist">
-        {t(`${messageKey}.focus`)} · {t(`${messageKey}.location`)} · {t(`${messageKey}.languages`)}
-      </p>
-      <p className="pull-quote mt-4 text-base leading-relaxed text-ink">
-        {t(`${messageKey}.quote`)}
-      </p>
+      <p className="mt-5 text-sm leading-relaxed text-mist">{t("note")}</p>
     </aside>
   );
 }

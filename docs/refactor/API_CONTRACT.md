@@ -217,6 +217,8 @@ Replaces Better Auth sign-in (`authClient.signIn.email`). No auth.
 
 Request: `email`, `password`. The sign-in form's role toggle is copy only and is not sent.
 
+Throttle: 10 attempts per email in any 15 minutes, counted before the password is checked; a successful sign-in clears the count. Past it: 429 `too_many`, even with the right password. nginx also limits auth POSTs per address (30 a minute, burst 20; its 429 has no JSON body).
+
 Success when 2FA is off: `{ ok: true, accessToken, user: { id, role, name, email, twoFactorEnabled } }` plus cookies.
 
 Success when TOTP is verified: `{ ok: true, twoFactorRequired: true, challengeToken }`. No access token and no access cookie. `challengeToken` is a 5-minute JWT, `typ=2fa`, accepted only by verify. Today's client checks `twoFactorRedirect` instead; the new field is `twoFactorRequired`.
@@ -241,7 +243,7 @@ Success with a token: `{ ok: true, user: { id, role, name, email, twoFactorEnabl
 
 ### `POST /api/v1/auth/password/forgot`
 
-No auth. Request: `email`. Success is always `{ ok: true }`, whether or not the email exists. Does not send the unwired `password-reset` template.
+No auth. Request: `email`. Success is always `{ ok: true }`, whether or not the email exists. Does not send the unwired `password-reset` template. At most 5 requests per email per hour issue a token; past that the answer is still `{ ok: true }` and nothing is issued.
 
 ### `POST /api/v1/auth/password/reset`
 
@@ -585,6 +587,8 @@ Success `{ ok: true, url, gateway: "stripe" }`. Stripe Connect only. Errors: `un
 Client. Replaces `previewGiftCode`.
 
 Request: `code` trimmed, 1…32. The server re-quotes against the selected therapist's sliding-scale session price. It does not accept an amount.
+
+Throttle: 20 previews per client account per hour; past it, 429 `too_many`.
 
 Success `{ ok: true, preview: { code, creditCents, chargeCents, currency } }`. `code` is the normalized form, not the grouped display form.
 

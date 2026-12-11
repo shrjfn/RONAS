@@ -34,3 +34,23 @@ func TestProductionRegistryDoesNotRegisterDev(t *testing.T) {
 		t.Fatal("the dev gateway must register outside production")
 	}
 }
+
+// A manual gateway that is switched on but has no contact channel or bank
+// details is not offered: the client would only see placeholders.
+func TestUnconfiguredManualIsNotListed(t *testing.T) {
+	ctx := context.Background()
+	ready := false
+	reg := billing.NewRegistry(noSettings{}, false)
+	reg.Register(billing.Manual{Ready: func(context.Context) bool { return ready }})
+	if _, err := reg.Resolve(ctx, billing.GatewayManual); err == nil {
+		t.Fatal("an unconfigured manual gateway resolved")
+	}
+	list, err := reg.List(ctx)
+	if err != nil || len(list.Enabled) != 0 || list.Default != "" {
+		t.Fatalf("listing %+v %v", list, err)
+	}
+	ready = true
+	if _, err := reg.Resolve(ctx, billing.GatewayManual); err != nil {
+		t.Fatalf("a configured manual gateway was refused: %v", err)
+	}
+}

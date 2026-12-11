@@ -3,7 +3,7 @@ import type { Post } from "../types";
 export const post: Post = {
   slug: "two-calendars-one-year",
   category: "belonging",
-  author: "leila",
+  author: "team",
   publishedAt: "2026-03-19",
   cover: { motif: "star", tone: "gold" },
 

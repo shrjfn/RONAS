@@ -124,6 +124,37 @@ func (s *Store) ManualChannels(ctx context.Context) (ManualChannels, error) {
 	return ChannelsFrom(email, whatsapp, details), nil
 }
 
+// ManualConfigured reports whether a client could really pay by transfer: a
+// valid contact email or WhatsApp number, or bank details, is set in settings
+// or the environment. The placeholders do not count. A read error is false,
+// so the gateway stays hidden rather than sending a client nowhere.
+func (s *Store) ManualConfigured(ctx context.Context) bool {
+	email, err := s.Text(ctx, KeyManualEmail)
+	if err != nil {
+		return false
+	}
+	whatsapp, err := s.Text(ctx, KeyManualWhatsApp)
+	if err != nil {
+		return false
+	}
+	details, err := s.Text(ctx, KeyManualDetails)
+	if err != nil {
+		return false
+	}
+	return ManualChannelsSet(email, whatsapp, details)
+}
+
+// ManualChannelsSet reports whether any real manual-payment channel is set.
+func ManualChannelsSet(email, whatsapp, details string) bool {
+	if manualEmail.MatchString(strings.TrimSpace(email)) {
+		return true
+	}
+	if _, ok := NormalizeWhatsAppNumber(whatsapp); ok {
+		return true
+	}
+	return strings.TrimSpace(details) != ""
+}
+
 // MailtoHref builds a mailto link with a prefilled subject and body. Spaces are
 // %20, not +, which mail clients would show literally.
 func MailtoHref(email, subject, body string) string {

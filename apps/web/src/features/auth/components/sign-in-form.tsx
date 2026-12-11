@@ -38,7 +38,15 @@ export function SignInForm() {
     });
     if (!res.ok) {
       setPending(false);
-      setError(t(res.error === "unauthorized" ? "invalidCredentials" : "genericError"));
+      setError(
+        t(
+          res.error === "unauthorized"
+            ? "invalidCredentials"
+            : res.error === "too_many"
+              ? "tooManyAttempts"
+              : "genericError",
+        ),
+      );
       return;
     }
     // Accounts with 2FA enabled must verify a TOTP code before the session

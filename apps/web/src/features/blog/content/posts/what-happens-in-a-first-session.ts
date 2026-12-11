@@ -3,7 +3,7 @@ import type { Post } from "../types";
 export const post: Post = {
   slug: "what-happens-in-a-first-session",
   category: "starting",
-  author: "kaveh",
+  author: "team",
   publishedAt: "2026-05-06",
   cover: { motif: "star", tone: "mist" },
 

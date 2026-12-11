@@ -236,13 +236,25 @@ func (Dev) ParseWebhook(context.Context, http.Header, []byte) (Event, error) {
 // Manual is the bank-transfer path. The booking is confirmed and left unpaid;
 // the client pays by the instructions the payment page quotes, and an admin
 // settles the transfer outside the app. A refund therefore has no provider call.
-type Manual struct{}
+type Manual struct {
+	// Ready reports whether manual payment is configured. main wires
+	// Store.ManualConfigured.
+	Ready func(context.Context) bool
+}
 
 // ID is manual.
 func (Manual) ID() string { return GatewayManual }
 
-// Enabled is always true. The admin flag decides whether clients may use it.
-func (Manual) Enabled(context.Context) bool { return true }
+// Enabled reports whether the team can actually be paid by transfer: Ready
+// says so when it is set. Without a real contact channel or bank details the
+// client would be sent to a placeholder address, so the gateway is unlisted
+// even when the admin switched it on. A nil Ready (tests) means ready.
+func (m Manual) Enabled(ctx context.Context) bool {
+	if m.Ready == nil {
+		return true
+	}
+	return m.Ready(ctx)
+}
 
 // CreateCheckout confirms the booking and leaves it unpaid.
 func (Manual) CreateCheckout(context.Context, Checkout) (CheckoutResult, error) {

@@ -34,10 +34,8 @@ const STEPS = ["one", "two", "three"] as const;
 
 const CREDENTIALS = ["one", "two", "three", "four", "five", "six"] as const;
 
-const PEOPLE = [
-  { key: "one", src: "/therapists/leila.webp" },
-  { key: "two", src: "/therapists/kaveh.webp" },
-] as const;
+/** The three vetting steps every therapist passes (see domain/vetting). */
+const VETTING = ["credentials", "cultural", "trial"] as const;
 
 const FAQ_KEYS = ["one", "two", "three", "four"] as const;
 
@@ -239,8 +237,8 @@ export default async function LandingPage({
           </div>
         </section>
 
-        {/* Therapists: arch-framed portrait beside the words, two to a row,
-            held together by spacing alone — no rule, no card edge */}
+        {/* Therapists: how every therapist is vetted. No named or pictured
+            clinician appears here until a real, approved therapist agrees. */}
         <section id="therapists" className="bg-canvas py-24 sm:py-28">
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
             <RevealSection className="mx-auto mb-14 max-w-2xl text-center">
@@ -251,42 +249,18 @@ export default async function LandingPage({
               <p className="mt-4 leading-relaxed text-mist">{t("therapists.body")}</p>
             </RevealSection>
 
-            <div className="grid gap-x-14 gap-y-12 sm:grid-cols-2">
-              {PEOPLE.map(({ key, src }, i) => (
+            <div className="grid gap-10 sm:grid-cols-3">
+              {VETTING.map((key, i) => (
                 <RevealSection key={key} className="h-full" delay={i * 0.07}>
-                  <article className="group flex h-full flex-col gap-6 sm:flex-row sm:items-start sm:gap-7">
-                    <div className="portrait-arch relative aspect-[4/5] w-40 shrink-0 overflow-hidden bg-brand-wash sm:w-44">
-                      <Image
-                        src={src}
-                        alt={t(`therapists.people.${key}.imageAlt`)}
-                        fill
-                        sizes="11rem"
-                        className="object-cover object-top transition-transform duration-700 ease-out motion-safe:group-hover:scale-105"
-                      />
-                    </div>
-
-                    <div className="flex flex-1 flex-col">
-                      <h3 className="display text-2xl leading-tight">
-                        {t(`therapists.people.${key}.name`)}
-                      </h3>
-                      <p className="mt-2 font-medium">{t(`therapists.people.${key}.focus`)}</p>
-                      <p className="mt-1 text-sm text-mist">
-                        {t(`therapists.people.${key}.title`)}
-                      </p>
-                      <blockquote className="pull-quote mt-5 leading-relaxed text-ink/80">
-                        {t(`therapists.people.${key}.quote`)}
-                      </blockquote>
-                      <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                        <span className="text-brand-deep">
-                          {t(`therapists.people.${key}.location`)}
-                        </span>
-                        <span aria-hidden className="h-1 w-1 rounded-full bg-line-strong" />
-                        <span className="text-mist">
-                          {t(`therapists.people.${key}.languages`)}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
+                  <div className="flex h-full flex-col gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-deep">
+                      <IconCheck />
+                    </span>
+                    <h3 className="display text-xl">{t(`therapists.vetting.${key}.title`)}</h3>
+                    <p className="text-sm leading-relaxed text-mist">
+                      {t(`therapists.vetting.${key}.body`)}
+                    </p>
+                  </div>
                 </RevealSection>
               ))}
             </div>

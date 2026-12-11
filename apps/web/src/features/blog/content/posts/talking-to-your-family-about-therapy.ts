@@ -3,7 +3,7 @@ import type { Post } from "../types";
 export const post: Post = {
   slug: "talking-to-your-family-about-therapy",
   category: "family",
-  author: "kaveh",
+  author: "team",
   publishedAt: "2026-05-27",
   cover: { motif: "lattice", tone: "sage" },
 

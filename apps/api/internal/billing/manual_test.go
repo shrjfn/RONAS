@@ -79,3 +79,20 @@ func TestMessageLinks(t *testing.T) {
 		t.Errorf("wa.me: %s", got)
 	}
 }
+
+func TestManualChannelsSet(t *testing.T) {
+	for _, c := range []struct {
+		email, whatsapp, details string
+		want                     bool
+	}{
+		{"", "", "", false},
+		{"not-an-email", "123", "   ", false},
+		{"pay@example.test", "", "", true},
+		{"", "+44 7700 900 456", "", true},
+		{"", "", "IBAN DE00 0000", true},
+	} {
+		if got := billing.ManualChannelsSet(c.email, c.whatsapp, c.details); got != c.want {
+			t.Errorf("%q %q %q: got %v", c.email, c.whatsapp, c.details, got)
+		}
+	}
+}

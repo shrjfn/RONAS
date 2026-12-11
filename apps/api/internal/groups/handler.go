@@ -29,7 +29,7 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.Use(httpserver.NoStore)
 	client := authz.RequireClient(h.parse)
 	therapist := authz.RequireTherapist(h.parse)
-	signedIn := authz.RequireAccess(h.parse)
+	signedIn := authz.RequireParticipant(h.parse)
 
 	v1.GET("/groups", signedIn, h.list)
 	v1.GET("/groups/:id", signedIn, h.detail)

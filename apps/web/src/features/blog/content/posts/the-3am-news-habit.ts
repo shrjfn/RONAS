@@ -3,7 +3,7 @@ import type { Post } from "../types";
 export const post: Post = {
   slug: "the-3am-news-habit",
   category: "everyday",
-  author: "leila",
+  author: "team",
   publishedAt: "2026-04-14",
   cover: { motif: "dawn", tone: "sage" },
 

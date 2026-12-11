@@ -37,11 +37,13 @@ func NewHandler(svc *Service, parse authz.AccessParser, secure bool) *Handler {
 func (h *Handler) Mount(r *gin.Engine) {
 	v1 := r.Group("/api/v1/calendar")
 	v1.Use(httpserver.NoStore)
-	access := authz.RequireAccess(h.parse)
+	// Calendar data is session times: a therapist needs the twoFactor claim
+	// here as on every therapist route.
+	access := authz.RequireParticipant(h.parse)
 	mutable := authz.RequireUnprotected(h.parse)
-	v1.POST("/feed-token", mutable, h.feedToken)
+	v1.POST("/feed-token", access, mutable, h.feedToken)
 	v1.GET("/connections", access, h.connections)
-	v1.DELETE("/connections/:provider", mutable, h.disconnect)
+	v1.DELETE("/connections/:provider", access, mutable, h.disconnect)
 
 	r.GET("/api/calendar/:token", h.feed)
 	r.GET("/api/calendar-sync/:provider/start", h.start)

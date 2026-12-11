@@ -24,16 +24,12 @@ export type Block =
 export type PostCategory = "belonging" | "family" | "starting" | "everyday";
 
 /**
- * Authors are the therapists already introduced on the landing page — their
- * names and titles come from `Landing.therapists.people.*` so a name is
- * translated in exactly one place.
+ * Articles are written by the RONAS editorial team. A named clinician appears
+ * as an author only once a real, vetted therapist has written and approved the
+ * piece; until then no post carries a person's name or portrait.
  */
-export type PostAuthor = "leila" | "kaveh";
-
-export const AUTHORS: Record<PostAuthor, { messageKey: "one" | "two"; portrait: string }> = {
-  leila: { messageKey: "one", portrait: "/therapists/leila.webp" },
-  kaveh: { messageKey: "two", portrait: "/therapists/kaveh.webp" },
-};
+export const POST_AUTHORS = ["team"] as const;
+export type PostAuthor = (typeof POST_AUTHORS)[number];
 
 /** Covers are drawn, not photographed — see `post-cover.tsx` for the why. */
 export type CoverMotif = "dawn" | "star" | "lattice";

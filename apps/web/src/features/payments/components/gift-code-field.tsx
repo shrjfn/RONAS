@@ -45,7 +45,7 @@ export function GiftCodeField({ applied, onChange, disabled = false }: Props) {
         // Every rejection reason has its own message; anything else (an
         // expired session, a missing profile) reads as a generic failure.
         setError(
-          ["not_found", "void", "expired", "spent", "currency", "recipient", "too_small", "already_covered"].includes(
+          ["not_found", "void", "expired", "spent", "currency", "recipient", "too_small", "already_covered", "too_many"].includes(
             res.error
           )
             ? t(`error.${res.error}`)

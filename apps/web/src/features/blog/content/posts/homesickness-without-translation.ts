@@ -3,7 +3,7 @@ import type { Post } from "../types";
 export const post: Post = {
   slug: "homesickness-without-translation",
   category: "belonging",
-  author: "leila",
+  author: "team",
   publishedAt: "2026-06-18",
   cover: { motif: "dawn", tone: "moss" },
 
@@ -14,7 +14,7 @@ export const post: Post = {
     body: [
       {
         type: "p",
-        text: "Clients often apologise before they say it. They tell me the feeling is silly, that they have a good life here, that people would trade places with them in a second. Then they describe something that has no name in the language they are describing it in.",
+        text: "People often apologise before they say it. They say the feeling is silly, that they have a good life here, that people would trade places with them in a second. Then they describe something that has no name in the language they are describing it in.",
       },
       {
         type: "p",
@@ -85,7 +85,7 @@ export const post: Post = {
     body: [
       {
         type: "p",
-        text: "مراجعان معمولاً پیش از گفتنش عذرخواهی می‌کنند. می‌گویند این حس بچگانه است، می‌گویند زندگی خوبی اینجا دارند، می‌گویند خیلی‌ها حاضرند جایشان را بگیرند. بعد چیزی را توصیف می‌کنند که در زبانی که دارند با آن توصیفش می‌کنند، نامی ندارد.",
+        text: "بسیاری پیش از گفتنش عذرخواهی می‌کنند. می‌گویند این حس بچگانه است، می‌گویند زندگی خوبی اینجا دارند، می‌گویند خیلی‌ها حاضرند جایشان را بگیرند. بعد چیزی را توصیف می‌کنند که در زبانی که دارند با آن توصیفش می‌کنند، نامی ندارد.",
       },
       {
         type: "p",

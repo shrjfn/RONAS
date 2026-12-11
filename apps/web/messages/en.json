@@ -261,6 +261,7 @@
     "twoFactorInvalid": "That code didn't work. Please try again.",
     "twoFactorVerify": "Verify",
     "invalidCredentials": "That email or password is not right.",
+    "tooManyAttempts": "Too many sign-in attempts for this account. Wait 15 minutes, then try again.",
     "signInLede": "One sign-in for clients, therapists, and the RONAS team. We'll take you to the right place.",
     "signingIn": "Signing in…",
     "showPassword": "Show",
@@ -1482,7 +1483,8 @@
       "too_small": "The balance left on this code is too small for this session. It stays available for a cheaper one.",
       "unavailable": "A gift code can't be combined with a package purchase.",
       "already_covered": "Your plan already covers this session, so your gift code stays untouched.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "too_many": "Too many codes tried. Wait an hour, then try again."
     }
   }
 }

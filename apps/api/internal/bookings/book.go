@@ -739,12 +739,11 @@ func (s *Service) Reschedule(ctx context.Context, userID uuid.UUID, bookingID st
 	if booking.Status != statusConfirmed || !booking.StartsAt.After(now) {
 		return ErrTooLate
 	}
-	var therapist model.TherapistProfile
-	if err := s.db.WithContext(ctx).Where("id = ?", booking.TherapistID).Take(&therapist).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return ErrInvalid
-		}
-		return s.store("reschedule_therapist", err)
+	// A booking moves only while its therapist is still approved: a suspended or
+	// re-vetting therapist takes no new session time, as with a new booking.
+	therapist, err := s.approvedTherapist(ctx, booking.TherapistID)
+	if err != nil {
+		return err
 	}
 
 	open, err := s.openSlots(ctx, s.db, therapist, now)
