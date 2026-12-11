@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 import { en } from "./en";
 import { fa } from "./fa";
-import { OPEN_DECISIONS, OPERATOR } from "./operator";
+import { CLINICAL_LEAD, OPEN_DECISIONS, OPERATOR } from "./operator";
 import type { LegalDoc, LegalSlug } from "./types";
 
 export type { LegalDoc, LegalSection, LegalSlug } from "./types";
@@ -19,6 +19,9 @@ export const FILLS: Record<string, string | null> = {
   representative: OPERATOR.representative,
   dpo: OPERATOR.dpo,
   hosting: OPERATOR.hosting,
+  supportEmail: OPERATOR.supportEmail,
+  clinicalLeadName: CLINICAL_LEAD.name,
+  clinicalLeadCredentials: CLINICAL_LEAD.credentials,
   ...OPEN_DECISIONS,
 };
 

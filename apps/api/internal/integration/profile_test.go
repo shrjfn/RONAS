@@ -616,8 +616,14 @@ func testTherapistProfileUpdateResetsVetting(t *testing.T, e *env) {
 	admin := e.admin()
 	e.expectOK(e.do(http.MethodPut, "/api/v1/me/therapist-profile", th.token, therapistBody(nil)), "create")
 	profile := e.therapistProfile(th.id)
-	for _, step := range []string{"credentials", "culturalReview", "trialSessions"} {
-		e.expectOK(e.do(http.MethodPost, "/api/v1/admin/therapists/"+profile.ID.String()+"/vetting", admin.token,
+	e.licenseDocument(profile.ID)
+	second := e.admin()
+	for i, step := range []string{"credentials", "culturalReview", "trialSessions"} {
+		reviewer := admin
+		if i == 2 {
+			reviewer = second
+		}
+		e.expectOK(e.do(http.MethodPost, "/api/v1/admin/therapists/"+profile.ID.String()+"/vetting", reviewer.token,
 			map[string]any{"step": step, "outcome": "passed"}), step)
 	}
 	if got := e.therapistProfile(th.id); got.VettingStatus != "approved" {

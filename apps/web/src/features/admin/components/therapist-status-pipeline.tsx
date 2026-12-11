@@ -5,6 +5,14 @@ import { useTranslations, useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { IconCheck, IconClose } from "@/components/icons";
+import { ReviewDocuments } from "@/features/vetting/components/review-documents";
+
+/** API refusals of a vetting decision that a reviewer can act on. */
+const STEP_ERRORS: Record<string, string> = {
+  documents_required: "errorDocumentsRequired",
+  second_reviewer_required: "errorSecondReviewer",
+  step_locked: "errorStepLocked",
+};
 
 type QueueTherapist = {
   id: string;
@@ -25,7 +33,9 @@ type StatusLog = {
   fromStatus: string;
   toStatus: string;
   stage: string;
+  outcome?: string | null;
   note?: string | null;
+  reviewerName: string;
   createdAt: string;
 };
 
@@ -49,6 +59,7 @@ export function TherapistStatusPipeline() {
   const [history, setHistory] = useState<StatusLog[]>([]);
   const [note, setNote] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchQueue = useCallback(async () => {
     setLoading(true);
@@ -98,6 +109,7 @@ export function TherapistStatusPipeline() {
   const handleSetStep = async (step: string, outcome: string) => {
     if (!selectedId) return;
     setUpdating(true);
+    setActionError(null);
     try {
       const res = await apiFetch<{ ok: boolean; error?: string }>(`/api/v1/admin/therapists/${selectedId}/vetting`, {
         method: "POST",
@@ -105,40 +117,44 @@ export function TherapistStatusPipeline() {
       });
       if (res.ok) {
         fetchQueue();
+        fetchHistory(selectedId);
       } else {
-        alert(res.error || "Cannot update step");
+        setActionError(tTherapists(STEP_ERRORS[res.error] ?? "errorAction"));
       }
-    } catch {
-      alert("Network error");
     } finally {
       setUpdating(false);
     }
   };
 
-  const handleUpdateStatus = async (toStatus: string, stage: string) => {
-    if (!selectedId) return;
+  const handleAddNote = async () => {
+    if (!selectedId || !note.trim()) return;
     setUpdating(true);
+    setActionError(null);
     try {
       const res = await apiFetch<{ ok: boolean; error?: string }>(`/api/v1/admin/therapists/${selectedId}/status`, {
         method: "POST",
-        json: {
-          stage,
-          toStatus,
-          note: note.trim() || undefined,
-        },
+        json: { note: note.trim() },
       });
       if (res.ok) {
         setNote("");
-        fetchQueue();
         fetchHistory(selectedId);
       } else {
-        alert(res.error || "Failed to update status");
+        setActionError(tTherapists("errorAction"));
       }
-    } catch {
-      alert("Network error");
     } finally {
       setUpdating(false);
     }
+  };
+
+  const historyLabel = (h: StatusLog) => {
+    if (STAGES.some((s) => s.key === h.stage)) {
+      return `${tAdmin(`step.${h.stage}`)}: ${h.outcome ? tAdmin(`stepStatus.${h.outcome}`) : ""}`;
+    }
+    return h.stage === "note"
+      ? tTherapists("historyNote")
+      : h.stage === "licence_changed"
+        ? tTherapists("historyLicenceChanged")
+        : h.stage;
   };
 
   const formatDate = (iso: string) => {
@@ -232,6 +248,14 @@ export function TherapistStatusPipeline() {
                 </div>
               </div>
 
+              {/* Vetting documents */}
+              <div className="mt-6 border-t border-line pt-6">
+                <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-4">
+                  {tTherapists("documentsHeading")}
+                </h3>
+                <ReviewDocuments key={selectedTherapist.id} therapistId={selectedTherapist.id} />
+              </div>
+
               {/* Step Review Pipeline */}
               <div className="mt-6 border-t border-line pt-6">
                 <h3 className="text-xs font-semibold text-mist uppercase tracking-wider mb-4">
@@ -284,6 +308,12 @@ export function TherapistStatusPipeline() {
                 </div>
               </div>
 
+              {actionError && (
+                <p role="alert" className="mt-4 text-sm font-medium text-danger-ink">
+                  {actionError}
+                </p>
+              )}
+
               {/* Status Transition & Admin Note */}
               <div className="mt-6 border-t border-line pt-6 space-y-4">
                 <h3 className="text-xs font-semibold text-mist uppercase tracking-wider">
@@ -296,27 +326,14 @@ export function TherapistStatusPipeline() {
                   onChange={(e) => setNote(e.target.value)}
                   className="input w-full text-sm"
                 />
+                <p className="text-xs text-mist">{tTherapists("statusDerivedNote")}</p>
                 <div className="flex flex-wrap gap-2">
                   <button
-                    disabled={updating}
-                    onClick={() => handleUpdateStatus("approved", "final_approval")}
-                    className="btn btn-primary text-xs"
+                    disabled={updating || !note.trim()}
+                    onClick={handleAddNote}
+                    className="btn btn-secondary text-xs disabled:opacity-50"
                   >
-                    {tTherapists("approveForPlatform")}
-                  </button>
-                  <button
-                    disabled={updating}
-                    onClick={() => handleUpdateStatus("in_review", "interview_scheduled")}
-                    className="btn btn-secondary text-xs"
-                  >
-                    {tTherapists("markInReview")}
-                  </button>
-                  <button
-                    disabled={updating}
-                    onClick={() => handleUpdateStatus("rejected", "vetting_failed")}
-                    className="btn btn-danger text-xs"
-                  >
-                    {tTherapists("rejectTherapist")}
+                    {tTherapists("addNote")}
                   </button>
                 </div>
               </div>
@@ -333,12 +350,14 @@ export function TherapistStatusPipeline() {
                 <div className="space-y-4">
                   {(history || []).map((h) => (
                     <div key={h.id} className="border-s-2 border-brand-deep ps-4 space-y-1">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-ink">
-                          {h.fromStatus} → {h.toStatus} ({h.stage})
+                          {historyLabel(h)}
+                          {h.fromStatus !== h.toStatus && ` · ${h.fromStatus} → ${h.toStatus}`}
                         </span>
                         <span className="text-mist">{formatDate(h.createdAt)}</span>
                       </div>
+                      <p className="text-xs text-mist">{tTherapists("byReviewer", { name: h.reviewerName })}</p>
                       {h.note && <p className="text-xs text-ink/80">{h.note}</p>}
                     </div>
                   ))}

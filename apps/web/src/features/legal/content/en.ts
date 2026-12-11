@@ -160,6 +160,46 @@ export const en: Record<LegalSlug, LegalDoc> = {
       },
     ],
   },
+  contact: {
+    title: "Contact us",
+    lede: "How to reach the RONAS team, and who is responsible for clinical care.",
+    sections: [
+      {
+        heading: "Not for emergencies",
+        body: [
+          "This page and our inbox are not for emergencies, and messages are not read around the clock. If you or someone else is in danger, call your local emergency number now, or open Urgent help at the bottom of any page.",
+        ],
+      },
+      {
+        heading: "Support",
+        body: [
+          "For questions about your account, sessions, or payments, write to {supportEmail}. We answer within {supportResponseTime}.",
+          "If you are signed in as a client, you can also message our care team from your dashboard.",
+        ],
+      },
+      {
+        heading: "Clinical lead",
+        body: [
+          "Clinical care at RONAS is overseen by {clinicalLeadName}, {clinicalLeadCredentials}. The clinical lead sets our safety procedures, oversees how therapists are vetted, and handles clinical complaints.",
+        ],
+      },
+      {
+        heading: "Complaints",
+        body: [
+          "If something went wrong in your care or with our service, write to {supportEmail} with the subject “Complaint”. We confirm we received it and tell you who is handling it.",
+          "If you are not satisfied with our answer, you can also contact the professional body that licensed your therapist, or a data-protection authority about your personal data.",
+        ],
+      },
+      {
+        heading: "Your personal data",
+        body: ["For questions about your personal data, write to our data-protection contact: {dpo}. You can also download or delete your data yourself under Settings."],
+      },
+      {
+        heading: "Who we are",
+        body: ["{operator}, {address}."],
+      },
+    ],
+  },
   imprint: {
     title: "Imprint",
     lede: "Who operates RONAS.",

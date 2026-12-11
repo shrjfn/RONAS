@@ -789,7 +789,26 @@ Admin. Replaces `setVettingStep`. This is the call that must not honor `ADMIN_AU
 
 Request: `step` (`credentials`, `culturalReview`, `trialSessions`); `outcome` `passed`, `failed`, or `pending`. A step is rejected with `step_locked` unless every earlier step is `passed`. An outcome other than `passed` resets later steps to `pending`. Overall status is derived, never posted.
 
-Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `step_locked`.
+Two rules (audit G-10, `domain/vetting.CheckDecision`): `credentials` cannot pass without a `license` document on file (409 `documents_required`), and a decision that would make the therapist `approved` must come from a different reviewer than the one who last passed `credentials` (409 `second_reviewer_required`; `therapist_profiles.vetting_credentials_by` holds that reviewer, and a pass with no recorded reviewer must be re-run). Every decision writes a `therapist_status_logs` row with `stage` = the step and `outcome`.
+
+Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `step_locked`, `documents_required`, `second_reviewer_required`.
+
+### Vetting documents, history, and notes (audit G-10)
+
+- `GET /api/v1/therapist/documents` (therapist with 2FA): `{ ok, documents: [{ id, kind, fileName, contentType, sizeBytes, sha256, createdAt }], kinds, maxBytes }`. `no_profile` before the therapist profile exists.
+- `POST /api/v1/therapist/documents` (therapist with 2FA): multipart `kind` (`license`, `identity`, `qualification`, `insurance`, `other`) and `file`, at most 5 MB (nginx allows 6 MB on this route only). The type is sniffed from the bytes: PDF, JPEG, or PNG, else 415 `unsupported_type`. 413 `too_large`, 409 `too_many_documents` (20), `invalid`. 201 `{ ok, document }`. The bytes are stored as `v1:` ciphertext.
+- `DELETE /api/v1/therapist/documents/:docId` (therapist): 409 `locked` once credentials have passed; `not_found`.
+- `GET /api/v1/admin/therapists/:id/documents` (`therapists:vet`): the list, never the bytes.
+- `GET /api/v1/admin/therapists/:id/documents/:docId` (`therapists:vet`): the file as an attachment (`nosniff`, sandboxed CSP). Each read writes an `admin.document_read` row to `admin_actions` in the same transaction. `not_found` for a document under another therapist.
+- `GET /api/v1/admin/therapists/:id/status-history`: `{ ok, history: [{ id, fromStatus, toStatus, stage, outcome, note, reviewerName, createdAt }] }`, newest first. `stage` is a step, `note`, or `licence_changed`.
+- `POST /api/v1/admin/therapists/:id/status` (`therapists:vet`): `{ note }` (1–2000 characters) adds a note. It changes no status: any `toStatus` is 400 `status_derived`.
+- `POST /api/v1/admin/therapists` and `PATCH /api/v1/admin/therapists/:id` ignore every vetting field. A created therapist starts `pending`; a PATCH that changes `licenseCountry`, `licenseRegion`, or `licenseNumber` resets every step to `pending` and logs `licence_changed`.
+
+### Admin audit log (audit G-17)
+
+Every successful `POST`, `PUT`, `PATCH`, or `DELETE` under `/api/v1/admin/` writes an `admin_actions` row (migration 00011; `audit_logs` keeps the reads of client records and is unchanged): `action` `admin.mutation`, `detail` the method and route pattern (`PATCH /api/v1/admin/users/:id`), `subject_id` the first id in the path. No body, query, or response is stored. A refused request (status 400 or above) writes nothing.
+
+- `GET /api/v1/admin/audit` (`audit:read`, granted to the default admin role by migration 00011): `{ ok, entries: [{ id, actorName, actorEmail, action, detail, subjectId, subjectClientId, createdAt }], pageSize }`, newest 100 across `audit_logs` and `admin_actions`. `?before=<RFC3339>` pages back; `?actor=<id>` and `?subject=<id>` narrow. Bad values: `invalid`.
 
 ### `POST /api/v1/admin/gift-codes`
 

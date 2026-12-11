@@ -47,8 +47,8 @@ func TestParsedModelsHaveTypeTags(t *testing.T) {
 		}
 		seen[parsed.Table] = cols
 	}
-	if len(seen) != 39 {
-		t.Fatalf("parsed %d tables, want 39", len(seen))
+	if len(seen) != 41 {
+		t.Fatalf("parsed %d tables, want 41", len(seen))
 	}
 	for _, name := range []string{"user", "account", "two_factor", "verification", "refresh_tokens", "system_settings", "payment_events", "pricing_plans"} {
 		if _, ok := seen[name]; !ok {
@@ -322,10 +322,14 @@ func assertForeignKeys(t *testing.T, gdb *gorm.DB) {
 		"therapist_status_logs.therapist_id":       "CASCADE",
 		"therapist_status_logs.created_by_user_id": "RESTRICT",
 		// 00009 safety follow-ups
-		"consent_events.user_id":              "CASCADE",
-		"safety_follow_ups.client_id":         "CASCADE",
-		"safety_follow_ups.owner_user_id":     "SET NULL",
-		"safety_follow_ups.closed_by_user_id": "SET NULL",
+		"admin_actions.actor_user_id":               "RESTRICT",
+		"consent_events.user_id":                    "CASCADE",
+		"therapist_documents.therapist_id":          "CASCADE",
+		"therapist_documents.uploaded_by_user_id":   "SET NULL",
+		"therapist_profiles.vetting_credentials_by": "SET NULL",
+		"safety_follow_ups.client_id":               "CASCADE",
+		"safety_follow_ups.owner_user_id":           "SET NULL",
+		"safety_follow_ups.closed_by_user_id":       "SET NULL",
 	}
 	type fk struct {
 		Table  string

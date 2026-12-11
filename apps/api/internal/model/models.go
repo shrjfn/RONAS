@@ -44,5 +44,7 @@ func All() []any {
 		&TherapistStatusLog{},
 		&SafetyFollowUp{},
 		&ConsentEvent{},
+		&TherapistDocument{},
+		&AdminAction{},
 	}
 }

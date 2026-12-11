@@ -10,7 +10,7 @@ const placeholders = (doc: LegalDoc) =>
     ?.sort() ?? [];
 
 describe("legal texts", () => {
-  for (const slug of ["privacy", "terms", "imprint"] as const) {
+  for (const slug of ["privacy", "terms", "imprint", "contact"] as const) {
     it(`${slug}: the two languages have the same shape and placeholders`, () => {
       expect(fa[slug].sections.length).toBe(en[slug].sections.length);
       en[slug].sections.forEach((s, i) => {

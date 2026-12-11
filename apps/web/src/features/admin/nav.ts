@@ -85,6 +85,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: "Admin.nav.sections.system",
     items: [
       { label: "Admin.nav.roles", href: "/admin/roles", icon: IconKey },
+      { label: "Admin.nav.audit", href: "/admin/audit", icon: IconShield },
       { label: "Admin.nav.docs", href: "/admin/docs", icon: IconDoc },
       { label: "Admin.nav.marketing", href: "/admin/marketing", icon: IconMegaphone },
     ],

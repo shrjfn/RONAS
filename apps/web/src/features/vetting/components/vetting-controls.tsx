@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
@@ -16,14 +16,29 @@ export function VettingControls({
 }) {
   const t = useTranslations("Admin");
   const router = useRouter();
+  const tTherapists = useTranslations("Admin.therapists");
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function act(step: VettingStep, outcome: "passed" | "failed" | "pending") {
+    setError(null);
     startTransition(async () => {
-      await apiFetch(`/api/v1/admin/therapists/${encodeURIComponent(therapistId)}/vetting`, {
+      const res = await apiFetch(`/api/v1/admin/therapists/${encodeURIComponent(therapistId)}/vetting`, {
         method: "POST",
         json: { step, outcome },
       });
+      if (!res.ok) {
+        const key =
+          res.error === "documents_required"
+            ? "errorDocumentsRequired"
+            : res.error === "second_reviewer_required"
+              ? "errorSecondReviewer"
+              : res.error === "step_locked"
+                ? "errorStepLocked"
+                : "errorAction";
+        setError(tTherapists(key));
+        return;
+      }
       router.refresh();
     });
   }
@@ -80,6 +95,11 @@ export function VettingControls({
           </div>
         );
       })}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-danger-ink">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

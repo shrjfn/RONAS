@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/domain/roles"
+	"github.com/ronas/api/internal/domain/vetting"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
@@ -357,7 +358,8 @@ func (h *Handler) updateTherapist(c *gin.Context) {
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
-	if err := h.svc.UpdateTherapist(c.Request.Context(), id, in); err != nil {
+	p, _ := authz.Current(c)
+	if err := h.svc.UpdateTherapist(c.Request.Context(), id, in, p.UserID); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			httpserver.WriteError(c, http.StatusNotFound, "not_found")
 			return
@@ -376,7 +378,8 @@ func (h *Handler) setStep(c *gin.Context) {
 	if !httpserver.BindJSON(c, &req) {
 		return
 	}
-	err := h.svc.SetStep(c.Request.Context(), c.Param("id"), req.Step, req.Outcome)
+	p, _ := authz.Current(c)
+	err := h.svc.SetStep(c.Request.Context(), c.Param("id"), req.Step, req.Outcome, p.UserID)
 	switch {
 	case err == nil:
 		c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -384,6 +387,10 @@ func (h *Handler) setStep(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 	case errors.Is(err, ErrStepLocked):
 		httpserver.WriteError(c, http.StatusConflict, "step_locked")
+	case errors.Is(err, vetting.ErrDocumentsRequired):
+		httpserver.WriteError(c, http.StatusConflict, "documents_required")
+	case errors.Is(err, vetting.ErrSecondReviewer):
+		httpserver.WriteError(c, http.StatusConflict, "second_reviewer_required")
 	default:
 		httpserver.Internal(c, "admin_failed")
 	}
@@ -410,17 +417,25 @@ func (h *Handler) updateStatus(c *gin.Context) {
 		return
 	}
 	var in struct {
-		Stage    string  `json:"stage"`
-		ToStatus string  `json:"toStatus"`
-		Note     *string `json:"note"`
+		ToStatus string `json:"toStatus"`
+		Note     string `json:"note"`
 	}
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
+	// Status is derived from the vetting steps; this route only adds a note.
+	if in.ToStatus != "" {
+		httpserver.WriteError(c, http.StatusBadRequest, "status_derived")
+		return
+	}
 	p, _ := authz.Current(c)
-	if err := h.svc.UpdateTherapistStatus(c.Request.Context(), id, in.Stage, in.ToStatus, in.Note, p.UserID); err != nil {
+	if err := h.svc.AddNote(c.Request.Context(), id, in.Note, p.UserID); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			httpserver.WriteError(c, http.StatusNotFound, "not_found")
+			return
+		}
+		if errors.Is(err, ErrInvalid) {
+			httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 			return
 		}
 		httpserver.Internal(c, "admin_failed")

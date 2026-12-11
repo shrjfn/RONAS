@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/billing"
+	"github.com/ronas/api/internal/documents"
 	"github.com/ronas/api/internal/domain/payments"
 	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/domain/vetting"
@@ -103,8 +104,11 @@ tp.vetting_status, tp.vetting_credentials, tp.vetting_cultural_review, tp.vettin
 // SetStep records one review outcome. Steps are reviewed in order: an earlier
 // step that has not passed locks the later ones. A step that is not passed sends
 // every later step back to pending. The overall status is derived afterwards.
+// Credentials pass only with a licence document on file, and the decision that
+// approves a therapist must come from a different reviewer than the one who
+// passed credentials (audit G-10). Every decision is written to the status log.
 // The row is locked for the read-modify-write so two reviewers cannot interleave.
-func (s *Service) SetStep(ctx context.Context, therapistID, step, outcome string) error {
+func (s *Service) SetStep(ctx context.Context, therapistID, step, outcome string, actor uuid.UUID) error {
 	if !validate.OneOf(step, vetting.Steps) || !validate.OneOf(outcome, outcomes) {
 		return ErrInvalid
 	}
@@ -121,46 +125,52 @@ func (s *Service) SetStep(ctx context.Context, therapistID, step, outcome string
 			}
 			return s.store("vetting_lookup", err)
 		}
-		steps := vetting.StepStatuses{
+		before := vetting.StepStatuses{
 			Credentials:    profile.VettingCredentials,
 			CulturalReview: profile.VettingCulturalReview,
 			TrialSessions:  profile.VettingTrialSessions,
 		}
-		if !vetting.IsStepActionable(steps, step) {
+		if !vetting.IsStepActionable(before, step) {
 			return ErrStepLocked
 		}
-		steps = apply(steps, step, outcome)
-		if err := tx.Model(&model.TherapistProfile{}).Where("id = ?", profile.ID).Updates(map[string]any{
-			"vetting_credentials":     steps.Credentials,
-			"vetting_cultural_review": steps.CulturalReview,
-			"vetting_trial_sessions":  steps.TrialSessions,
-			"vetting_status":          vetting.DeriveOverallStatus(steps),
+		hasLicense, err := documents.HasLicense(tx, profile.ID)
+		if err != nil {
+			return s.store("vetting_documents", err)
+		}
+		decision := vetting.Decision{Step: step, Outcome: outcome, Actor: actor.String(), HasLicense: hasLicense}
+		if profile.VettingCredentialsBy != nil {
+			decision.CredentialsPassedBy = profile.VettingCredentialsBy.String()
+		}
+		if err := vetting.CheckDecision(before, decision); err != nil {
+			return err
+		}
+		after := vetting.Apply(before, step, outcome)
+		updates := map[string]any{
+			"vetting_credentials":     after.Credentials,
+			"vetting_cultural_review": after.CulturalReview,
+			"vetting_trial_sessions":  after.TrialSessions,
+			"vetting_status":          vetting.DeriveOverallStatus(after),
 			"updated_at":              s.now(),
-		}).Error; err != nil {
+		}
+		if step == "credentials" {
+			if outcome == vetting.StepPassed {
+				updates["vetting_credentials_by"] = actor
+			} else {
+				updates["vetting_credentials_by"] = nil
+			}
+		}
+		if err := tx.Model(&model.TherapistProfile{}).Where("id = ?", profile.ID).Updates(updates).Error; err != nil {
 			return s.store("vetting_update", err)
+		}
+		if err := tx.Create(&model.TherapistStatusLog{
+			ID: uuid.New(), TherapistID: profile.ID, FromStatus: profile.VettingStatus,
+			ToStatus: vetting.DeriveOverallStatus(after), Stage: step, Outcome: &outcome,
+			CreatedByUserID: actor, CreatedAt: s.now(),
+		}).Error; err != nil {
+			return s.store("vetting_log", err)
 		}
 		return nil
 	})
-}
-
-// apply sets one step and, when the outcome is not passed, resets later steps.
-func apply(steps vetting.StepStatuses, step, outcome string) vetting.StepStatuses {
-	switch step {
-	case "credentials":
-		steps.Credentials = outcome
-		if outcome != vetting.StepPassed {
-			steps.CulturalReview = vetting.StepPending
-			steps.TrialSessions = vetting.StepPending
-		}
-	case "culturalReview":
-		steps.CulturalReview = outcome
-		if outcome != vetting.StepPassed {
-			steps.TrialSessions = vetting.StepPending
-		}
-	case "trialSessions":
-		steps.TrialSessions = outcome
-	}
-	return steps
 }
 
 func (s *Service) store(code string, err error) error {
@@ -404,10 +414,6 @@ type CreateTherapistInput struct {
 	Timezone                string   `json:"timezone"`
 	CancellationWindowHours *int32   `json:"cancellationWindowHours"`
 	PayoutsEnabled          *bool    `json:"payoutsEnabled"`
-	VettingStatus           *string  `json:"vettingStatus"`
-	VettingCredentials      *string  `json:"vettingCredentials"`
-	VettingCulturalReview   *string  `json:"vettingCulturalReview"`
-	VettingTrialSessions    *string  `json:"vettingTrialSessions"`
 }
 
 // CreateTherapist creates an account and therapist profile.
@@ -465,28 +471,9 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 	if in.PayoutsEnabled != nil {
 		payouts = *in.PayoutsEnabled
 	}
-	vStatus := "pending"
-	if in.VettingStatus != nil && *in.VettingStatus != "" {
-		vStatus = *in.VettingStatus
-	}
-	vCred := "pending"
-	if in.VettingCredentials != nil && *in.VettingCredentials != "" {
-		vCred = *in.VettingCredentials
-	} else if vStatus == "approved" {
-		vCred = "passed"
-	}
-	vCult := "pending"
-	if in.VettingCulturalReview != nil && *in.VettingCulturalReview != "" {
-		vCult = *in.VettingCulturalReview
-	} else if vStatus == "approved" {
-		vCult = "passed"
-	}
-	vTrial := "pending"
-	if in.VettingTrialSessions != nil && *in.VettingTrialSessions != "" {
-		vTrial = *in.VettingTrialSessions
-	} else if vStatus == "approved" {
-		vTrial = "passed"
-	}
+	// A therapist created here starts unvetted like any other: the steps, the
+	// documents, and a second reviewer decide approval, never this form.
+	vStatus, vCred, vCult, vTrial := vetting.StatusPending, vetting.StepPending, vetting.StepPending, vetting.StepPending
 
 	specJSON := datatypes.JSON([]byte("[]"))
 	if len(in.Specialties) > 0 {
@@ -572,14 +559,17 @@ type UpdateTherapistInput struct {
 	LicenseRegion           *string  `json:"licenseRegion"`
 	LicenseNumber           *string  `json:"licenseNumber"`
 	PayoutsEnabled          *bool    `json:"payoutsEnabled"`
-	VettingStatus           *string  `json:"vettingStatus"`
-	VettingCredentials      *string  `json:"vettingCredentials"`
-	VettingCulturalReview   *string  `json:"vettingCulturalReview"`
-	VettingTrialSessions    *string  `json:"vettingTrialSessions"`
 }
 
 // UpdateTherapist modifies therapist profile attributes.
-func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTherapistInput) error {
+func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTherapistInput, actor uuid.UUID) error {
+	var current model.TherapistProfile
+	if err := s.db.WithContext(ctx).Where("id = ?", id).Take(&current).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return s.store("update_therapist_lookup", err)
+	}
 	updates := map[string]any{"updated_at": s.now()}
 	if in.Headline != nil {
 		updates["headline"] = in.Headline
@@ -630,70 +620,89 @@ func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTh
 	if in.PayoutsEnabled != nil {
 		updates["payouts_enabled"] = *in.PayoutsEnabled
 	}
-	if in.VettingStatus != nil {
-		updates["vetting_status"] = *in.VettingStatus
+	// Changing the licence an approval rested on sends the therapist back
+	// through vetting, as a therapist's own profile edit does.
+	reset := changed(in.LicenseCountry, current.LicenseCountry) || changed(in.LicenseRegion, current.LicenseRegion) ||
+		changed(in.LicenseNumber, current.LicenseNumber)
+	if reset {
+		updates["vetting_status"] = vetting.StatusPending
+		updates["vetting_credentials"] = vetting.StepPending
+		updates["vetting_cultural_review"] = vetting.StepPending
+		updates["vetting_trial_sessions"] = vetting.StepPending
+		updates["vetting_credentials_by"] = nil
 	}
-	if in.VettingCredentials != nil {
-		updates["vetting_credentials"] = *in.VettingCredentials
-	}
-	if in.VettingCulturalReview != nil {
-		updates["vetting_cultural_review"] = *in.VettingCulturalReview
-	}
-	if in.VettingTrialSessions != nil {
-		updates["vetting_trial_sessions"] = *in.VettingTrialSessions
-	}
-
-	res := s.db.WithContext(ctx).Model(&model.TherapistProfile{}).Where("id = ?", id).Updates(updates)
-	if res.Error != nil {
-		return s.store("update_therapist", res.Error)
-	}
-	if res.RowsAffected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Model(&model.TherapistProfile{}).Where("id = ?", id).Updates(updates)
+		if res.Error != nil {
+			return s.store("update_therapist", res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return ErrNotFound
+		}
+		if !reset {
+			return nil
+		}
+		if err := tx.Create(&model.TherapistStatusLog{
+			ID: uuid.New(), TherapistID: id, FromStatus: current.VettingStatus, ToStatus: vetting.StatusPending,
+			Stage: "licence_changed", CreatedByUserID: actor, CreatedAt: s.now(),
+		}).Error; err != nil {
+			return s.store("update_therapist_log", err)
+		}
+		return nil
+	})
 }
 
-// UpdateTherapistStatus advances lifecycle stage and records a follow-up log.
-func (s *Service) UpdateTherapistStatus(ctx context.Context, therapistID uuid.UUID, stage, toStatus string, note *string, adminID uuid.UUID) error {
+// changed reports whether a submitted optional text differs from the stored one.
+func changed(next, cur *string) bool {
+	if next == nil {
+		return false
+	}
+	return cur == nil || strings.TrimSpace(*next) != strings.TrimSpace(*cur)
+}
+
+// AddNote writes a reviewer's note to the therapist's history. It changes no
+// status: approval is derived from the vetting steps only (audit G-10).
+func (s *Service) AddNote(ctx context.Context, therapistID uuid.UUID, note string, adminID uuid.UUID) error {
+	note = strings.TrimSpace(note)
+	if note == "" || len([]rune(note)) > 2000 {
+		return ErrInvalid
+	}
 	var tp model.TherapistProfile
 	if err := s.db.WithContext(ctx).Where("id = ?", therapistID).Take(&tp).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrNotFound
 		}
-		return err
+		return s.store("note_lookup", err)
 	}
-
-	fromStatus := tp.VettingStatus
-	now := s.now()
-
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if toStatus != "" && toStatus != fromStatus {
-			if err := tx.Model(&tp).Updates(map[string]any{
-				"vetting_status": toStatus,
-				"updated_at":     now,
-			}).Error; err != nil {
-				return err
-			}
-		}
-
-		logRow := model.TherapistStatusLog{
-			ID:              uuid.New(),
-			TherapistID:     therapistID,
-			FromStatus:      fromStatus,
-			ToStatus:        toStatus,
-			Stage:           stage,
-			Note:            note,
-			CreatedByUserID: adminID,
-			CreatedAt:       now,
-		}
-		return tx.Create(&logRow).Error
-	})
+	if err := s.db.WithContext(ctx).Create(&model.TherapistStatusLog{
+		ID: uuid.New(), TherapistID: therapistID, FromStatus: tp.VettingStatus, ToStatus: tp.VettingStatus,
+		Stage: "note", Note: &note, CreatedByUserID: adminID, CreatedAt: s.now(),
+	}).Error; err != nil {
+		return s.store("note_write", err)
+	}
+	return nil
 }
 
-// GetStatusHistory returns the timeline audit trail of therapist status changes.
-func (s *Service) GetStatusHistory(ctx context.Context, therapistID uuid.UUID) ([]model.TherapistStatusLog, error) {
-	var logs []model.TherapistStatusLog
-	err := s.db.WithContext(ctx).Where("therapist_id = ?", therapistID).
-		Order("created_at DESC").Find(&logs).Error
-	return logs, err
+// HistoryEntry is one line of a therapist's vetting history.
+type HistoryEntry struct {
+	ID           uuid.UUID `json:"id"`
+	FromStatus   string    `json:"fromStatus"`
+	ToStatus     string    `json:"toStatus"`
+	Stage        string    `json:"stage"`
+	Outcome      *string   `json:"outcome"`
+	Note         *string   `json:"note"`
+	ReviewerName string    `json:"reviewerName"`
+	CreatedAt    time.Time `json:"createdAt"`
+}
+
+// GetStatusHistory returns every vetting decision, note, and reset for a
+// therapist, newest first, with the reviewer's name.
+func (s *Service) GetStatusHistory(ctx context.Context, therapistID uuid.UUID) ([]HistoryEntry, error) {
+	out := []HistoryEntry{}
+	err := s.db.WithContext(ctx).Table("therapist_status_logs AS l").
+		Select("l.id, l.from_status, l.to_status, l.stage, l.outcome, l.note, u.name AS reviewer_name, l.created_at").
+		Joins(`JOIN "user" AS u ON u.id = l.created_by_user_id`).
+		Where("l.therapist_id = ?", therapistID).
+		Order("l.created_at DESC, l.id").Scan(&out).Error
+	return out, err
 }

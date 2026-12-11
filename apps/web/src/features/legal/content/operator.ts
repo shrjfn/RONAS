@@ -18,6 +18,18 @@ export const OPERATOR = {
   dpo: null as string | null,
   /** the hosting provider and region of the servers */
   hosting: null as string | null,
+  /** where clients and therapists write for help and complaints */
+  supportEmail: null as string | null,
+};
+
+/**
+ * The named clinician responsible for clinical governance (audit G-14, G-21).
+ * Published on the contact page; set only with that person's agreement.
+ */
+export const CLINICAL_LEAD = {
+  name: null as string | null,
+  /** profession, licence, and where it is held */
+  credentials: null as string | null,
 };
 
 /**
@@ -38,4 +50,6 @@ export const OPEN_DECISIONS = {
   refundPolicy: null as string | null,
   /** liability, governing law, and venue: counsel to write */
   liabilityAndLaw: null as string | null,
+  /** the support answer time the team commits to, e.g. "two working days" */
+  supportResponseTime: null as string | null,
 };

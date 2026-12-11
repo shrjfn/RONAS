@@ -71,7 +71,6 @@ export function TherapistsManager() {
   const [formLicenseNumber, setFormLicenseNumber] = useState("");
   const [formCancelHours, setFormCancelHours] = useState(24);
   const [formPayouts, setFormPayouts] = useState(false);
-  const [formVettingStatus, setFormVettingStatus] = useState("pending");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -156,7 +155,6 @@ export function TherapistsManager() {
           licenseNumber: formLicenseNumber || undefined,
           cancellationWindowHours: formCancelHours,
           payoutsEnabled: formPayouts,
-          vettingStatus: formVettingStatus,
         },
       });
       if (res.ok) {
@@ -199,7 +197,6 @@ export function TherapistsManager() {
             licenseNumber: formLicenseNumber || null,
             cancellationWindowHours: formCancelHours,
             payoutsEnabled: formPayouts,
-            vettingStatus: formVettingStatus,
           },
         }
       );
@@ -236,7 +233,6 @@ export function TherapistsManager() {
     setFormLicenseNumber(tItem.licenseNumber || "");
     setFormCancelHours(tItem.cancellationWindowHours ?? 24);
     setFormPayouts(tItem.payoutsEnabled);
-    setFormVettingStatus(tItem.vettingStatus);
     setErrorMsg(null);
   };
 
@@ -259,7 +255,6 @@ export function TherapistsManager() {
     setFormLicenseNumber("");
     setFormCancelHours(24);
     setFormPayouts(false);
-    setFormVettingStatus("pending");
     setErrorMsg(null);
   };
 
@@ -680,7 +675,7 @@ export function TherapistsManager() {
               {/* Rates, Payouts & Vetting */}
               <div className="space-y-3 border-b border-line pb-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
-                  {t("rateLabel")} & {t("vettingStatus")}
+                  {t("rateLabel")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -705,19 +700,6 @@ export function TherapistsManager() {
                       <option value="EUR">EUR (€)</option>
                       <option value="GBP">GBP (£)</option>
                       <option value="CAD">CAD ($)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">{t("vettingStatus")}</label>
-                    <select
-                      value={formVettingStatus}
-                      onChange={(e) => setFormVettingStatus(e.target.value)}
-                      className="input w-full text-sm font-semibold"
-                    >
-                      <option value="pending">{t("statusPending")}</option>
-                      <option value="in_review">{t("statusInReview")}</option>
-                      <option value="approved">{t("statusApproved")}</option>
-                      <option value="rejected">{t("statusRejected")}</option>
                     </select>
                   </div>
                 </div>
@@ -966,7 +948,7 @@ export function TherapistsManager() {
               {/* Rates, Payouts & Vetting */}
               <div className="space-y-3 border-b border-line pb-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
-                  {t("rateLabel")} & {t("vettingStatus")}
+                  {t("rateLabel")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -991,19 +973,6 @@ export function TherapistsManager() {
                       <option value="EUR">EUR (€)</option>
                       <option value="GBP">GBP (£)</option>
                       <option value="CAD">CAD ($)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">{t("vettingStatus")}</label>
-                    <select
-                      value={formVettingStatus}
-                      onChange={(e) => setFormVettingStatus(e.target.value)}
-                      className="input w-full text-sm font-semibold"
-                    >
-                      <option value="pending">{t("statusPending")}</option>
-                      <option value="in_review">{t("statusInReview")}</option>
-                      <option value="approved">{t("statusApproved")}</option>
-                      <option value="rejected">{t("statusRejected")}</option>
                     </select>
                   </div>
                 </div>

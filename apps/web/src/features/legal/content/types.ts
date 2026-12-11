@@ -14,4 +14,4 @@ export type LegalDoc = {
   sections: LegalSection[];
 };
 
-export type LegalSlug = "privacy" | "terms" | "imprint";
+export type LegalSlug = "privacy" | "terms" | "imprint" | "contact";

@@ -202,7 +202,8 @@
       "legal": "Legal",
       "privacy": "Privacy",
       "terms": "Terms",
-      "imprint": "Imprint"
+      "imprint": "Imprint",
+      "contact": "Contact"
     },
     "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number."
   },
@@ -740,7 +741,8 @@
       "marketing": "Marketing",
       "landing": "Landing page",
       "blog": "Blog",
-      "safety": "Safety follow-ups"
+      "safety": "Safety follow-ups",
+      "audit": "Audit log"
     },
     "openInNewTab": "Open in a new tab",
     "backToDashboard": "Back to dashboard",
@@ -910,7 +912,6 @@
       "cancellationWindowHours": "Free Cancellation Window (Hours)",
       "create": "Create Therapist",
       "editTherapist": "Edit Therapist Profile",
-      "vettingStatus": "Vetting Status",
       "enablePayouts": "Enable Stripe Connect payouts",
       "save": "Save Changes",
       "therapistDetails": "Therapist Profile Details",
@@ -923,12 +924,19 @@
       "stepsHeading": "Vetting Stages Pipeline",
       "addStatusNote": "Add Administrative Follow-up Note",
       "notePlaceholder": "Enter follow-up details or feedback...",
-      "approveForPlatform": "Approve for Platform",
-      "markInReview": "Mark In Review",
-      "rejectTherapist": "Reject Application",
       "statusTimeline": "Lifecycle Audit Timeline",
       "noHistory": "No status transitions recorded yet.",
-      "selectTherapistPrompt": "Select a therapist from the queue to review credentials and update status."
+      "selectTherapistPrompt": "Select a therapist from the queue to review credentials and update status.",
+      "errorDocumentsRequired": "Credentials cannot pass without a licence document on file.",
+      "errorSecondReviewer": "A second reviewer must approve: the person who passed credentials cannot give final approval.",
+      "errorStepLocked": "Earlier steps must pass first.",
+      "errorAction": "That did not work. Try again.",
+      "documentsHeading": "Documents",
+      "statusDerivedNote": "Approval comes only from the three steps above. Notes are kept in the history.",
+      "addNote": "Add note",
+      "byReviewer": "By {name}",
+      "historyNote": "Note",
+      "historyLicenceChanged": "Licence changed — vetting restarted"
     },
     "sessions": {
       "eyebrow": "Platform Orders",
@@ -1324,6 +1332,25 @@
       "errorClosed": "Someone already closed this follow-up.",
       "errorForbidden": "Your role needs the safety:manage permission.",
       "errorGeneric": "That did not work. Try again."
+    },
+    "audit": {
+      "title": "Audit log",
+      "description": "Every admin change, every vetting document opened, and every read of a client's records by staff or a therapist. Records are named by id; nothing that was submitted is kept here.",
+      "forbidden": "You need the audit:read permission to see this log.",
+      "error": "The log could not be loaded.",
+      "empty": "Nothing recorded yet.",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "record": "Record",
+      "older": "Older entries",
+      "action": {
+        "messagesRead": "Read care-team messages",
+        "progressView": "Viewed shared progress",
+        "settingsUpdate": "Changed payment settings",
+        "documentRead": "Opened a vetting document",
+        "other": "Other"
+      }
     }
   },
   "Progress": {
@@ -1613,6 +1640,44 @@
       "error": "That did not work. Try again.",
       "consentNeeded": "You need to give consent to the processing of your health information first.",
       "consentNeededLink": "Open your data settings"
+    }
+  },
+  "Vetting": {
+    "documents": {
+      "heading": "Verification documents",
+      "intro": "Upload your professional licence and the other documents we review before you can see clients. Files are encrypted, and only the vetting team opens them.",
+      "lockedIntro": "Your credentials have been reviewed. You can add documents; to replace one that was reviewed, write to support.",
+      "needLicense": "Upload your professional licence: we cannot review your credentials without it.",
+      "empty": "No documents yet.",
+      "remove": "Remove",
+      "kindLabel": "Document type",
+      "fileLabel": "File",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "hint": "PDF, JPEG, or PNG, up to 5 MB each.",
+      "uploaded": "Uploaded.",
+      "error": "That did not work. Try again.",
+      "errorTooLarge": "That file is larger than 5 MB.",
+      "errorType": "Upload a PDF, JPEG, or PNG file.",
+      "errorTooMany": "You have reached the limit of 20 documents. Remove one first.",
+      "errorLocked": "Documents your credentials were reviewed on cannot be removed. Write to support.",
+      "errorNoProfile": "Finish your therapist profile first.",
+      "kind": {
+        "license": "Professional licence",
+        "identity": "Identity document",
+        "qualification": "Qualification",
+        "insurance": "Liability insurance",
+        "other": "Other"
+      },
+      "status": {
+        "pending": "Not reviewed yet",
+        "in_review": "In review",
+        "approved": "Approved",
+        "rejected": "Not approved"
+      },
+      "reviewEmpty": "The therapist has not uploaded any documents.",
+      "open": "Download",
+      "auditedNote": "Each download is recorded in the audit log."
     }
   }
 }

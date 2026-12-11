@@ -21,6 +21,7 @@ import { BookingList } from "@/features/booking/components/booking-list";
 import { CalendarFeedLink } from "@/features/booking/components/calendar-feed-link";
 import { PayoutOnboardingButton } from "@/features/payments/components/billing-buttons";
 import { CalendarConnections } from "@/features/calendar-sync/components/calendar-connections";
+import { TherapistDocuments } from "@/features/vetting/components/therapist-documents";
 import { loadCalendarPanel } from "@/features/calendar-sync/server";
 
 export default async function DashboardPage() {
@@ -61,6 +62,20 @@ export default async function DashboardPage() {
       ? earningsRes
       : { deliveredCents: 0, upcomingCents: 0, currency: "USD" };
     const tPayments = await getTranslations("Payments");
+    const tVetting = await getTranslations("Vetting.documents");
+    const documentsCard = (
+      <section className="card p-6" id="vetting-documents">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="display text-xl font-semibold">{tVetting("heading")}</h2>
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-medium ring-1 ring-line">
+            {tVetting(`status.${profile.vettingStatus}`)}
+          </span>
+        </div>
+        <div className="mt-4">
+          <TherapistDocuments locked={profile.vettingCredentials === "passed"} />
+        </div>
+      </section>
+    );
     const money = (cents: number) =>
       new Intl.NumberFormat(locale, { style: "currency", currency: earnings.currency }).format(
         cents / 100
@@ -79,6 +94,8 @@ export default async function DashboardPage() {
           <Stat label={tPayments("earningsDelivered")} value={money(earnings.deliveredCents)} />
           <Stat label={tPayments("earningsUpcoming")} value={money(earnings.upcomingCents)} />
         </div>
+
+        {profile.vettingStatus !== "approved" && documentsCard}
 
         {!profile.payoutsEnabled && (
           <section className="card p-6">
@@ -105,6 +122,8 @@ export default async function DashboardPage() {
           </div>
           {calendar}
         </section>
+
+        {profile.vettingStatus === "approved" && documentsCard}
       </div>
     );
   }

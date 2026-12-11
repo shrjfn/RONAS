@@ -92,14 +92,19 @@ func testAdminOverview(t *testing.T, e *env) {
 }
 
 func testSetVettingStep(t *testing.T, e *env) {
-	admin := e.admin()
+	admin, second := e.admin(), e.admin()
 	_, profile := e.seedTherapist(therapistSpec{status: "pending"})
 	if err := e.db.Exec("UPDATE therapist_profiles SET vetting_credentials = 'pending', vetting_cultural_review = 'pending', vetting_trial_sessions = 'pending' WHERE id = ?", profile.ID).Error; err != nil {
 		t.Fatal(err)
 	}
+	e.licenseDocument(profile.ID)
 	path := "/api/v1/admin/therapists/" + profile.ID.String() + "/vetting"
 	set := func(step, outcome string) response {
 		return e.do(http.MethodPost, path, admin.token, map[string]any{"step": step, "outcome": outcome})
+	}
+	// approve is the second reviewer's decision on the last step.
+	approve := func(outcome string) response {
+		return e.do(http.MethodPost, path, second.token, map[string]any{"step": "trialSessions", "outcome": outcome})
 	}
 	state := func() [4]string {
 		var row [4]string
@@ -145,7 +150,8 @@ func testSetVettingStep(t *testing.T, e *env) {
 		e.expectError(set("trialSessions", "passed"), http.StatusConflict, "step_locked", "still locked")
 		e.expectOK(set("culturalReview", "passed"), "culturalReview")
 		expect([4]string{"passed", "passed", "pending", "in_review"}, "two passed")
-		e.expectOK(set("trialSessions", "passed"), "trialSessions")
+		e.expectError(set("trialSessions", "passed"), http.StatusConflict, "second_reviewer_required", "one reviewer alone")
+		e.expectOK(approve("passed"), "trialSessions")
 		expect([4]string{"passed", "passed", "passed", "approved"}, "all passed")
 	})
 
@@ -155,7 +161,7 @@ func testSetVettingStep(t *testing.T, e *env) {
 		e.expectError(set("trialSessions", "passed"), http.StatusConflict, "step_locked", "behind a failed step")
 
 		e.expectOK(set("culturalReview", "passed"), "retry")
-		e.expectOK(set("trialSessions", "passed"), "approve again")
+		e.expectOK(approve("passed"), "approve again")
 		expect([4]string{"passed", "passed", "passed", "approved"}, "approved again")
 
 		e.expectOK(set("credentials", "pending"), "re-open the first step")
@@ -163,7 +169,7 @@ func testSetVettingStep(t *testing.T, e *env) {
 
 		e.expectOK(set("credentials", "passed"), "pass first")
 		e.expectOK(set("culturalReview", "passed"), "pass second")
-		e.expectOK(set("trialSessions", "passed"), "pass third")
+		e.expectOK(approve("passed"), "pass third")
 		e.expectOK(set("credentials", "failed"), "fail the first step")
 		expect([4]string{"failed", "pending", "pending", "rejected"}, "first failed resets the rest")
 	})
@@ -193,6 +199,7 @@ func testSetVettingStepConcurrentWrites(t *testing.T, e *env) {
 	if err := e.db.Exec("UPDATE therapist_profiles SET vetting_credentials = 'pending', vetting_cultural_review = 'pending', vetting_trial_sessions = 'pending' WHERE id = ?", profile.ID).Error; err != nil {
 		t.Fatal(err)
 	}
+	e.licenseDocument(profile.ID)
 	path := "/api/v1/admin/therapists/" + profile.ID.String() + "/vetting"
 	done := make(chan response, 6)
 	for i := 0; i < 6; i++ {

@@ -14,12 +14,14 @@ import (
 	"github.com/ronas/api/internal/account"
 	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/admin"
+	"github.com/ronas/api/internal/audit"
 	"github.com/ronas/api/internal/auth"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/calendar"
 	"github.com/ronas/api/internal/care"
 	"github.com/ronas/api/internal/consent"
+	"github.com/ronas/api/internal/documents"
 	"github.com/ronas/api/internal/domain/messaging"
 	"github.com/ronas/api/internal/email"
 	"github.com/ronas/api/internal/groups"
@@ -218,6 +220,8 @@ func run() int {
 	handler := httpserver.New(log, db, httpserver.Options{
 		CORSOrigin: cfg.APICorsOrigin,
 		Mount: func(r *gin.Engine) {
+			// Registered first so it wraps every admin route below (audit G-17).
+			r.Use(audit.Mutations(db.Gorm(), log, nil))
 			identityHandler.Mount(r)
 			account.NewHandler(profiles, parse, consents.RequireHealthData()).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
@@ -227,6 +231,8 @@ func run() int {
 			consent.NewHandler(consents, parse).Mount(r)
 			privacy.NewHandler(privacy.New(db.Gorm(), cipher, consents, identity, log, nil), parse, cfg.SecureCookies()).Mount(r)
 			safety.NewHandler(safetySvc, parse, aclService).Mount(r)
+			documents.NewHandler(documents.New(db.Gorm(), cipher, log, nil), parse, aclService).Mount(r)
+			audit.NewHandler(db.Gorm(), parse, aclService).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			payments.NewHandler(pay, adminSettings, registry, parse, aclService).Mount(r)
 			calendar.NewHandler(cal, parse, cfg.SecureCookies()).Mount(r)

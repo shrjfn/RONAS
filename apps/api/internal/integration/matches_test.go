@@ -459,6 +459,7 @@ func testSelectionRequiresApprovalAtTheMoment(t *testing.T, e *env) {
 	e.reset()
 	th, row := e.seedTherapist(therapistSpec{})
 	admin := e.admin()
+	e.credentialsPassedBy(row.ID, e.admin())
 	client := e.intakeClient(nil)
 	path := "/api/v1/matches/selection"
 

@@ -59,6 +59,7 @@ var all = []migration{
 	{"00008", "care permissions", addCarePermissions},
 	{"00009", "safety follow-ups", addSafetyFollowUps},
 	{"00010", "consent events", addConsentEvents},
+	{"00011", "vetting documents and admin audit", addVettingDocumentsAndAudit},
 }
 
 // Version identifies one migration.

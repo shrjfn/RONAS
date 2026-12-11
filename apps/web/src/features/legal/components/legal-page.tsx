@@ -32,7 +32,7 @@ export async function LegalPage({ locale, slug }: { locale: Locale; slug: LegalS
     <>
       <SiteHeader locale={locale} variant="solid" user={user} />
       <main className="mx-auto max-w-3xl px-5 pb-20 pt-28 sm:px-8 lg:pt-32">
-        {!LEGAL_REVIEWED && (
+        {!LEGAL_REVIEWED && slug !== "contact" && (
           <p role="note" className="mb-8 rounded-card border border-line bg-gold-soft p-4 text-sm text-gold-ink">
             {t("draft")}
           </p>

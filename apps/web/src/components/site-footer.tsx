@@ -95,6 +95,9 @@ export async function SiteFooter({ locale }: { locale: string }) {
             </Link>
           </p>
           <nav aria-label={t("footer.legal")} className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <Link href="/contact" className="transition-colors hover:text-white">
+              {t("footer.contact")}
+            </Link>
             <Link href="/privacy" className="transition-colors hover:text-white">
               {t("footer.privacy")}
             </Link>

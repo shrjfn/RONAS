@@ -23,11 +23,13 @@ import (
 	"github.com/ronas/api/internal/account"
 	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/admin"
+	"github.com/ronas/api/internal/audit"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/calendar"
 	"github.com/ronas/api/internal/care"
 	"github.com/ronas/api/internal/consent"
+	"github.com/ronas/api/internal/documents"
 	"github.com/ronas/api/internal/domain/matching"
 	"github.com/ronas/api/internal/domain/messaging"
 	"github.com/ronas/api/internal/fakes"
@@ -250,6 +252,7 @@ func buildEnv(t *testing.T, real bool) *env {
 			t.Fatal(err)
 		}
 		e.routers[name] = httpserver.New(log, db, httpserver.Options{Mount: func(r *gin.Engine) {
+			r.Use(audit.Mutations(db.Gorm(), log, e.clock.Now))
 			account.NewHandler(profiles, parse, e.consents.RequireHealthData()).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
 			admin.NewHandler(queue, parse, perms).Mount(r)
@@ -259,6 +262,8 @@ func buildEnv(t *testing.T, real bool) *env {
 			consent.NewHandler(e.consents, parse).Mount(r)
 			privacy.NewHandler(privacy.New(db.Gorm(), cipher, e.consents, dbPasswords{db.Gorm()}, log, e.clock.Now), parse, false).Mount(r)
 			safety.NewHandler(e.safety, parse, perms).Mount(r)
+			documents.NewHandler(documents.New(db.Gorm(), cipher, log, e.clock.Now), parse, perms).Mount(r)
+			audit.NewHandler(db.Gorm(), parse, perms).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			if payHandler != nil {
 				payHandler.Mount(r)

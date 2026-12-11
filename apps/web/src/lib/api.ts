@@ -30,6 +30,8 @@ export type ApiInit = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** JSON request body */
   json?: unknown;
+  /** multipart body (a file upload); the browser sets its Content-Type */
+  form?: FormData;
   /** `fa` or `en`. Defaults to the page language in the browser. */
   locale?: string;
   /** Overrides the in-memory access token (the two-factor challenge token). */
@@ -81,6 +83,8 @@ async function send(path: string, init: ApiInit): Promise<Response> {
   if (init.json !== undefined) {
     headers["Content-Type"] = "application/json";
     request.body = JSON.stringify(init.json);
+  } else if (init.form !== undefined) {
+    request.body = init.form;
   }
 
   if (isBrowser) {
@@ -171,6 +175,27 @@ export async function apiFetch<T = object>(path: string, init: ApiInit = {}): Pr
       }
     }
     return out;
+  } catch {
+    return { ok: false, error: "network", status: 0 };
+  }
+}
+
+/**
+ * A file from the API (a vetting document), as a Blob, refreshing an expired
+ * access token once like apiFetch. A JSON error answer becomes an ApiFailure.
+ */
+export async function apiBlob(path: string): Promise<ApiResult<{ blob: Blob; fileName: string | null }>> {
+  try {
+    let res = await send(path, {});
+    if (isBrowser && res.status === 401 && (await refreshSession())) {
+      res = await send(path, {});
+    }
+    if (!res.ok) return parse(res) as Promise<ApiFailure>;
+    const disposition = res.headers.get("Content-Disposition") ?? "";
+    const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    const plain = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+    const fileName = star ? decodeURIComponent(star) : (plain ?? null);
+    return { ok: true, blob: await res.blob(), fileName };
   } catch {
     return { ok: false, error: "network", status: 0 };
   }
