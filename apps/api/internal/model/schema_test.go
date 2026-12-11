@@ -204,6 +204,7 @@ ORDER BY table_name`).Scan(&tables).Error; err != nil {
 		"timestamptz": "timestamptz",
 		"jsonb":       "jsonb",
 		"integer":     "int4",
+		"bigint":      "int8",
 		"text":        "text",
 		"date":        "date",
 	}

@@ -31,6 +31,10 @@ var (
 	ErrInvalid = errors.New("invalid")
 	// ErrStepLocked means an earlier step has not passed.
 	ErrStepLocked = errors.New("step_locked")
+	// ErrUpcoming means the account still has a session ahead.
+	ErrUpcoming = errors.New("has_upcoming_sessions")
+	// ErrNotSupported means no erasure is wired in.
+	ErrNotSupported = errors.New("not_supported")
 	// ErrStore is a database failure. It carries no cause.
 	ErrStore = errors.New("admin store")
 )
@@ -45,7 +49,18 @@ type Service struct {
 	acl      *acl.Service
 	registry *billing.Registry
 	ledger   billing.GiftLedger
+	eraser   AccountEraser
 }
+
+// AccountEraser erases an account's personal data and keeps the records law
+// or other people rely on. privacy.Service implements it.
+type AccountEraser interface {
+	EraseAccount(ctx context.Context, userID uuid.UUID) error
+}
+
+// SetEraser binds the erasure DELETE /admin/users/:id runs. Without one, the
+// route refuses rather than hard-deleting rows.
+func (s *Service) SetEraser(e AccountEraser) { s.eraser = e }
 
 // NewService binds the database.
 func NewService(gdb *gorm.DB, log *slog.Logger) (*Service, error) {

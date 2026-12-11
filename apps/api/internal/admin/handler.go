@@ -274,6 +274,8 @@ func (h *Handler) deleteUser(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusForbidden, "protected_account")
 	case errors.Is(err, ErrNotFound):
 		httpserver.WriteError(c, http.StatusNotFound, "not_found")
+	case errors.Is(err, ErrUpcoming):
+		httpserver.WriteError(c, http.StatusConflict, "has_upcoming_sessions")
 	default:
 		httpserver.Internal(c, "admin_failed")
 	}

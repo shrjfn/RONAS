@@ -121,7 +121,7 @@ func run() int {
 	creds := billing.NewStore(db.Gorm(), cipher, billing.Env{
 		StripeSecretKey: cfg.StripeSecretKey, StripeWebhookSecret: cfg.StripeWebhookSecret, StripeCareProductID: cfg.StripeCareProductID,
 		PayPalClientID: cfg.PayPalClientID, PayPalClientSecret: cfg.PayPalClientSecret, PayPalWebhookID: cfg.PayPalWebhookID, PayPalEnv: cfg.PayPalEnv,
-		ManualEmail: cfg.ManualPaymentEmail, ManualWhatsApp: cfg.ManualPaymentWhatsApp, ManualDetails: cfg.ManualPaymentDetails,
+		ManualEmail: cfg.ManualPaymentEmail, ManualDetails: cfg.ManualPaymentDetails,
 	})
 	// Outside production an enabled gateway with no credentials falls back to dev,
 	// which confirms without a charge, as the current app does with no Stripe key.
@@ -214,6 +214,8 @@ func run() int {
 	go runSchedule(ctx, log, reminderSvc)
 
 	identity.SetMailer(notifier, cfg.AppBaseURL)
+	eraser := privacy.New(db.Gorm(), cipher, consents, identity, log, nil)
+	vettingAdmin.SetEraser(eraser)
 	identityHandler := auth.NewHandler(identity, cfg.SecureCookies())
 	parse := identityHandler.Parser()
 	log.Info("listening", slog.String("addr", cfg.HTTPAddr))
@@ -229,7 +231,7 @@ func run() int {
 			bookings.NewHandler(scheduling, parse).Mount(r)
 			care.NewHandler(careSvc, parse, aclService, consents.RequireHealthData()).Mount(r)
 			consent.NewHandler(consents, parse).Mount(r)
-			privacy.NewHandler(privacy.New(db.Gorm(), cipher, consents, identity, log, nil), parse, cfg.SecureCookies()).Mount(r)
+			privacy.NewHandler(eraser, parse, cfg.SecureCookies()).Mount(r)
 			safety.NewHandler(safetySvc, parse, aclService).Mount(r)
 			documents.NewHandler(documents.New(db.Gorm(), cipher, log, nil), parse, aclService).Mount(r)
 			audit.NewHandler(db.Gorm(), parse, aclService).Mount(r)

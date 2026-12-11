@@ -48,7 +48,6 @@ type Config struct {
 	MicrosoftClientID     string
 	MicrosoftClientSecret string
 	ManualPaymentEmail    string
-	ManualPaymentWhatsApp string
 	ManualPaymentDetails  string
 	SupportEmail          string
 	// SafetyAlertEmail and SafetyAlertPhone receive the crisis-flag alert.
@@ -102,7 +101,6 @@ func Load() (Config, error) {
 		MicrosoftClientID:        os.Getenv("MICROSOFT_CLIENT_ID"),
 		MicrosoftClientSecret:    os.Getenv("MICROSOFT_CLIENT_SECRET"),
 		ManualPaymentEmail:       strings.TrimSpace(os.Getenv("MANUAL_PAYMENT_EMAIL")),
-		ManualPaymentWhatsApp:    strings.TrimSpace(os.Getenv("MANUAL_PAYMENT_WHATSAPP")),
 		ManualPaymentDetails:     os.Getenv("MANUAL_PAYMENT_DETAILS"),
 		SupportEmail:             strings.TrimSpace(os.Getenv("SUPPORT_EMAIL")),
 		SafetyAlertEmail:         strings.TrimSpace(os.Getenv("SAFETY_ALERT_EMAIL")),
@@ -184,7 +182,6 @@ func (c Config) Secrets() []string {
 		c.GoogleClientSecret,
 		c.MicrosoftClientSecret,
 		c.ManualPaymentEmail,
-		c.ManualPaymentWhatsApp,
 		c.ManualPaymentDetails,
 		c.SupportEmail,
 		c.SafetyAlertEmail,

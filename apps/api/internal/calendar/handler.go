@@ -41,7 +41,9 @@ func (h *Handler) Mount(r *gin.Engine) {
 	// here as on every therapist route.
 	access := authz.RequireParticipant(h.parse)
 	mutable := authz.RequireUnprotected(h.parse)
+	v1.GET("/feed-token", access, h.feedStatus)
 	v1.POST("/feed-token", access, mutable, h.feedToken)
+	v1.DELETE("/feed-token", access, mutable, h.revokeFeed)
 	v1.GET("/connections", access, h.connections)
 	v1.DELETE("/connections/:provider", access, mutable, h.disconnect)
 
@@ -50,9 +52,29 @@ func (h *Handler) Mount(r *gin.Engine) {
 	r.GET("/api/calendar-sync/:provider/callback", h.callback)
 }
 
+func (h *Handler) feedStatus(c *gin.Context) {
+	p, _ := authz.Current(c)
+	active, err := h.svc.FeedActive(c.Request.Context(), p.UserID)
+	if err != nil {
+		httpserver.Internal(c, "calendar_failed")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "active": active})
+}
+
+func (h *Handler) revokeFeed(c *gin.Context) {
+	p, _ := authz.Current(c)
+	if err := h.svc.RevokeFeedToken(c.Request.Context(), p.UserID); err != nil {
+		httpserver.Internal(c, "calendar_failed")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// feedToken makes a new feed address and returns its token once.
 func (h *Handler) feedToken(c *gin.Context) {
 	p, _ := authz.Current(c)
-	token, err := h.svc.FeedToken(c.Request.Context(), p.UserID)
+	token, err := h.svc.NewFeedToken(c.Request.Context(), p.UserID)
 	switch err {
 	case nil:
 		c.JSON(http.StatusOK, gin.H{"ok": true, "token": token})

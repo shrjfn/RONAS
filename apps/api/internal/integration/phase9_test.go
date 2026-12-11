@@ -920,42 +920,64 @@ func testFeedToken(t *testing.T, e *env, x *p9) {
 	a, b := e.client(), e.client()
 	for name, token := range map[string]string{"anonymous": "", "garbage": "nope"} {
 		e.expectError(e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", token, nil), http.StatusUnauthorized, "unauthorized", name)
+		e.expectError(e.call(p9Router, http.MethodGet, "/api/v1/calendar/feed-token", token, nil), http.StatusUnauthorized, "unauthorized", name)
+	}
+	status := func(who person) bool {
+		res := e.call(p9Router, http.MethodGet, "/api/v1/calendar/feed-token", who.token, nil)
+		e.expectOK(res, "status")
+		return res.body["active"] == true
+	}
+	feedCode := func(token string) int { return e.raw(p9Router, http.MethodGet, "/api/calendar/"+token, nil).Code }
+	if status(a) {
+		t.Fatal("a new account has a feed")
 	}
 	first := e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", a.token, nil)
 	e.expectOK(first, "first call")
 	token, _ := first.body["token"].(string)
-	if len(token) != 48 || strings.Trim(token, "0123456789abcdef") != "" {
+	if len(token) != 64 || strings.Trim(token, "0123456789abcdef") != "" {
 		t.Fatalf("token: %q", token)
 	}
 	e.track(token)
-	if again := e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", a.token, nil); again.body["token"] != token {
-		t.Fatalf("a second call returned a different token: %s", again.raw)
+	row := e.userRow(a.id)
+	if row.CalendarToken != nil || row.CalendarTokenHash == nil || *row.CalendarTokenHash != calendar.FeedHash(token) {
+		t.Fatal("only the token's hash is stored")
 	}
-	if stored := e.userRow(a.id).CalendarToken; stored == nil || *stored != token {
-		t.Fatal("the token is stored on the user")
+	if !status(a) || feedCode(token) != http.StatusOK {
+		t.Fatal("the new feed does not work")
+	}
+
+	// A second call replaces the address; the old one stops working.
+	again := e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", a.token, nil)
+	e.expectOK(again, "rotate")
+	rotated := again.body["token"].(string)
+	e.track(rotated)
+	if rotated == token || feedCode(token) != http.StatusNotFound || feedCode(rotated) != http.StatusOK {
+		t.Fatal("rotation did not retire the old address")
 	}
 	other := e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", b.token, nil)
-	if other.body["token"] == token || other.body["token"] == nil {
+	if other.body["token"] == rotated || other.body["token"] == nil {
 		t.Fatal("each user has their own token")
 	}
 
-	// Simultaneous first calls settle on one token.
-	c := e.client()
-	var wg sync.WaitGroup
-	tokens := make([]string, 8)
-	for i := range tokens {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			res := e.call(p9Router, http.MethodPost, "/api/v1/calendar/feed-token", c.token, nil)
-			tokens[i], _ = res.body["token"].(string)
-		}()
+	// Turning it off.
+	e.expectOK(e.call(p9Router, http.MethodDelete, "/api/v1/calendar/feed-token", a.token, nil), "revoke")
+	if status(a) || feedCode(rotated) != http.StatusNotFound {
+		t.Fatal("a revoked feed still works")
 	}
-	wg.Wait()
-	for _, got := range tokens {
-		if got == "" || got != tokens[0] {
-			t.Fatalf("racing first calls returned %v", tokens)
-		}
+
+	// A token from before migration 00012, hashed in place, still opens its feed.
+	legacy := strings.Repeat("ab", 24)
+	e.track(legacy)
+	if err := e.db.Exec(`UPDATE "user" SET calendar_token = ?, calendar_token_hash = NULL WHERE id = ?`, legacy, b.id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := e.db.Exec(`UPDATE "user"
+		SET calendar_token_hash = encode(sha256(convert_to(calendar_token, 'UTF8')), 'hex'), calendar_token = NULL
+		WHERE calendar_token IS NOT NULL`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if feedCode(legacy) != http.StatusOK {
+		t.Fatal("the migrated legacy token does not open its feed")
 	}
 }
 

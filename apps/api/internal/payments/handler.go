@@ -150,8 +150,7 @@ func (h *Handler) gateways(c *gin.Context) {
 func quoteBody(q ManualQuote) gin.H {
 	return gin.H{
 		"ok": true, "kind": q.Kind, "reference": q.Reference, "amountCents": q.AmountCents, "currency": q.Currency,
-		"itemKey": q.ItemKey, "email": q.Email, "whatsapp": q.WhatsApp, "details": q.Details,
-		"mailto": q.Mailto, "whatsappUrl": q.WhatsAppLink,
+		"itemKey": q.ItemKey, "email": q.Email, "details": q.Details, "mailto": q.Mailto,
 	}
 }
 

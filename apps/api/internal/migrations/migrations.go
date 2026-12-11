@@ -60,6 +60,8 @@ var all = []migration{
 	{"00009", "safety follow-ups", addSafetyFollowUps},
 	{"00010", "consent events", addConsentEvents},
 	{"00011", "vetting documents and admin audit", addVettingDocumentsAndAudit},
+	{"00012", "calendar token hash", hashCalendarTokens},
+	{"00013", "two-factor last step", addTOTPLastStep},
 }
 
 // Version identifies one migration.

@@ -11,9 +11,8 @@ import { CopyReference } from "@/features/payments/components/copy-reference";
 /**
  * Landing step right after a booking is made. The slot is held either way;
  * what varies is the payment story. Without a Stripe checkout the booking is
- * still unpaid, and settling it is a human conversation — so this page says
- * exactly that: payment happens over email or WhatsApp, with the prefilled
- * drafts and the reference to quote. Credit-covered and gift-paid bookings
+ * still unpaid, so this page shows the bank details and the reference to quote
+ * on the transfer (audit F-23), with an email draft for questions. Credit-covered and gift-paid bookings
  * see a plain confirmation instead.
  */
 export default async function BookingConfirmedPage({
@@ -71,7 +70,7 @@ export default async function BookingConfirmedPage({
   const unpaid = booking.paymentStatus === "unpaid";
   // A session bought inside an unpaid package is quoted as the package, so the
   // client is asked for what they actually owe.
-  // The API composes the quote and the email / WhatsApp drafts: reference,
+  // The API composes the quote and the email draft: reference,
   // item and amount only, never the therapist or the session time.
   const quoteRes = unpaid
     ? await apiFetch<ManualQuote>(`/api/v1/bookings/${encodeURIComponent(booking.id)}/manual-payment`, {
@@ -141,20 +140,23 @@ export default async function BookingConfirmedPage({
             </div>
             <p className="mt-3 text-sm text-mist">{tManual("referenceHint")}</p>
 
+            <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-mist">
+              {tManual("detailsHeading")}
+            </h3>
+            {quote.details ? (
+              <p dir="auto" className="mt-3 whitespace-pre-line text-sm select-all">
+                {quote.details}
+              </p>
+            ) : (
+              <p className="mt-3 text-sm">{tManual("detailsMissing")}</p>
+            )}
+
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href={quote.mailto}
-                className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
-              >
-                {tManual("emailCta")}
-              </a>
-              <a
-                href={quote.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="rounded-full border border-line bg-canvas px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
               >
-                {tManual("whatsappCta")}
+                {tManual("emailCta")}
               </a>
             </div>
 

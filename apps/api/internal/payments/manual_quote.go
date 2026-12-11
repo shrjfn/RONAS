@@ -12,20 +12,19 @@ import (
 	"gorm.io/gorm"
 )
 
-// ManualQuote is what a client needs to pay by bank transfer. The links carry a
+// ManualQuote is what a client needs to pay by bank transfer: the bank details
+// and the reference, shown in the app, and an email link for questions. It carries a
 // reference and, when there is an amount, integer minor units and currency. They
 // carry no name, no session time, and nothing from the client's record.
 type ManualQuote struct {
-	Kind         string  `json:"kind"`
-	Reference    string  `json:"reference"`
-	AmountCents  *int64  `json:"amountCents"`
-	Currency     *string `json:"currency"`
-	ItemKey      string  `json:"itemKey"`
-	Email        string  `json:"email"`
-	WhatsApp     string  `json:"whatsapp"`
-	Details      *string `json:"details"`
-	Mailto       string  `json:"mailto"`
-	WhatsAppLink string  `json:"whatsappUrl"`
+	Kind        string  `json:"kind"`
+	Reference   string  `json:"reference"`
+	AmountCents *int64  `json:"amountCents"`
+	Currency    *string `json:"currency"`
+	ItemKey     string  `json:"itemKey"`
+	Email       string  `json:"email"`
+	Details     *string `json:"details"`
+	Mailto      string  `json:"mailto"`
 }
 
 func (s *Service) manualQuote(ctx context.Context, kind billing.ManualKind, id uuid.UUID, amount *int64, currency, item string) (ManualQuote, error) {
@@ -36,7 +35,7 @@ func (s *Service) manualQuote(ctx context.Context, kind billing.ManualKind, id u
 	ref := billing.PaymentReference(kind, id.String())
 	text := "Payment reference: " + ref
 	q := ManualQuote{
-		Kind: string(kind), Reference: ref, ItemKey: item, Email: channels.Email, WhatsApp: channels.WhatsApp, Details: channels.Details,
+		Kind: string(kind), Reference: ref, ItemKey: item, Email: channels.Email, Details: channels.Details,
 	}
 	if amount != nil {
 		a, c := *amount, currency
@@ -44,7 +43,6 @@ func (s *Service) manualQuote(ctx context.Context, kind billing.ManualKind, id u
 		text += fmt.Sprintf("\nAmount: %d %s (minor units)", a, c)
 	}
 	q.Mailto = billing.MailtoHref(channels.Email, "RONAS payment "+ref, text)
-	q.WhatsAppLink = billing.WhatsAppHref(channels.WhatsApp, text)
 	return q, nil
 }
 

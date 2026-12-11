@@ -192,11 +192,9 @@
     },
     "footer": {
       "mission": "Therapy in Persian, wherever life has taken you.",
-      "navLabel": "Footer",
       "explore": "Explore",
       "account": "Account",
       "joinNetwork": "Join our network",
-      "adminPanel": "Admin panel",
       "rights": "© {year} RONAS",
       "urgentHelp": "Urgent help",
       "legal": "Legal",
@@ -205,7 +203,8 @@
       "imprint": "Imprint",
       "contact": "Contact"
     },
-    "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number."
+    "crisisNotice": "RONAS is not a crisis service. In immediate danger, call your local emergency number.",
+    "mainNavLabel": "Main menu"
   },
   "Blog": {
     "nav": "Journal",
@@ -521,7 +520,7 @@
     "lede": "We've held this time for you.",
     "whenLabel": "Session time",
     "payHeading": "One step left — payment",
-    "payLede": "To confirm your session, payment is completed via email or WhatsApp. Message us with the reference below and we'll reply with the transfer details.",
+    "payLede": "To confirm your session, pay by bank transfer to the details below and put the reference on the transfer.",
     "viewDetails": "Full payment instructions",
     "paidNote": "Your payment is complete — see you at the session.",
     "coveredNote": "This session is covered by your plan or package — there's nothing to pay.",
@@ -544,7 +543,14 @@
     "calendarFeedHint": "Add your sessions to your calendar (Google/Outlook/Apple):",
     "calendarFeedCopy": "Copy feed link",
     "calendarFeedCopied": "Copied!",
-    "calendarFeedDownload": "Download .ics"
+    "calendarFeedDownload": "Download .ics",
+    "calendarFeedShownOnce": "Copy this address into your calendar now. For your privacy we show it only once.",
+    "calendarFeedActive": "Your private calendar address is on.",
+    "calendarFeedCreate": "Create calendar address",
+    "calendarFeedReplace": "Create a new address",
+    "calendarFeedOff": "Turn off",
+    "calendarFeedReplaceHint": "Lost the address? Create a new one: the old one stops working. Resetting your password also turns it off.",
+    "calendarFeedError": "That did not work. Try again."
   },
   "Payments": {
     "plansEyebrow": "Plans",
@@ -571,7 +577,7 @@
     "earningsUpcoming": "Upcoming sessions",
     "editAvailability": "Edit availability",
     "payManually": "Pay by bank transfer",
-    "manualHint": "Payment is settled by bank transfer, arranged over email or WhatsApp.",
+    "manualHint": "Pay by bank transfer. The bank details and your reference are shown in the app.",
     "singlePlanName": "Single session",
     "priceOnce": "{price} once",
     "singleFeatureOne": "One 50-minute session at the time you choose",
@@ -621,32 +627,32 @@
   "ManualPayment": {
     "eyebrow": "Payment",
     "heading": "Pay by transfer",
-    "lede": "Payment is arranged with us over email or WhatsApp; we'll record it and confirm your session.",
+    "lede": "Pay by bank transfer to the details below and put the reference on the transfer. We match it and confirm your session.",
     "amountLabel": "Amount due",
-    "amountUnknown": "We'll confirm the amount when you write to us.",
+    "amountUnknown": "The amount depends on what you are paying for. Email us if you are unsure.",
     "slidingScaleApplied": "Your sliding-scale rate is applied.",
     "itemSession": "RONAS session",
     "itemPackage": "RONAS 4-session package",
     "itemPlan": "RONAS Care — monthly plan",
     "itemGeneral": "RONAS payment",
     "referenceLabel": "Your payment reference",
-    "referenceHint": "Quote this reference in your message and on the transfer so we can match your payment.",
+    "referenceHint": "Put this reference in the transfer's description so we can match your payment.",
     "copy": "Copy",
     "copied": "Copied",
-    "detailsHeading": "Transfer details",
-    "channelsHeading": "Send us your payment",
-    "emailCta": "Pay via email",
-    "whatsappCta": "Pay via WhatsApp",
+    "detailsHeading": "Bank details",
+    "channelsHeading": "Questions about paying?",
+    "emailCta": "Email us",
     "stepsHeading": "How it works",
-    "step1": "Message us on email or WhatsApp with your reference.",
-    "step2": "We reply with the transfer details and confirm the amount.",
-    "step3": "Send us the receipt — we confirm your session within one working day.",
+    "step1": "Transfer the amount above to the bank details shown.",
+    "step2": "Put your reference in the transfer's description.",
+    "step3": "We confirm your session within one working day of receiving the payment.",
     "pendingNotice": "Your session stays unconfirmed until we've received your payment.",
-    "privacyNote": "Please don't include personal or health details in your message — the reference is all we need.",
+    "privacyNote": "Please don't put personal or health details in the transfer or an email. The reference is all we need.",
     "messageSubject": "Manual payment {reference}",
     "messageBody": "Hello RONAS team,\n\nI would like to pay by transfer.\n\nReference: {reference}\nFor: {item}\nAmount: {amount}\n\nThank you.",
     "messageBodyNoAmount": "Hello RONAS team,\n\nI would like to pay by transfer.\n\nReference: {reference}\nFor: {item}\n\nThank you.",
-    "backToDashboard": "Back to dashboard"
+    "backToDashboard": "Back to dashboard",
+    "detailsMissing": "Our bank details are not shown here yet. Email us and we will send them."
   },
   "Availability": {
     "heading": "Availability",
@@ -936,7 +942,8 @@
       "addNote": "Add note",
       "byReviewer": "By {name}",
       "historyNote": "Note",
-      "historyLicenceChanged": "Licence changed — vetting restarted"
+      "historyLicenceChanged": "Licence changed — vetting restarted",
+      "decidedHeading": "Approved or rejected"
     },
     "sessions": {
       "eyebrow": "Platform Orders",
@@ -1185,8 +1192,7 @@
         "paypalWebhookId": "PayPal webhook ID",
         "paypalEnv": "PayPal environment",
         "manualEmail": "Payment email",
-        "manualWhatsapp": "Payment WhatsApp number",
-        "manualDetails": "Bank transfer details"
+        "manualDetails": "Bank transfer details shown to clients (account holder, IBAN, BIC, bank)"
       },
       "env": {
         "sandbox": "Sandbox",

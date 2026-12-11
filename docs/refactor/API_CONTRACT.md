@@ -269,7 +269,7 @@ Request: `code`. Success `{ ok: true, backupCodes }` (shown once). Errors: `unau
 
 `typ=2fa` JWT only. Replaces the second sign-in step (`two-factor/page.tsx`, `verifyTotp({ code })`).
 
-Request: `code` (TOTP or an unused backup code). Success: the sign-in access-token body and cookies. A backup code works once. Errors: `unauthorized`, `invalid`.
+Request: `code` (TOTP or an unused backup code). Success: the sign-in access-token body and cookies. A backup code works once. A TOTP code also works once: `two_factor.last_used_step` (migration 00013) records the 30-second step of the last accepted code, and a code from that step or an earlier one is `invalid`, here, at enable, and at disable. One step of clock skew either way is accepted. Errors: `unauthorized`, `invalid`.
 
 ### `POST /api/v1/auth/two-factor/disable`
 
@@ -532,7 +532,7 @@ Success `{ ok: true, subscription, credits, packages, autoRenew, model, gateways
 - `packages`: `{ packages, remaining, next }`. Each package credit is `id`, `sessionsTotal`, `used`, `remaining`, `sessionPriceCents`, `currency`, `expiresAt`.
 - `autoRenew`: `{ optedIn, activatedAt }`.
 - `model`: the `SessionModelState` fields (`subscriptionRemaining`, `packageRemaining`, `creditSource`, `singlePriceCents`, `packageUnitPriceCents`, `packageTotalCents`, `sessionsPerPackage`, `subscriptionPriceCents`, `currency`, `deliveredSessions`, `planReady`, `autoRenewOptIn`, `hasSubscription`), or null when the client has no selected approved therapist (prices need that row).
-- `gateways`: `{ enabled: ["stripe"], default: "stripe" }`. No secrets. When manual is enabled, also `manual: { email, whatsapp, details }` using the same fallbacks as `manualPaymentChannels` (`pay@ronas.care` and `447700900123` when unset or malformed; `details` null when unset).
+- `gateways`: `{ enabled: ["stripe"], default: "stripe" }`. No secrets. When manual is enabled, also `manual: { email, details }`: `email` falls back to `pay@ronas.care` when unset or malformed; `details` (the bank details) is null when unset. WhatsApp was removed (audit F-23): `payments.manual_whatsapp` and `MANUAL_PAYMENT_WHATSAPP` no longer exist, and saving that key is `invalid`.
 
 Errors: `unauthorized`, `no_profile`.
 
@@ -546,7 +546,7 @@ Client. Not in section 8. `/pay` with `?plan=care` or with no booking needs it. 
 
 Query `plan` absent: general quote. `plan=care` or `plan=care_monthly`: Care plan at `subscriptionPriceForTier`.
 
-Success `{ ok: true, kind, reference, amountCents, currency, itemKey, email, whatsapp, details, mailto, whatsappUrl }`. `kind` is `general` or `plan`. `amountCents` is null for general. `itemKey` is `itemGeneral` or `itemPlan`. Link bodies contain the reference and, when there is an amount, the integer minor units and currency. No name, no session time. Errors: `unauthorized`, `no_profile`, `invalid`.
+Success `{ ok: true, kind, reference, amountCents, currency, itemKey, email, details, mailto }`. The app shows `details` (the bank details) and `reference` to put on the transfer; `mailto` is an email draft for questions. `kind` is `general` or `plan`. `amountCents` is null for general. `itemKey` is `itemGeneral` or `itemPlan`. Link bodies contain the reference and, when there is an amount, the integer minor units and currency. No name, no session time. Errors: `unauthorized`, `no_profile`, `invalid`.
 
 ### `POST /api/v1/billing/subscription-checkout`
 
@@ -604,7 +604,7 @@ Success fields match `GET /api/v1/billing/manual-payment`. `itemKey` is `itemSes
 
 ### `GET /api/v1/admin/settings`
 
-New. Admin. Returns booleans, the default gateway, PayPal client id, PayPal env, manual email / WhatsApp / details, and `secretSet: true|false` per secret key. Never returns a secret value. Keys are the table in roadmap section 8.1. Errors: `unauthorized`.
+New. Admin. Returns booleans, the default gateway, PayPal client id, PayPal env, manual email and bank details, and `secretSet: true|false` per secret key. Never returns a secret value. Keys are the table in roadmap section 8.1. Errors: `unauthorized`.
 
 ### `PUT /api/v1/admin/settings`
 
@@ -804,6 +804,16 @@ Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `step_locked`, `docum
 - `POST /api/v1/admin/therapists/:id/status` (`therapists:vet`): `{ note }` (1–2000 characters) adds a note. It changes no status: any `toStatus` is 400 `status_derived`.
 - `POST /api/v1/admin/therapists` and `PATCH /api/v1/admin/therapists/:id` ignore every vetting field. A created therapist starts `pending`; a PATCH that changes `licenseCountry`, `licenseRegion`, or `licenseNumber` resets every step to `pending` and logs `licence_changed`.
 
+### `DELETE /api/v1/admin/users/:id` (audit J-14)
+
+`users:delete`; a staff account also needs `roles:manage`. Erases rather than deletes, through the same code as `POST /api/v1/me/delete` (`privacy.EraseAccount`), so bookings, payments, gifts, consent history, audit rows, and safety follow-ups keep their references:
+
+- every role: name and email become a placeholder; phone, image, password, two-factor, refresh tokens, calendar links and feed, verification rows, and staff role assignments are removed.
+- client: care thread, mood, goals, reports, group places, intake note, and preferences are removed; health-data consent is recorded as withdrawn.
+- therapist: profile text, schedule, payout account, and vetting documents are removed; the profile becomes `rejected`, so it is never matched again. The status log stays.
+
+Errors: 409 `has_upcoming_sessions` (the client or therapist has a pending or confirmed future booking; cancel it first), 403 `protected_account`, `not_found`, `invalid`, `forbidden`.
+
 ### Admin audit log (audit G-17)
 
 Every successful `POST`, `PUT`, `PATCH`, or `DELETE` under `/api/v1/admin/` writes an `admin_actions` row (migration 00011; `audit_logs` keeps the reads of client records and is unchanged): `action` `admin.mutation`, `detail` the method and route pattern (`PATCH /api/v1/admin/users/:id`), `subject_id` the first id in the path. No body, query, or response is stored. A refused request (status 400 or above) writes nothing.
@@ -844,9 +854,16 @@ Errors: `unauthorized`.
 
 ## Calendars and dev
 
-### `POST /api/v1/calendar/feed-token`
+### `/api/v1/calendar/feed-token` (audit J-09, migration 00012)
 
-Access JWT. Replaces `ensureCalendarToken`. Returns the existing token or creates one (`randomBytes(24)` hex, 48 characters). Success `{ ok: true, token }`. The feed URL is `{APP_BASE_URL}/api/calendar/{token}`. Errors: `unauthorized`.
+Only the SHA-256 hex of the feed token is stored (`user.calendar_token_hash`); the old `calendar_token` column is always null (migration 00012 hashed every existing token in place, so subscribed calendars kept working). The token is therefore shown once.
+
+- `GET`: participant JWT. `{ ok: true, active }`, whether a feed address exists. Never returns the token.
+- `POST`: participant JWT, refused for a protected account (`protected_account`). Makes a new token (32 random bytes, hex, 64 characters), replaces any earlier one (whose address then answers 404), and returns `{ ok: true, token }`. The feed URL is `{APP_BASE_URL}/api/calendar/{token}`.
+- `DELETE`: participant JWT, refused for a protected account. Turns the feed off. `{ ok: true }`.
+- A password reset (`POST /api/v1/auth/password/reset`) and account erasure also turn the feed off.
+
+Errors: `unauthorized`, `protected_account`, `calendar_failed`.
 
 ### `GET /api/v1/calendar/connections`
 
@@ -874,7 +891,7 @@ Success and failure both redirect to `{APP_BASE_URL}/dashboard?calendar=connecte
 
 Capability token. Replaces the ICS route. No user JWT.
 
-Token missing, shorter than 32 characters, or unknown: 404 empty body. Success is `text/calendar; charset=utf-8`, `Content-Disposition: attachment; filename="ronas.ics"`, `Cache-Control: private, max-age=300`. Events are confirmed or completed sessions since seven days ago, for the owner as client or as therapist. Summary is exactly `RONAS session`. No names and no clinical fields.
+Token missing, shorter than 32 characters, or unknown (its SHA-256 matches no `calendar_token_hash`): 404 empty body. Success is `text/calendar; charset=utf-8`, `Content-Disposition: attachment; filename="ronas.ics"`, `Cache-Control: private, max-age=300`. Events are confirmed or completed sessions since seven days ago, for the owner as client or as therapist. Summary is exactly `RONAS session`. No names and no clinical fields.
 
 ### `GET /api/dev/emails`
 

@@ -78,11 +78,6 @@ export async function SiteFooter({ locale }: { locale: string }) {
                   {t("footer.joinNetwork")}
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" className="text-sm transition-colors hover:text-white">
-                  {t("footer.adminPanel")}
-                </Link>
-              </li>
             </ul>
           </nav>
         </div>

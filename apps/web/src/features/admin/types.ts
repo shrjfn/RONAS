@@ -21,7 +21,6 @@ export type AdminSettingsView = {
     "gateways.paypal.client_id": string;
     "gateways.paypal.env": "sandbox" | "live";
     "payments.manual_email": string;
-    "payments.manual_whatsapp": string;
     "payments.manual_details": string;
   };
   secretSet: Record<SecretKey, boolean>;

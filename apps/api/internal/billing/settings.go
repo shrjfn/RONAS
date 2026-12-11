@@ -51,7 +51,6 @@ var specs = map[string]settingSpec{
 	KeyPayPalWebhookID:     {kindSecret, 128},
 	KeyPayPalEnv:           {kindText, 16},
 	KeyManualEmail:         {kindText, 160},
-	KeyManualWhatsApp:      {kindText, 32},
 	KeyManualDetails:       {kindText, 1000},
 }
 
@@ -270,10 +269,6 @@ func (a *AdminSettings) parse(key string, spec settingSpec, raw json.RawMessage)
 			}
 		case KeyManualEmail:
 			if !plainEmail.MatchString(v) {
-				return change{}, ErrSettingsInvalid
-			}
-		case KeyManualWhatsApp:
-			if _, ok := NormalizeWhatsAppNumber(v); !ok {
 				return change{}, ErrSettingsInvalid
 			}
 		}

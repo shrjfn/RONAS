@@ -3,7 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
+	"github.com/ronas/api/internal/privacy"
 	"strings"
 	"time"
 
@@ -331,20 +331,21 @@ func (s *Service) DeleteUser(ctx context.Context, id uuid.UUID) error {
 		return ErrSuperAdminLocked
 	}
 
-	// Delete user (cascade removes account, client_profile, tokens)
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("user_id = ?", id).Delete(&model.Account{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("user_id = ?", id).Delete(&model.RefreshToken{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("user_id = ?", id).Delete(&model.TwoFactor{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("id = ?", id).Delete(&model.User{}).Error; err != nil {
-			return fmt.Errorf("delete user: %w", err)
-		}
+	// Erase rather than delete: bookings, payments, and audit rows refer to
+	// this account and must survive it (audit J-14).
+	if s.eraser == nil {
+		return ErrNotSupported
+	}
+	switch err := s.eraser.EraseAccount(ctx, id); {
+	case err == nil:
 		return nil
-	})
+	case errors.Is(err, privacy.ErrUpcoming):
+		return ErrUpcoming
+	case errors.Is(err, privacy.ErrNotFound):
+		return ErrNotFound
+	case errors.Is(err, privacy.ErrNotSupported):
+		return ErrSuperAdminLocked
+	default:
+		return err
+	}
 }

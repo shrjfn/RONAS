@@ -33,35 +33,18 @@ func TestPaymentReference(t *testing.T) {
 	}
 }
 
-func TestNormalizeWhatsAppNumber(t *testing.T) {
-	for in, want := range map[string]string{
-		"+44 7700 900123":  "447700900123",
-		"0044-7700-900123": "447700900123",
-		" 447700900123 ":   "447700900123",
-	} {
-		if got, ok := billing.NormalizeWhatsAppNumber(in); !ok || got != want {
-			t.Errorf("%q: %q %v", in, got, ok)
-		}
-	}
-	for _, in := range []string{"12345", "1234567890123456", "not a number", ""} {
-		if got, ok := billing.NormalizeWhatsAppNumber(in); ok {
-			t.Errorf("%q accepted as %q", in, got)
-		}
-	}
-}
-
 func TestChannelsFrom(t *testing.T) {
-	// Both buttons always render, so an unset channel falls back to a placeholder;
-	// only details, which has no button, goes nil.
-	got := billing.ChannelsFrom("", "  ", "")
-	if got.Email != "pay@ronas.care" || got.WhatsApp != "447700900123" || got.Details != nil {
+	// The email button always renders, so an unset email falls back to a
+	// placeholder; details, shown as text, goes nil.
+	got := billing.ChannelsFrom("  ", "")
+	if got.Email != "pay@ronas.care" || got.Details != nil {
 		t.Fatalf("%+v", got)
 	}
-	if got := billing.ChannelsFrom("pay-at-ronas", "", ""); got.Email != "pay@ronas.care" {
+	if got := billing.ChannelsFrom("pay-at-ronas", ""); got.Email != "pay@ronas.care" {
 		t.Fatalf("malformed email: %+v", got)
 	}
-	got = billing.ChannelsFrom(" pay@ronas.care ", "+44 7700 900123", "IBAN DE00 0000")
-	if got.Email != "pay@ronas.care" || got.WhatsApp != "447700900123" || got.Details == nil || *got.Details != "IBAN DE00 0000" {
+	got = billing.ChannelsFrom(" pay@ronas.care ", "IBAN DE00 0000")
+	if got.Email != "pay@ronas.care" || got.Details == nil || *got.Details != "IBAN DE00 0000" {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -75,24 +58,20 @@ func TestMessageLinks(t *testing.T) {
 	if !strings.Contains(billing.MailtoHref("a@b.co", "s", "+44"), "body=%2B44") {
 		t.Error("a literal plus in the body must be percent-encoded")
 	}
-	if got := billing.WhatsAppHref("447700900123", "Reference: RNS-P-9F3C1B"); got != "https://wa.me/447700900123?text=Reference%3A%20RNS-P-9F3C1B" {
-		t.Errorf("wa.me: %s", got)
-	}
 }
 
 func TestManualChannelsSet(t *testing.T) {
 	for _, c := range []struct {
-		email, whatsapp, details string
-		want                     bool
+		email, details string
+		want           bool
 	}{
-		{"", "", "", false},
-		{"not-an-email", "123", "   ", false},
-		{"pay@example.test", "", "", true},
-		{"", "+44 7700 900 456", "", true},
-		{"", "", "IBAN DE00 0000", true},
+		{"", "", false},
+		{"not-an-email", "   ", false},
+		{"pay@example.test", "", true},
+		{"", "IBAN DE00 0000", true},
 	} {
-		if got := billing.ManualChannelsSet(c.email, c.whatsapp, c.details); got != c.want {
-			t.Errorf("%q %q %q: got %v", c.email, c.whatsapp, c.details, got)
+		if got := billing.ManualChannelsSet(c.email, c.details); got != c.want {
+			t.Errorf("%q %q: got %v", c.email, c.details, got)
 		}
 	}
 }

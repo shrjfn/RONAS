@@ -106,7 +106,7 @@ export function SiteHeader({ locale, variant = "overlay", user }: SiteHeaderProp
         {/* Dead-centred nav: a full-width, non-interactive layer that centres
             its contents, so it lands in the same place under LTR and RTL */}
         <nav
-          aria-label={t("footer.navLabel")}
+          aria-label={t("mainNavLabel")}
           className="pointer-events-none absolute inset-0 hidden items-center justify-center lg:flex"
         >
           <ul className="pointer-events-auto flex items-center gap-5 lg:gap-7">

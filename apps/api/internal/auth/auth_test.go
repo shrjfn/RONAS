@@ -308,10 +308,10 @@ func TestIdentity(t *testing.T) {
 
 		code, body, _ = env.postJSON(t, "/api/v1/auth/two-factor/verify", challenge, map[string]any{"code": "000000"}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "invalid")
-		fresh, err := totp.GenerateCode(secret, time.Now())
-		if err != nil {
-			t.Fatal(err)
-		}
+		// The code that enabled the factor cannot be used again.
+		code, body, _ = env.postJSON(t, "/api/v1/auth/two-factor/verify", challenge, map[string]any{"code": totpCode}, nil)
+		assertError(t, code, body, http.StatusBadRequest, "invalid")
+		fresh := env.nextTOTP(t, userID(t, payload), secret)
 		code, body, rec = env.postJSON(t, "/api/v1/auth/two-factor/verify", challenge, map[string]any{"code": fresh}, nil)
 		if code != http.StatusOK {
 			t.Fatalf("verify %d %#v", code, keysOf(body))
@@ -365,10 +365,7 @@ func TestIdentity(t *testing.T) {
 		env.trackToken(body)
 
 		disableToken := body["accessToken"].(string)
-		fresh, err = totp.GenerateCode(secret, time.Now())
-		if err != nil {
-			t.Fatal(err)
-		}
+		fresh = env.nextTOTP(t, userID(t, payload), secret)
 		code, body, _ = env.postJSON(t, "/api/v1/auth/two-factor/disable", disableToken, map[string]any{"code": replacement[1]}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "invalid")
 		code, body, _ = env.postJSON(t, "/api/v1/auth/two-factor/disable", disableToken, map[string]any{"code": fresh}, nil)
@@ -580,11 +577,19 @@ func TestIdentity(t *testing.T) {
 		}
 		const replacement = "pw-replacement-horse"
 		env.track(replacement)
+		feedHash := strings.Repeat("c", 64)
+		if err := env.db.Model(&model.User{}).Where("id = ?", id).Update("calendar_token_hash", feedHash).Error; err != nil {
+			t.Fatal(err)
+		}
 		code, body, _ = env.postJSON(t, "/api/v1/auth/password/reset", "", map[string]any{"token": raw, "password": "short"}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "weak_password")
 		code, body, _ = env.postJSON(t, "/api/v1/auth/password/reset", "", map[string]any{"token": raw, "password": replacement}, nil)
 		if code != http.StatusOK || len(body) != 1 {
 			t.Fatalf("reset %#v", body)
+		}
+		var after model.User
+		if err := env.db.Where("id = ?", id).Take(&after).Error; err != nil || after.CalendarTokenHash != nil {
+			t.Fatal("a password reset left the calendar feed working")
 		}
 		code, body, _ = env.postJSON(t, "/api/v1/auth/password/reset", "", map[string]any{"token": raw, "password": replacement}, nil)
 		assertError(t, code, body, http.StatusBadRequest, "invalid")
@@ -888,10 +893,7 @@ func (e *env) accessFromSignInWith(t *testing.T, email, password string) string 
 	if err := e.db.Where("user_id = ?", user.ID).Take(&factor).Error; err != nil {
 		t.Fatal(err)
 	}
-	fresh, err := totp.GenerateCode(factor.Secret, time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
+	fresh := e.nextTOTP(t, user.ID, factor.Secret)
 	code, body, _ = e.postJSON(t, "/api/v1/auth/two-factor/verify", challenge, map[string]any{"code": fresh}, nil)
 	if code != http.StatusOK {
 		t.Fatalf("verify for access %d", code)
@@ -1058,3 +1060,25 @@ func moduleRoot(t *testing.T) string {
 
 // testConsents is what every sign-up form sends.
 var testConsents = []string{"terms", "age_18"}
+
+// nextTOTP returns a code the factor will still accept: one from the earliest
+// step after the last accepted one, within the one-step skew. A test that
+// needs more codes than that waits for the next step.
+func (e *env) nextTOTP(t *testing.T, userID uuid.UUID, secret string) string {
+	t.Helper()
+	var factor model.TwoFactor
+	if err := e.db.Where("user_id = ?", userID).Take(&factor).Error; err != nil {
+		t.Fatal(err)
+	}
+	current := time.Now().Unix() / 30
+	step := max(current, factor.LastUsedStep+1)
+	for step > current+1 {
+		time.Sleep(time.Second)
+		current = time.Now().Unix() / 30
+	}
+	code, err := totp.GenerateCode(secret, time.Unix(step*30, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code
+}

@@ -921,7 +921,7 @@ func testSettings(t *testing.T, e *env) {
 		{billing.KeyPayPalEnv: "staging"},
 		{billing.KeyDefaultGateway: "bitcoin"},
 		{billing.KeyManualEmail: "not an email"},
-		{billing.KeyManualWhatsApp: "abc"},
+		{"payments.manual_whatsapp": "+98 912 000 0000"}, // retired with audit F-23
 		{billing.KeyPayPalClientSecret: 12},
 		{billing.KeyPayPalClientSecret: strings.Repeat("x", 513)},
 		{"payout_state": true},
@@ -1126,10 +1126,11 @@ func testManualQuote(t *testing.T, e *env) {
 	}
 	// Settings override the defaults.
 	e.expectOK(e.do(http.MethodPut, "/api/v1/admin/settings", admin.token, map[string]any{
-		billing.KeyManualEmail: "bank@example.test", billing.KeyManualWhatsApp: "+98 912 000 0000", billing.KeyManualDetails: "IBAN XX00",
+		billing.KeyManualEmail: "bank@example.test", billing.KeyManualDetails: "IBAN XX00",
 	}), "manual settings")
 	res = e.do(http.MethodGet, "/api/v1/bookings/"+id+"/manual-payment", w.client.token, nil)
-	if res.body["email"] != "bank@example.test" || res.body["whatsapp"] != "989120000000" || res.body["details"] != "IBAN XX00" {
+	if res.body["email"] != "bank@example.test" || res.body["details"] != "IBAN XX00" || strings.Contains(res.raw, "wa.me") ||
+		res.body["whatsapp"] != nil || res.body["whatsappUrl"] != nil {
 		t.Fatalf("quote with settings: %s", res.raw)
 	}
 	// Someone else's booking, or none at all, gets the general quote: no amount, no booking detail.

@@ -5,7 +5,6 @@ export type GatewayId = (typeof GATEWAY_IDS)[number];
 
 export type ManualChannels = {
   email: string;
-  whatsapp: string;
   details: string | null;
 };
 
@@ -86,8 +85,8 @@ export type ManualQuote = {
   currency: string;
   itemKey: "itemGeneral" | "itemPlan" | "itemSession" | "itemPackage";
   email: string;
-  whatsapp: string;
+  /** the bank details clients pay to; null when the operator has not set them */
   details: string | null;
+  /** an email draft carrying the reference, for questions */
   mailto: string;
-  whatsappUrl: string;
 };

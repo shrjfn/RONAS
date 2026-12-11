@@ -94,3 +94,80 @@ func TestExportAndDeleteAccount(t *testing.T) {
 	// The health-data write gate now refuses the (still valid) access token.
 	e.expectError(e.sendMessage(c.token, "after deletion"), http.StatusForbidden, "consent_required", "write after deletion")
 }
+
+// An admin deleting an account erases its personal data and keeps the records
+// others rely on, for every role (audit J-14). Before, a client with a booking
+// could not be deleted at all, and one without lost its payment rows.
+func TestAdminDeleteErasesAndKeepsRecords(t *testing.T) {
+	e := newEnv(t)
+	admin := e.admin()
+	del := func(id uuid.UUID) response {
+		return e.do(http.MethodDelete, "/api/v1/admin/users/"+id.String(), admin.token, nil)
+	}
+	pseudonymized := func(p person) {
+		t.Helper()
+		var u model.User
+		if err := e.db.Where("id = ?", p.id).Take(&u).Error; err != nil {
+			t.Fatalf("the user row is gone: %v", err)
+		}
+		if u.Name == p.name || strings.Contains(u.Email, p.email) || u.Phone != nil {
+			t.Fatalf("not pseudonymized: %+v", u)
+		}
+		if n := e.count("account", "user_id = ?", p.id) + e.count("refresh_tokens", "user_id = ?", p.id); n != 0 {
+			t.Fatal("sign-in data survived")
+		}
+	}
+
+	// A client with history.
+	pair := e.newPair()
+	note := "A note the admin deletion must erase"
+	e.track(note)
+	e.expectOK(e.do(http.MethodPut, "/api/v1/me/intake", pair.client.token, intakeBody(map[string]any{"note": note})), "intake")
+	e.careBooking(pair.clientRow.ID, pair.thRow.ID, time.Now().Add(-48*time.Hour), "completed", nil)
+	upcoming := e.careBooking(pair.clientRow.ID, pair.thRow.ID, time.Now().Add(48*time.Hour), "confirmed", nil)
+	e.expectError(del(pair.client.id), http.StatusConflict, "has_upcoming_sessions", "client with an upcoming session")
+	e.expectError(del(pair.th.id), http.StatusConflict, "has_upcoming_sessions", "therapist with an upcoming session")
+	if err := e.db.Model(&model.Booking{}).Where("id = ?", upcoming.ID).Update("status", "cancelled_by_therapist").Error; err != nil {
+		t.Fatal(err)
+	}
+	e.expectOK(del(pair.client.id), "delete client")
+	pseudonymized(pair.client)
+	if prof := e.clientProfile(pair.client.id); prof.IntakeNoteEncrypted != nil {
+		t.Fatal("the intake note survived")
+	}
+	if n := e.count("bookings", "client_id = ?", pair.clientRow.ID); n != 2 {
+		t.Fatalf("bookings kept: %d", n)
+	}
+
+	// The therapist: profile hidden for good, schedule and documents gone.
+	e.licenseDocument(pair.thRow.ID)
+	e.expectOK(del(pair.th.id), "delete therapist")
+	pseudonymized(pair.th)
+	got := e.therapistProfile(pair.th.id)
+	if got.VettingStatus != "rejected" || got.Bio != nil || got.Headline != nil || got.StripeAccountID != nil {
+		t.Fatalf("therapist profile not scrubbed: %+v", got)
+	}
+	if n := e.count("therapist_documents", "therapist_id = ?", pair.thRow.ID) + e.count("availability", "therapist_id = ?", pair.thRow.ID); n != 0 {
+		t.Fatal("documents or schedule survived")
+	}
+	if n := e.count("bookings", "therapist_id = ?", pair.thRow.ID); n != 2 {
+		t.Fatalf("therapist bookings kept: %d", n)
+	}
+
+	// A staff member who acted: the audit trail keeps naming the account.
+	staff := e.admin()
+	e.expectOK(e.do(http.MethodPost, "/api/v1/admin/therapists/"+pair.thRow.ID.String()+"/status", staff.token,
+		map[string]any{"note": "Reviewed the file."}), "staff acts")
+	e.expectOK(del(staff.id), "delete staff")
+	pseudonymized(staff)
+	if n := e.count("admin_actions", "actor_user_id = ?", staff.id); n == 0 {
+		t.Fatal("the staff member's audit rows were lost")
+	}
+	if n := e.count("admin_user_roles", "user_id = ?", staff.id); n != 0 {
+		t.Fatal("staff roles survived")
+	}
+
+	// The protected account and unknown ids.
+	e.expectError(del(e.superAdmin().id), http.StatusForbidden, "protected_account", "super admin")
+	e.expectError(del(uuid.New()), http.StatusNotFound, "not_found", "unknown")
+}

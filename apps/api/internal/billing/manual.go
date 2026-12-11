@@ -8,12 +8,13 @@ import (
 	"unicode"
 )
 
-// Manual (off-platform) payment: a bank transfer arranged over email or
-// WhatsApp. Everything here is string work. Nothing in this flow marks a
+// Manual (off-platform) payment: a bank transfer. The app shows the bank
+// details and the reference to quote (audit F-23); email is there for
+// questions. Everything here is string work. Nothing in this flow marks a
 // booking paid; a person reconciles the transfer, so the reference is only a
 // label the client quotes back.
 //
-// Privacy: the prefilled messages carry a reference and an amount, never a
+// Privacy: the prefilled email carries a reference and an amount, never a
 // therapist name, a session time, or anything from the client's record.
 
 // ManualKind names what a manual payment is for.
@@ -55,51 +56,21 @@ func PaymentReference(kind ManualKind, id string) string {
 	return "RNS-" + manualPrefix[kind] + "-" + body
 }
 
-// NormalizeWhatsAppNumber returns bare digits for a wa.me link. A "+" or "00"
-// prefix is accepted. Anything outside E.164 length is rejected, not guessed at.
-func NormalizeWhatsAppNumber(raw string) (string, bool) {
-	trimmed := strings.TrimSpace(raw)
-	if strings.HasPrefix(trimmed, "+") {
-		trimmed = trimmed[1:]
-	} else {
-		trimmed = strings.TrimPrefix(trimmed, "00")
-	}
-	var digits strings.Builder
-	for _, r := range trimmed {
-		if r >= '0' && r <= '9' {
-			digits.WriteRune(r)
-		}
-	}
-	if digits.Len() < 8 || digits.Len() > 15 {
-		return "", false
-	}
-	return digits.String(), true
-}
-
-// Placeholders, used when a channel is unset or malformed. The number is in the
-// reserved 07700 900xxx range, which is never assigned, so a mis-set deploy
-// shows an invalid-number screen instead of messaging a stranger.
-const (
-	FallbackManualEmail    = "pay@ronas.care"
-	FallbackManualWhatsApp = "447700900123"
-)
+// FallbackManualEmail is used when the contact email is unset or malformed.
+const FallbackManualEmail = "pay@ronas.care"
 
 // ManualChannels is how a client reaches the team to pay by transfer.
 type ManualChannels struct {
-	Email    string  `json:"email"`
-	WhatsApp string  `json:"whatsapp"`
-	Details  *string `json:"details"`
+	Email   string  `json:"email"`
+	Details *string `json:"details"`
 }
 
-// ChannelsFrom degrades unset or malformed contact channels to the
-// placeholders. details is free text with no button, so it degrades to nil.
-func ChannelsFrom(email, whatsapp, details string) ManualChannels {
-	out := ManualChannels{Email: FallbackManualEmail, WhatsApp: FallbackManualWhatsApp}
+// ChannelsFrom degrades an unset or malformed email to the placeholder.
+// details is free text shown as is, so unset it is nil.
+func ChannelsFrom(email, details string) ManualChannels {
+	out := ManualChannels{Email: FallbackManualEmail}
 	if addr := strings.TrimSpace(email); manualEmail.MatchString(addr) {
 		out.Email = addr
-	}
-	if digits, ok := NormalizeWhatsAppNumber(whatsapp); ok {
-		out.WhatsApp = digits
 	}
 	if d := strings.TrimSpace(details); d != "" {
 		out.Details = &d
@@ -113,19 +84,15 @@ func (s *Store) ManualChannels(ctx context.Context) (ManualChannels, error) {
 	if err != nil {
 		return ManualChannels{}, err
 	}
-	whatsapp, err := s.Text(ctx, KeyManualWhatsApp)
-	if err != nil {
-		return ManualChannels{}, err
-	}
 	details, err := s.Text(ctx, KeyManualDetails)
 	if err != nil {
 		return ManualChannels{}, err
 	}
-	return ChannelsFrom(email, whatsapp, details), nil
+	return ChannelsFrom(email, details), nil
 }
 
 // ManualConfigured reports whether a client could really pay by transfer: a
-// valid contact email or WhatsApp number, or bank details, is set in settings
+// valid contact email or bank details are set in settings
 // or the environment. The placeholders do not count. A read error is false,
 // so the gateway stays hidden rather than sending a client nowhere.
 func (s *Store) ManualConfigured(ctx context.Context) bool {
@@ -133,23 +100,16 @@ func (s *Store) ManualConfigured(ctx context.Context) bool {
 	if err != nil {
 		return false
 	}
-	whatsapp, err := s.Text(ctx, KeyManualWhatsApp)
-	if err != nil {
-		return false
-	}
 	details, err := s.Text(ctx, KeyManualDetails)
 	if err != nil {
 		return false
 	}
-	return ManualChannelsSet(email, whatsapp, details)
+	return ManualChannelsSet(email, details)
 }
 
 // ManualChannelsSet reports whether any real manual-payment channel is set.
-func ManualChannelsSet(email, whatsapp, details string) bool {
+func ManualChannelsSet(email, details string) bool {
 	if manualEmail.MatchString(strings.TrimSpace(email)) {
-		return true
-	}
-	if _, ok := NormalizeWhatsAppNumber(whatsapp); ok {
 		return true
 	}
 	return strings.TrimSpace(details) != ""
@@ -159,11 +119,6 @@ func ManualChannelsSet(email, whatsapp, details string) bool {
 // %20, not +, which mail clients would show literally.
 func MailtoHref(email, subject, body string) string {
 	return "mailto:" + email + "?subject=" + escapeComponent(subject) + "&body=" + escapeComponent(body)
-}
-
-// WhatsAppHref builds a wa.me draft. The client still presses send.
-func WhatsAppHref(phone, text string) string {
-	return "https://wa.me/" + phone + "?text=" + escapeComponent(text)
 }
 
 func escapeComponent(s string) string {

@@ -39,7 +39,7 @@ export default async function DashboardPage() {
   const panel = await loadCalendarPanel();
   const calendar = (
     <>
-      {panel.feedUrl && <CalendarFeedLink url={panel.feedUrl} />}
+      <CalendarFeedLink active={panel.feedActive} origin={panel.origin} />
       <CalendarConnections available={panel.available} connected={panel.connected} />
     </>
   );

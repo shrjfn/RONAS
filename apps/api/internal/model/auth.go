@@ -14,12 +14,17 @@ type User struct {
 	EmailVerified bool      `gorm:"column:email_verified;type:boolean;not null;default:false"`
 	Image         *string   `gorm:"column:image;type:text"`
 	// Role is client, therapist, admin, or super_admin. At most one row is super_admin.
-	Role             string    `gorm:"column:role;type:text;not null;default:client;uniqueIndex:user_single_super_admin,where:role = 'super_admin'"`
-	Phone            *string   `gorm:"column:phone;type:text"`
-	CalendarToken    *string   `gorm:"column:calendar_token;type:text;unique"`
-	TwoFactorEnabled bool      `gorm:"column:two_factor_enabled;type:boolean;not null;default:false"`
-	CreatedAt        time.Time `gorm:"column:created_at;type:timestamptz;not null"`
-	UpdatedAt        time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
+	Role  string  `gorm:"column:role;type:text;not null;default:client;uniqueIndex:user_single_super_admin,where:role = 'super_admin'"`
+	Phone *string `gorm:"column:phone;type:text"`
+	// CalendarToken is retired: migration 00012 moved every token to its hash
+	// and nothing writes it. The column stays until a migration removes it.
+	CalendarToken *string `gorm:"column:calendar_token;type:text;unique"`
+	// CalendarTokenHash is the SHA-256 (hex) of the private ICS feed token. The
+	// token itself is shown once, when it is made (audit J-09).
+	CalendarTokenHash *string   `gorm:"column:calendar_token_hash;type:text;uniqueIndex:user_calendar_token_hash_uq"`
+	TwoFactorEnabled  bool      `gorm:"column:two_factor_enabled;type:boolean;not null;default:false"`
+	CreatedAt         time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt         time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 }
 
 func (User) TableName() string { return "user" }
@@ -52,7 +57,10 @@ type TwoFactor struct {
 	BackupCodes             string    `gorm:"column:backup_codes;type:text;not null"`
 	Verified                bool      `gorm:"column:verified;type:boolean;not null;default:false"`
 	FailedVerificationCount int32     `gorm:"column:failed_verification_count;type:integer;not null;default:0"`
-	UserID                  uuid.UUID `gorm:"column:user_id;type:uuid;not null"`
+	// LastUsedStep is the 30-second TOTP step of the last accepted code. A code
+	// from that step or an earlier one is refused, so a code works once.
+	LastUsedStep int64     `gorm:"column:last_used_step;type:bigint;not null;default:0"`
+	UserID       uuid.UUID `gorm:"column:user_id;type:uuid;not null"`
 }
 
 func (TwoFactor) TableName() string { return "two_factor" }

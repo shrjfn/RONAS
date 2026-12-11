@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/consent"
+	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/crypto"
 	"gorm.io/gorm"
@@ -221,14 +222,13 @@ func (s *Service) clientExport(db *gorm.DB, p model.ClientProfile) (map[string]a
 	return section, nil
 }
 
-// Erase deletes a client account after checking the current password. A
-// therapist or staff account is refused (not_supported): its records involve
-// other people and are handled by support. A client with an upcoming session
-// must cancel it first, so no payment is left hanging.
+// Erase deletes the caller's own client account after checking the current
+// password. A therapist or staff account is refused (not_supported): staff
+// erase those through the admin route. A client with an upcoming session must
+// cancel it first, so no payment is left hanging.
 func (s *Service) Erase(ctx context.Context, userID uuid.UUID, password string) error {
-	db := s.db.WithContext(ctx)
 	var user model.User
-	if err := db.Where("id = ?", userID).Take(&user).Error; err != nil {
+	if err := s.db.WithContext(ctx).Where("id = ?", userID).Take(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrNotFound
 		}
@@ -240,46 +240,46 @@ func (s *Service) Erase(ctx context.Context, userID uuid.UUID, password string) 
 	if !s.pw.VerifyPassword(ctx, userID, password) {
 		return ErrWrongPassword
 	}
+	return s.EraseAccount(ctx, userID)
+}
+
+// EraseAccount erases any account but the protected one (audit F-08, J-14).
+// Personal data goes at once; records that law or other people rely on stay,
+// without a name or contact:
+//
+//   - every account: the name and email become a placeholder; phone, image,
+//     sign-in credentials, two-factor, refresh tokens, calendar links,
+//     verification rows, and staff roles are removed.
+//   - a client: health content (care thread, mood, goals, reports, group
+//     places), the intake note, and preferences are removed; health-data
+//     consent is recorded as withdrawn.
+//   - a therapist: the public profile text, schedule, payout link, and vetting
+//     documents are removed, and the profile is marked rejected so it is never
+//     matched again; the vetting history stays.
+//
+// Bookings, payments, gifts, consent history, audit rows, and safety
+// follow-ups stay. A client or therapist with an upcoming session is refused
+// (has_upcoming_sessions) until it is cancelled.
+func (s *Service) EraseAccount(ctx context.Context, userID uuid.UUID) error {
 	now := s.now().UTC()
-	err := db.Transaction(func(tx *gorm.DB) error {
-		var profile model.ClientProfile
-		err := tx.Where("user_id = ?", userID).Take(&profile).Error
-		hasProfile := err == nil
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user model.User
+		if err := tx.Where("id = ?", userID).Take(&user).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrNotFound
+			}
 			return err
 		}
-		if hasProfile {
-			var upcoming int64
-			if err := tx.Model(&model.Booking{}).
-				Where("client_id = ? AND status IN ('pending', 'confirmed') AND starts_at > ?", profile.ID, now).
-				Count(&upcoming).Error; err != nil {
-				return err
-			}
-			if upcoming > 0 {
-				return ErrUpcoming
-			}
-			for _, step := range []struct {
-				model any
-				where string
-			}{
-				{&model.MessageThread{}, "client_id = ?"},
-				{&model.MoodEntry{}, "client_id = ?"},
-				{&model.Goal{}, "client_id = ?"},
-				{&model.ClientReport{}, "client_id = ?"},
-				{&model.GroupMembership{}, "client_id = ?"},
-			} {
-				if err := tx.Where(step.where, profile.ID).Delete(step.model).Error; err != nil {
-					return err
-				}
-			}
-			if err := tx.Model(&model.ClientProfile{}).Where("id = ?", profile.ID).Updates(map[string]any{
-				"intake_note_encrypted": nil, "intake_crisis_flagged": false, "concerns": gorm.Expr("'[]'::jsonb"),
-				"share_progress_with_therapist": false, "auto_renew_opt_in": false, "updated_at": now,
-			}).Error; err != nil {
-				return err
-			}
+		if roles.IsProtected(user.Role) {
+			return ErrNotSupported
 		}
-		for _, m := range []any{&model.Account{}, &model.TwoFactor{}, &model.RefreshToken{}, &model.CalendarConnection{}} {
+		if err := s.eraseClient(tx, userID, now); err != nil {
+			return err
+		}
+		if err := s.eraseTherapist(tx, userID, now); err != nil {
+			return err
+		}
+		for _, m := range []any{&model.Account{}, &model.TwoFactor{}, &model.RefreshToken{}, &model.CalendarConnection{}, &model.AdminUserRole{}} {
 			if err := tx.Where("user_id = ?", userID).Delete(m).Error; err != nil {
 				return err
 			}
@@ -287,22 +287,84 @@ func (s *Service) Erase(ctx context.Context, userID uuid.UUID, password string) 
 		if err := tx.Where("identifier LIKE ?", "%"+userID.String()).Delete(&model.Verification{}).Error; err != nil {
 			return err
 		}
-		if err := s.consents.Record(tx, userID, []string{consent.HealthData}, "withdrawn"); err != nil {
-			return err
-		}
 		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]any{
 			"name": "Deleted account", "email": "deleted-" + userID.String() + "@deleted.invalid",
-			"email_verified": false, "image": nil, "phone": nil, "calendar_token": nil,
+			"email_verified": false, "image": nil, "phone": nil, "calendar_token": nil, "calendar_token_hash": nil,
 			"two_factor_enabled": false, "updated_at": now,
 		}).Error
 	})
-	if errors.Is(err, ErrUpcoming) {
-		return ErrUpcoming
-	}
-	if err != nil {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, ErrUpcoming), errors.Is(err, ErrNotFound), errors.Is(err, ErrNotSupported):
+		return err
+	default:
 		return s.fail(err)
 	}
+}
+
+func upcoming(tx *gorm.DB, column string, profileID uuid.UUID, now time.Time) error {
+	var n int64
+	if err := tx.Model(&model.Booking{}).
+		Where(column+" = ? AND status IN ('pending', 'confirmed') AND starts_at > ?", profileID, now).
+		Count(&n).Error; err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrUpcoming
+	}
 	return nil
+}
+
+func (s *Service) eraseClient(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
+	var profile model.ClientProfile
+	err := tx.Where("user_id = ?", userID).Take(&profile).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := upcoming(tx, "client_id", profile.ID, now); err != nil {
+		return err
+	}
+	for _, m := range []any{&model.MessageThread{}, &model.MoodEntry{}, &model.Goal{}, &model.ClientReport{}, &model.GroupMembership{}} {
+		if err := tx.Where("client_id = ?", profile.ID).Delete(m).Error; err != nil {
+			return err
+		}
+	}
+	if err := tx.Model(&model.ClientProfile{}).Where("id = ?", profile.ID).Updates(map[string]any{
+		"intake_note_encrypted": nil, "intake_crisis_flagged": false, "concerns": gorm.Expr("'[]'::jsonb"),
+		"share_progress_with_therapist": false, "auto_renew_opt_in": false, "updated_at": now,
+	}).Error; err != nil {
+		return err
+	}
+	return s.consents.Record(tx, userID, []string{consent.HealthData}, "withdrawn")
+}
+
+func (s *Service) eraseTherapist(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
+	var profile model.TherapistProfile
+	err := tx.Where("user_id = ?", userID).Take(&profile).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := upcoming(tx, "therapist_id", profile.ID, now); err != nil {
+		return err
+	}
+	for _, m := range []any{&model.Availability{}, &model.TimeOff{}, &model.BusyBlock{}, &model.TherapistDocument{}} {
+		if err := tx.Where("therapist_id = ?", profile.ID).Delete(m).Error; err != nil {
+			return err
+		}
+	}
+	return tx.Model(&model.TherapistProfile{}).Where("id = ?", profile.ID).Updates(map[string]any{
+		"headline": nil, "bio": nil, "name_fa": nil, "headline_fa": nil, "bio_fa": nil,
+		"stripe_account_id": nil, "payouts_enabled": false,
+		"vetting_status": "rejected", "vetting_credentials": "failed", "vetting_cultural_review": "pending",
+		"vetting_trial_sessions": "pending", "vetting_credentials_by": nil, "updated_at": now,
+	}).Error
 }
 
 func (s *Service) fail(err error) error {

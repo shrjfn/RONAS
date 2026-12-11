@@ -184,7 +184,7 @@ export function BookingFlow({
       // The API hands back the provider's URL; there is no server redirect.
       if (goToCheckout(res)) return;
       // Booked without a checkout: the confirmation page says how the
-      // payment is settled (over email or WhatsApp) or that it's covered.
+      // payment is settled (by bank transfer) or that it's covered.
       if ("bookingId" in res && typeof res.bookingId === "string") {
         router.push({ pathname: "/book/confirmed", query: { booking: res.bookingId } });
         return;
@@ -449,8 +449,8 @@ export function BookingFlow({
         </p>
       )}
 
-      {/* The off-Stripe route: settle by transfer arranged over email or
-          WhatsApp, reconciled by a human on our side. */}
+      {/* The off-Stripe route: a bank transfer to the details shown in the
+          app, reconciled by a human on our side. */}
       {willCharge && (
         <p className="mt-4 text-sm text-mist">
           {t("manualHint")}{" "}

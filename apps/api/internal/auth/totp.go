@@ -2,9 +2,11 @@ package auth
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/pquerna/otp"
@@ -102,7 +104,8 @@ func (s *Service) finishEnable(ctx context.Context, userID uuid.UUID, code strin
 		if row.Verified {
 			return errInvalid
 		}
-		if !totp.Validate(code, row.Secret) {
+		step, ok := acceptTOTP(code, row.Secret, row.LastUsedStep, s.nowUTC())
+		if !ok {
 			if err := bumpFactorFailures(tx, row.ID); err != nil {
 				return err
 			}
@@ -117,6 +120,7 @@ func (s *Service) finishEnable(ctx context.Context, userID uuid.UUID, code strin
 			"verified":                  true,
 			"backup_codes":              stored,
 			"failed_verification_count": 0,
+			"last_used_step":            step,
 		}).Error; err != nil {
 			return err
 		}
@@ -181,7 +185,10 @@ func (s *Service) VerifyTOTP(ctx context.Context, rawToken, code string) (Result
 			}
 			user.TwoFactorEnabled = true
 		}
-		if totp.Validate(code, row.Secret) {
+		if step, ok := acceptTOTP(code, row.Secret, row.LastUsedStep, now); ok {
+			if err := tx.Model(&model.TwoFactor{}).Where("id = ?", row.ID).Update("last_used_step", step).Error; err != nil {
+				return err
+			}
 			issued, err = s.issuePair(tx, user, uuid.Nil, now)
 			return err
 		}
@@ -237,7 +244,7 @@ func (s *Service) DisableTOTP(ctx context.Context, userID uuid.UUID, code string
 		if err != nil {
 			return err
 		}
-		if !row.Verified || !totp.Validate(code, row.Secret) {
+		if _, ok := acceptTOTP(code, row.Secret, row.LastUsedStep, s.nowUTC()); !row.Verified || !ok {
 			if row.Verified {
 				if err := bumpFactorFailures(tx, row.ID); err != nil {
 					return err
@@ -303,4 +310,29 @@ func (s *Service) RegenerateBackupCodes(ctx context.Context, userID uuid.UUID) (
 func bumpFactorFailures(tx *gorm.DB, id uuid.UUID) error {
 	return tx.Model(&model.TwoFactor{}).Where("id = ?", id).
 		Update("failed_verification_count", gorm.Expr("failed_verification_count + 1")).Error
+}
+
+// totpPeriod is the TOTP step length in seconds.
+const totpPeriod = 30
+
+// acceptTOTP checks a code against the step before, at, and after now (the
+// usual one-step clock skew), skipping any step at or before lastStep, so an
+// accepted code cannot be used again. It returns the matching step.
+func acceptTOTP(code, secret string, lastStep int64, now time.Time) (int64, bool) {
+	if len(code) != 6 {
+		return 0, false
+	}
+	current := now.Unix() / totpPeriod
+	for _, step := range []int64{current - 1, current, current + 1} {
+		if step <= lastStep {
+			continue
+		}
+		want, err := totp.GenerateCodeCustom(secret, time.Unix(step*totpPeriod, 0).UTC(), totp.ValidateOpts{
+			Period: totpPeriod, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1,
+		})
+		if err == nil && subtle.ConstantTimeCompare([]byte(want), []byte(code)) == 1 {
+			return step, true
+		}
+	}
+	return 0, false
 }

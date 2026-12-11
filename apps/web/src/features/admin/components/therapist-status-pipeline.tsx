@@ -39,6 +39,10 @@ type StatusLog = {
   createdAt: string;
 };
 
+function isAwaiting(status: string): boolean {
+  return status === "pending" || status === "in_review";
+}
+
 const STAGES = [
   { key: "credentials" },
   { key: "culturalReview" },
@@ -68,7 +72,8 @@ export function TherapistStatusPipeline() {
       if (res.ok && Array.isArray(res.therapists)) {
         setQueue(res.therapists);
         if (!selectedId && res.therapists.length > 0) {
-          setSelectedId(res.therapists[0].id);
+          const first = res.therapists.find((th) => isAwaiting(th.vettingStatus)) ?? res.therapists[0];
+          setSelectedId(first.id);
         }
       } else {
         setQueue([]);
@@ -165,57 +170,70 @@ export function TherapistStatusPipeline() {
     }
   };
 
+  // Only open decisions are "awaiting review" (audit F-30); approved and
+  // rejected profiles are listed apart, so they can still be opened.
+  const awaiting = queue.filter((th) => isAwaiting(th.vettingStatus));
+  const decided = queue.filter((th) => !isAwaiting(th.vettingStatus));
+
+  const rosterItem = (tItem: QueueTherapist) => {
+    const active = tItem.id === selectedId;
+    return (
+      <button
+        key={tItem.id}
+        onClick={() => setSelectedId(tItem.id)}
+        className={`card w-full text-start p-4 transition-all ${
+          active
+            ? "border-brand-deep ring-2 ring-brand-deep/20 bg-brand-wash"
+            : "hover:bg-canvas"
+        }`}
+      >
+        <div className="flex justify-between items-start gap-2">
+          <div>
+            <div className="font-semibold text-ink text-sm">{tItem.name}</div>
+            <div className="text-xs text-mist">{tItem.email}</div>
+          </div>
+          <span
+            className={`text-xs px-2 py-0.5 rounded font-semibold border ${
+              tItem.vettingStatus === "approved"
+                ? "bg-brand-wash text-success-ink border-line"
+                : tItem.vettingStatus === "rejected"
+                ? "bg-danger-wash text-danger-ink border-line"
+                : "bg-canvas text-warning-ink border-line"
+            }`}
+          >
+            {tAdmin(`status.${tItem.vettingStatus}`)}
+          </span>
+        </div>
+        {tItem.licenseNumber && (
+          <div className="mt-2 text-xs font-mono text-mist">
+            {tItem.licenseNumber} ({tItem.licenseCountry || "—"})
+          </div>
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left Roster Column */}
       <div className="lg:col-span-1 space-y-3">
         <h2 className="display text-lg font-bold text-ink mb-2">
-          {tTherapists("queueHeading")} ({(queue || []).length})
+          {tTherapists("queueHeading")} ({awaiting.length})
         </h2>
         {loading ? (
           <div className="card p-6 text-center text-sm text-mist">{tCommon("loading")}</div>
-        ) : !queue || queue.length === 0 ? (
+        ) : awaiting.length === 0 ? (
           <div className="card p-6 text-center text-sm text-mist">{tTherapists("queueEmpty")}</div>
         ) : (
-          <div className="space-y-2">
-            {(queue || []).map((tItem) => {
-              const active = tItem.id === selectedId;
-              return (
-                <button
-                  key={tItem.id}
-                  onClick={() => setSelectedId(tItem.id)}
-                  className={`card w-full text-start p-4 transition-all ${
-                    active
-                      ? "border-brand-deep ring-2 ring-brand-deep/20 bg-brand-wash"
-                      : "hover:bg-canvas"
-                  }`}
-                >
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <div className="font-semibold text-ink text-sm">{tItem.name}</div>
-                      <div className="text-xs text-mist">{tItem.email}</div>
-                    </div>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded font-semibold border ${
-                        tItem.vettingStatus === "approved"
-                          ? "bg-brand-wash text-success-ink border-line"
-                          : tItem.vettingStatus === "rejected"
-                          ? "bg-danger-wash text-danger-ink border-line"
-                          : "bg-canvas text-warning-ink border-line"
-                      }`}
-                    >
-                      {tItem.vettingStatus}
-                    </span>
-                  </div>
-                  {tItem.licenseNumber && (
-                    <div className="mt-2 text-xs font-mono text-mist">
-                      {tItem.licenseNumber} ({tItem.licenseCountry || "—"})
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <div className="space-y-2">{awaiting.map(rosterItem)}</div>
+        )}
+        {!loading && decided.length > 0 && (
+          <>
+            <h2 className="display mt-6 text-lg font-bold text-ink mb-2">
+              {tTherapists("decidedHeading")} ({decided.length})
+            </h2>
+            <div className="space-y-2">{decided.map(rosterItem)}</div>
+          </>
         )}
       </div>
 

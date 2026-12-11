@@ -23,7 +23,6 @@ const (
 	KeyPayPalWebhookID     = "gateways.paypal.webhook_id"
 	KeyPayPalEnv           = "gateways.paypal.env"
 	KeyManualEmail         = "payments.manual_email"
-	KeyManualWhatsApp      = "payments.manual_whatsapp"
 	KeyManualDetails       = "payments.manual_details"
 )
 
@@ -37,7 +36,6 @@ type Env struct {
 	PayPalWebhookID     string
 	PayPalEnv           string
 	ManualEmail         string
-	ManualWhatsApp      string
 	ManualDetails       string
 }
 
@@ -106,8 +104,6 @@ func (s *Store) envFor(key string) string {
 		return s.env.PayPalEnv
 	case KeyManualEmail:
 		return s.env.ManualEmail
-	case KeyManualWhatsApp:
-		return s.env.ManualWhatsApp
 	case KeyManualDetails:
 		return s.env.ManualDetails
 	}

@@ -25,7 +25,6 @@ const ENABLED_KEY: Record<GatewayId, keyof Settings> = {
 const TEXT_KEYS = [
   "gateways.paypal.client_id",
   "payments.manual_email",
-  "payments.manual_whatsapp",
   "payments.manual_details",
 ] as const;
 
@@ -244,19 +243,6 @@ export function AdminSettingsForm({ initial }: { initial: AdminSettingsView }) {
               value={values["payments.manual_email"]}
               disabled={pending}
               onChange={(e) => set("payments.manual_email", e.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="text-sm">
-            <span className="font-medium">{t("field.manualWhatsapp")}</span>
-            <input
-              type="text"
-              dir="ltr"
-              inputMode="tel"
-              autoComplete="off"
-              value={values["payments.manual_whatsapp"]}
-              disabled={pending}
-              onChange={(e) => set("payments.manual_whatsapp", e.target.value)}
               className={fieldClass}
             />
           </label>

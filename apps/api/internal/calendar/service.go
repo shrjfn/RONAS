@@ -8,6 +8,7 @@ package calendar
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -206,45 +207,49 @@ func (s *Service) Disconnect(ctx context.Context, userID uuid.UUID, provider str
 	return nil
 }
 
-// FeedToken returns the user's calendar token, minting one on first use. The
-// token is 24 random bytes as hex, so 48 characters.
-func (s *Service) FeedToken(ctx context.Context, userID uuid.UUID) (string, error) {
-	read := func() (*string, error) {
-		var u model.User
-		err := s.db.WithContext(ctx).Select("id", "calendar_token").Where("id = ?", userID).Take(&u).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrUnauthorized
-		}
-		if err != nil {
-			return nil, s.store("feed_token_read", err)
-		}
-		return u.CalendarToken, nil
-	}
-	existing, err := read()
-	if err != nil {
-		return "", err
-	}
-	if existing != nil && *existing != "" {
-		return *existing, nil
-	}
-	raw := make([]byte, 24)
+// FeedHash is how a feed token is stored and looked up: SHA-256, hex.
+func FeedHash(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+// NewFeedToken makes a new private feed token for the user and returns it. Only
+// its hash is kept, so this is the one time it can be shown; any earlier token
+// stops working (audit J-09). The token is 32 random bytes as hex.
+func (s *Service) NewFeedToken(ctx context.Context, userID uuid.UUID) (string, error) {
+	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", s.store("feed_token_rand", err)
 	}
 	token := hex.EncodeToString(raw)
-	// Two first calls race: only one write wins, and both return the winner.
-	if err := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ? AND calendar_token IS NULL", userID).
-		Updates(map[string]any{"calendar_token": token, "updated_at": s.now()}).Error; err != nil {
-		return "", s.store("feed_token_write", err)
+	res := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", userID).
+		Updates(map[string]any{"calendar_token_hash": FeedHash(token), "calendar_token": nil, "updated_at": s.now()})
+	if res.Error != nil {
+		return "", s.store("feed_token_write", res.Error)
 	}
-	won, err := read()
-	if err != nil {
-		return "", err
+	if res.RowsAffected == 0 {
+		return "", ErrUnauthorized
 	}
-	if won == nil {
-		return "", s.store("feed_token_missing", errors.New("no token"))
+	return token, nil
+}
+
+// FeedActive reports whether the user has a working feed token.
+func (s *Service) FeedActive(ctx context.Context, userID uuid.UUID) (bool, error) {
+	var n int64
+	if err := s.db.WithContext(ctx).Model(&model.User{}).
+		Where("id = ? AND calendar_token_hash IS NOT NULL", userID).Count(&n).Error; err != nil {
+		return false, s.store("feed_token_read", err)
 	}
-	return *won, nil
+	return n > 0, nil
+}
+
+// RevokeFeedToken turns the feed off: the old address answers 404.
+func (s *Service) RevokeFeedToken(ctx context.Context, userID uuid.UUID) error {
+	if err := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", userID).
+		Updates(map[string]any{"calendar_token_hash": nil, "calendar_token": nil, "updated_at": s.now()}).Error; err != nil {
+		return s.store("feed_token_revoke", err)
+	}
+	return nil
 }
 
 // minTokenLen is the shortest feed token the route will look up.
@@ -258,7 +263,7 @@ func (s *Service) Feed(ctx context.Context, token string) (string, bool, error) 
 		return "", false, nil
 	}
 	var owner model.User
-	err := s.db.WithContext(ctx).Select("id", "role").Where("calendar_token = ?", token).Take(&owner).Error
+	err := s.db.WithContext(ctx).Select("id", "role").Where("calendar_token_hash = ?", FeedHash(token)).Take(&owner).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return "", false, nil
 	}

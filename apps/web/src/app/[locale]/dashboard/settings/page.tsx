@@ -51,7 +51,7 @@ export default async function SettingsPage() {
 
       <section className="card p-6 sm:p-8">
         <h2 className="display text-xl font-semibold">{t("calendarHeading")}</h2>
-        {panel.feedUrl && <CalendarFeedLink url={panel.feedUrl} />}
+        <CalendarFeedLink active={panel.feedActive} origin={panel.origin} />
         <CalendarConnections available={panel.available} connected={panel.connected} />
       </section>
 

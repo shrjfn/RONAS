@@ -232,6 +232,8 @@ func buildEnv(t *testing.T, real bool) *env {
 		if err != nil {
 			t.Fatal(err)
 		}
+		eraser := privacy.New(db.Gorm(), cipher, e.consents, dbPasswords{db.Gorm()}, log, e.clock.Now)
+		queue.SetEraser(eraser)
 		careSvc, err := care.NewService(db.Gorm(), care.Options{
 			Cipher: cipher, Rooms: e.rooms, Notifier: e.notifier, BaseURL: "https://app.example.test",
 			AnthropicKey: key, ClassifierModel: "classifier-test", Classifier: e.classifier, Log: log, Now: e.clock.Now,
@@ -260,7 +262,7 @@ func buildEnv(t *testing.T, real bool) *env {
 			calendar.NewHandler(calSvc, parse, false).Mount(r)
 			care.NewHandler(careSvc, parse, perms, e.consents.RequireHealthData()).Mount(r)
 			consent.NewHandler(e.consents, parse).Mount(r)
-			privacy.NewHandler(privacy.New(db.Gorm(), cipher, e.consents, dbPasswords{db.Gorm()}, log, e.clock.Now), parse, false).Mount(r)
+			privacy.NewHandler(eraser, parse, false).Mount(r)
 			safety.NewHandler(e.safety, parse, perms).Mount(r)
 			documents.NewHandler(documents.New(db.Gorm(), cipher, log, e.clock.Now), parse, perms).Mount(r)
 			audit.NewHandler(db.Gorm(), parse, perms).Mount(r)

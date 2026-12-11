@@ -9,8 +9,9 @@ import type { ManualQuote } from "@/features/payments/types";
 import { CopyReference } from "@/features/payments/components/copy-reference";
 
 /**
- * Manual payment — the off-Stripe route: the client settles by bank transfer
- * arranged over email or WhatsApp, and a human confirms the session.
+ * Manual payment — the off-Stripe route: the client pays by bank transfer to
+ * the details shown here, quoting the reference, and a human confirms the
+ * session (audit F-23). Email is there for questions; WhatsApp is not offered.
  *
  * `?booking=<id>` prices that booking — the session alone, or the whole
  * package when it was bought as part of one that hasn't been paid for yet —
@@ -71,8 +72,8 @@ export default async function PayPage({
           maximumFractionDigits: amountCents % 100 === 0 ? 0 : 2,
         }).format(amountCents / 100);
 
-  // The drafts the client sends us come from the API with the reference and
-  // amount only, never the therapist or the session time.
+  // The email draft comes from the API with the reference and amount only,
+  // never the therapist or the session time.
   const channels = quoteRes;
 
   return (
@@ -123,13 +124,20 @@ export default async function PayPage({
           </div>
           <p className="mt-3 text-sm text-mist">{t("referenceHint")}</p>
 
-          {channels.details && (
+          {channels.details ? (
             <>
               <hr className="my-6 border-line" />
               <h2 className="text-sm font-semibold uppercase tracking-wide text-mist">
                 {t("detailsHeading")}
               </h2>
-              <p className="mt-3 whitespace-pre-line text-sm">{channels.details}</p>
+              <p dir="auto" className="mt-3 whitespace-pre-line text-sm select-all">
+                {channels.details}
+              </p>
+            </>
+          ) : (
+            <>
+              <hr className="my-6 border-line" />
+              <p className="text-sm">{t("detailsMissing")}</p>
             </>
           )}
         </div>
@@ -138,17 +146,9 @@ export default async function PayPage({
         <div className="mt-4 flex flex-wrap gap-3">
           <a
             href={channels.mailto}
-            className="rounded-full bg-brand px-8 py-3 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98]"
-          >
-            {t("emailCta")}
-          </a>
-          <a
-            href={channels.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
             className="rounded-full border border-line bg-surface px-8 py-3 font-semibold transition hover:border-line-strong active:scale-[0.98]"
           >
-            {t("whatsappCta")}
+            {t("emailCta")}
           </a>
         </div>
         <p className="mt-4 max-w-prose text-sm text-mist">{t("privacyNote")}</p>

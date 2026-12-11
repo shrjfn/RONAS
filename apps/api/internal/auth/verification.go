@@ -92,6 +92,12 @@ func (s *Service) ResetPassword(ctx context.Context, token, pw string) error {
 		if res.RowsAffected != 1 {
 			return errInvalid
 		}
+		// A reset is what someone does after losing control of the account,
+		// so the private calendar address stops working too (audit J-09).
+		if err := tx.Model(&model.User{}).Where("id = ?", userID).
+			Updates(map[string]any{"calendar_token_hash": nil, "calendar_token": nil}).Error; err != nil {
+			return err
+		}
 		return revokeUserTokens(tx, userID, now)
 	})
 }
