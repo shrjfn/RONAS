@@ -123,7 +123,9 @@ func run() int {
 	// Production has no such fallback: it is gateway_unavailable.
 	registry := billing.NewRegistry(billing.DBSettings{DB: db.Gorm()}, !cfg.IsProduction())
 	registry.Register(billing.Dev{})
-	registry.Register(billing.Manual{})
+	// Manual transfer is offered only once a real contact channel or bank
+	// details are configured; the placeholders never reach a client.
+	registry.Register(billing.Manual{Ready: creds.ManualConfigured})
 	registry.Register(stripegw.New(creds))
 	registry.Register(paypalgw.New(creds, paypalgw.WithPlanStore(billing.PlanStore{DB: db.Gorm()})))
 	ledger := billing.NewDBLedger(db.Gorm(), nil)
@@ -204,11 +206,11 @@ func run() int {
 			identityHandler.Mount(r)
 			account.NewHandler(profiles, parse).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
-			admin.NewHandler(vettingAdmin, parse).Mount(r)
+			admin.NewHandler(vettingAdmin, parse, aclService).Mount(r)
 			bookings.NewHandler(scheduling, parse).Mount(r)
-			care.NewHandler(careSvc, parse).Mount(r)
+			care.NewHandler(careSvc, parse, aclService).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
-			payments.NewHandler(pay, adminSettings, registry, parse).Mount(r)
+			payments.NewHandler(pay, adminSettings, registry, parse, aclService).Mount(r)
 			calendar.NewHandler(cal, parse, cfg.SecureCookies()).Mount(r)
 			reminders.NewHandler(reminderSvc, cfg.CronSecret).Mount(r)
 			email.Gallery{Env: email.Env{BaseURL: cfg.AppBaseURL}, Production: cfg.IsProduction()}.Mount(r)
@@ -251,7 +253,8 @@ func sweepHolds(ctx context.Context, log *slog.Logger, pay *payments.Service) {
 // environment. Missing variables skip it; invalid ones stop the API, because a
 // half-configured owner account is worse than none.
 func ensureSuperAdmin(ctx context.Context, log *slog.Logger, db *gorm.DB, cfg config.Config) int {
-	res, err := superadmin.Ensure(ctx, db, cfg.SuperAdminEmail, cfg.SuperAdminPassword)
+	res, err := superadmin.EnsureWith(ctx, db, cfg.SuperAdminEmail, cfg.SuperAdminPassword,
+		superadmin.Options{ResetTwoFactor: cfg.SuperAdminResetTwoFactor})
 	switch {
 	case err == nil:
 		log.Info("super admin ready", slog.Bool("created", res.Created), slog.Bool("updated", res.Updated))

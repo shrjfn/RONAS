@@ -756,9 +756,9 @@ Request: `body` trimmed 1…4000. Sends `new-message` and, when the client has a
 
 Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
 
-### `GET /api/v1/admin/therapists`
+### `GET /api/v1/admin/therapists/queue`
 
-Admin. Replaces the vetting-page query. Success `{ ok: true, therapists }` of `id`, `name`, `email`, `headline`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `payoutsEnabled`, ordered by `createdAt`. Errors: `unauthorized`.
+Admin (`therapists:read`). The vetting page's query (`GET /api/v1/admin/therapists?queue=true` is the same). Success `{ ok: true, therapists }` of `id`, `name`, `email`, `headline`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `payoutsEnabled`, ordered by `createdAt`. Errors: `unauthorized`.
 
 ### `POST /api/v1/admin/therapists/{id}/vetting`
 

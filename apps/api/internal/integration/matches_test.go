@@ -71,33 +71,74 @@ func testMatchFiltering(t *testing.T, e *env) {
 		return m
 	}
 
+	// Every session is priced from the central single-session plan, so the
+	// therapist's own price column plays no part: cheapRow, capRow, and
+	// overCapRow all match like approvedRow.
 	t.Run("standard farsi client", func(t *testing.T) {
+		e.setSessionPlanPrice(5000)
 		c := e.intakeClient(map[string]any{"preferredDialect": "farsi", "budgetTier": "standard", "timezone": "Europe/London"})
 		res := e.do(http.MethodGet, "/api/v1/matches", c.token, nil)
 		e.expectOK(res, "matches")
 		got := asSet(matchIDs(t, res))
-		want := ids(approvedRow, cheapRow, capRow, englishAlsoRow, foreignRow, nullCountryRow)
+		want := ids(approvedRow, cheapRow, capRow, overCapRow, englishAlsoRow, foreignRow, nullCountryRow)
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("candidates differ.\n got %v\nwant %v", got, want)
 		}
-		for _, excluded := range []model.TherapistProfile{overCapRow, dariOnlyRow, pendingRow, inReviewRow, rejectedRow} {
+		for _, excluded := range []model.TherapistProfile{dariOnlyRow, pendingRow, inReviewRow, rejectedRow} {
 			if got[excluded.ID.String()] {
 				t.Errorf("therapist %s must be filtered out", excluded.ID)
 			}
 		}
 	})
 
-	t.Run("reduced and sliding caps", func(t *testing.T) {
-		reduced := e.intakeClient(map[string]any{"budgetTier": "reduced"})
-		got := asSet(matchIDs(t, e.do(http.MethodGet, "/api/v1/matches", reduced.token, nil)))
-		if got[capRow.ID.String()] || !got[approvedRow.ID.String()] {
-			t.Fatalf("reduced cap is 5000: %v", got)
+	// The budget cap is checked against the price the client would pay after
+	// the sliding-scale discount (standard 5000, reduced 4000, sliding 3000).
+	t.Run("budget caps use the discounted price", func(t *testing.T) {
+		pricesFor := func(tier string) (map[string]bool, []float64) {
+			c := e.intakeClient(map[string]any{"budgetTier": tier})
+			res := e.do(http.MethodGet, "/api/v1/matches", c.token, nil)
+			e.expectOK(res, tier)
+			var prices []float64
+			for _, item := range res.body["matches"].([]any) {
+				prices = append(prices, item.(map[string]any)["sessionPriceCents"].(float64))
+			}
+			return asSet(matchIDs(t, res)), prices
 		}
-		sliding := e.intakeClient(map[string]any{"budgetTier": "sliding"})
-		got = asSet(matchIDs(t, e.do(http.MethodGet, "/api/v1/matches", sliding.token, nil)))
-		if !got[approvedRow.ID.String()] || !got[cheapRow.ID.String()] || got[capRow.ID.String()] {
-			t.Fatalf("sliding cap is 4000: %v", got)
+		samePrice := func(tier string, prices []float64, want float64) {
+			t.Helper()
+			for _, p := range prices {
+				if p != want {
+					t.Fatalf("%s price %v, want %v", tier, prices, want)
+				}
+			}
 		}
+
+		// A 5000 list price is 5000 / 4000 / 3000 after the discount: every tier sees everyone.
+		defer e.setSessionPlanPrice(5000)
+		e.setSessionPlanPrice(5000)
+		for tier, want := range map[string]float64{"standard": 5000, "reduced": 4000, "sliding": 3000} {
+			got, prices := pricesFor(tier)
+			if !got[approvedRow.ID.String()] || !got[overCapRow.ID.String()] || len(prices) != 7 {
+				t.Fatalf("%s at 5000: %v", tier, got)
+			}
+			samePrice(tier, prices, want)
+		}
+
+		// At 5010 every tier's discounted price (rounded in the client's favor)
+		// is over its cap: 5010, 4008, 3006.
+		e.setSessionPlanPrice(5010)
+		for _, tier := range []string{"standard", "reduced", "sliding"} {
+			if got, _ := pricesFor(tier); len(got) != 0 {
+				t.Fatalf("%s at 5010 must match nobody: %v", tier, got)
+			}
+		}
+
+		// At 4500, sliding pays 2700 and reduced pays 3600.
+		e.setSessionPlanPrice(4500)
+		_, prices := pricesFor("sliding")
+		samePrice("sliding", prices, 2700)
+		_, prices = pricesFor("reduced")
+		samePrice("reduced", prices, 3600)
 	})
 
 	t.Run("dialect", func(t *testing.T) {

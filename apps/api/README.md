@@ -47,10 +47,10 @@ docker compose -f deploy/docker-compose.yml run --rm --no-deps --entrypoint /usr
 
 Pass the admin email and password in the environment. Rebuild the API image first so it contains the seed binary.
 
-`make up` starts PostgreSQL 16, the API, and nginx. The only published port is `127.0.0.1:8080`. Inside the Compose network the API listens on `8090` and Postgres is not published.
+`make up` starts PostgreSQL 16, the API, and nginx. The only published port is `127.0.0.1:1090`. Inside the Compose network the API listens on `8090` and Postgres is not published.
 
 ```bash
-curl -sf http://127.0.0.1:8080/healthz
+curl -sf http://127.0.0.1:1090/healthz
 ```
 
 A healthy database returns `{"ok":true}`. If Postgres does not answer `SELECT 1`, the route returns 503 and `{"ok":false}` with no connection details.
@@ -61,7 +61,7 @@ Stop the stack from the repository root:
 docker compose -f deploy/docker-compose.yml down
 ```
 
-`deploy/nginx/host.example.conf` is a sample for the nginx already installed on the host. It proxies to `127.0.0.1:8080` and sets `X-Forwarded-Proto` from `$scheme`. Compose does not start that process.
+`deploy/nginx/host.example.conf` is a sample for the nginx already installed on the host. It proxies to `127.0.0.1:1090` and sets `X-Forwarded-Proto` from `$scheme`. Compose does not start that process.
 
 ## Configuration
 

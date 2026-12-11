@@ -121,6 +121,13 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		if price <= 0 {
 			price = int64(row.SessionPriceCents)
 		}
+		// The budget cap is checked against what this client would pay, after
+		// the sliding-scale discount. Every therapist shares the central price,
+		// so comparing the list price would hide everyone from the reduced and
+		// sliding tiers whenever the list price is above their cap.
+		if discounted, err := payments.ApplySlidingScale(price, profile.BudgetTier); err == nil {
+			price = discounted
+		}
 		therapists = append(therapists, matching.Therapist{
 			ID:                row.ID.String(),
 			Name:              row.UserName,
@@ -152,7 +159,7 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 
 	out := make([]Match, 0, len(candidates))
 	for _, c := range candidates {
-		clientPrice, _ := payments.ApplySlidingScale(c.SessionPriceCents, profile.BudgetTier)
+		clientPrice := c.SessionPriceCents // already discounted above
 		out = append(out, Match{
 			TherapistID: c.TherapistID, Name: c.Name, NameFa: c.NameFa,
 			Headline: c.Headline, HeadlineFa: c.HeadlineFa, Bio: c.Bio, BioFa: c.BioFa,

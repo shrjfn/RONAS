@@ -13,7 +13,7 @@ func testAdminVettingQueue(t *testing.T, e *env) {
 	// A client or admin account never shows up in the queue.
 	e.client()
 
-	res := e.do(http.MethodGet, "/api/v1/admin/therapists", admin.token, nil)
+	res := e.do(http.MethodGet, "/api/v1/admin/therapists/queue", admin.token, nil)
 	e.expectOK(res, "queue")
 	list := res.body["therapists"].([]any)
 	if len(list) != 2 {
@@ -39,7 +39,7 @@ func testAdminVettingQueue(t *testing.T, e *env) {
 	}
 
 	e.reset()
-	res = e.do(http.MethodGet, "/api/v1/admin/therapists", e.admin().token, nil)
+	res = e.do(http.MethodGet, "/api/v1/admin/therapists/queue", e.admin().token, nil)
 	e.expectOK(res, "empty queue")
 	if list, ok := res.body["therapists"].([]any); !ok || len(list) != 0 {
 		t.Fatalf("an empty queue is [], not null: %s", res.raw)
@@ -177,7 +177,7 @@ func testSetVettingStep(t *testing.T, e *env) {
 	})
 
 	t.Run("the queue shows the derived state", func(t *testing.T) {
-		res := e.do(http.MethodGet, "/api/v1/admin/therapists", admin.token, nil)
+		res := e.do(http.MethodGet, "/api/v1/admin/therapists/queue", admin.token, nil)
 		for _, item := range res.body["therapists"].([]any) {
 			row := item.(map[string]any)
 			if row["id"] == profile.ID.String() && (row["vettingStatus"] != "in_review" || row["vettingCredentials"] != "passed") {

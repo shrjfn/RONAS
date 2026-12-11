@@ -12,8 +12,9 @@ import (
 
 const superPassword = "super-admin-secret-1"
 
-// The super admin signs in like anyone else and has staff access, but no auth
-// route can change its password, email flag, or two-factor state.
+// The super admin signs in like anyone else. Staff routes need two-factor, so
+// it enrols its own TOTP factor like any account; no auth route can change its
+// password or email flag.
 func TestSuperAdminCannotBeChangedThroughAuthRoutes(t *testing.T) {
 	env := newEnv(t)
 	email := uniqueEmail()
@@ -37,28 +38,38 @@ func TestSuperAdminCannotBeChangedThroughAuthRoutes(t *testing.T) {
 	token := body["accessToken"].(string)
 
 	code, body, _ = env.get(t, "/api/v1/admin/therapists", token, nil)
-	if code != http.StatusOK {
-		t.Fatalf("staff route %d %#v", code, body)
-	}
+	assertError(t, code, body, http.StatusForbidden, "two_factor_required")
 
 	hashBefore := env.passwordHash(t, user.ID)
 
-	t.Run("two-factor routes are refused", func(t *testing.T) {
-		for path, payload := range map[string]map[string]any{
-			"/api/v1/auth/two-factor/setup":        {"password": superPassword},
-			"/api/v1/auth/two-factor/enable":       {"code": "123456"},
-			"/api/v1/auth/two-factor/disable":      {"code": "123456"},
-			"/api/v1/auth/two-factor/backup-codes": {},
-		} {
-			code, body, _ := env.postJSON(t, path, token, payload, nil)
-			assertError(t, code, body, http.StatusForbidden, "protected_account")
+	t.Run("two-factor enrolment opens the staff routes and survives a restart", func(t *testing.T) {
+		token = env.enrolTOTP(t, email, superPassword, token)
+		code, body, _ := env.get(t, "/api/v1/admin/therapists", token, nil)
+		if code != http.StatusOK {
+			t.Fatalf("staff route %d %#v", code, body)
 		}
-		var factors int64
-		if err := env.db.Model(&model.TwoFactor{}).Where("user_id = ?", user.ID).Count(&factors).Error; err != nil || factors != 0 {
-			t.Fatalf("two-factor rows %d %v", factors, err)
+		if _, err := superadmin.Ensure(t.Context(), env.db, email, superPassword); err != nil {
+			t.Fatal(err)
 		}
-		if env.userByEmail(t, email).TwoFactorEnabled {
-			t.Fatal("two-factor was switched on")
+		if !env.userByEmail(t, email).TwoFactorEnabled || env.factorCount(t, user.ID) != 1 {
+			t.Fatal("a plain restart removed the factor")
+		}
+		if env.passwordHash(t, user.ID) != hashBefore {
+			t.Fatal("enrolment changed the password")
+		}
+	})
+
+	t.Run("the break-glass reset removes the factor and ends sessions", func(t *testing.T) {
+		res, err := superadmin.EnsureWith(t.Context(), env.db, email, superPassword, superadmin.Options{ResetTwoFactor: true})
+		if err != nil || !res.Updated {
+			t.Fatalf("reset %#v %v", res, err)
+		}
+		if env.userByEmail(t, email).TwoFactorEnabled || env.factorCount(t, user.ID) != 0 {
+			t.Fatal("the factor survived the reset")
+		}
+		var live int64
+		if err := env.db.Model(&model.RefreshToken{}).Where("user_id = ? AND revoked_at IS NULL", user.ID).Count(&live).Error; err != nil || live != 0 {
+			t.Fatalf("open sessions after reset %d %v", live, err)
 		}
 	})
 
@@ -120,4 +131,13 @@ func forgeToken(t *testing.T, env *env, prefix string, userID uuid.UUID) string 
 		t.Fatal(err)
 	}
 	return raw
+}
+
+func (e *env) factorCount(t *testing.T, id uuid.UUID) int64 {
+	t.Helper()
+	var n int64
+	if err := e.db.Model(&model.TwoFactor{}).Where("user_id = ? AND verified", id).Count(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

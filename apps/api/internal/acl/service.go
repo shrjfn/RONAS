@@ -32,32 +32,21 @@ func NewService(db *gorm.DB) *Service {
 }
 
 // HasPermission reports whether a user has the specified permission.
-// Super Admin accounts always have wildcard access to every permission.
+// Super Admin accounts always have wildcard access to every permission. A staff
+// account with an assigned custom role has exactly that role's permissions; one
+// without an assignment has the default "admin" system role's. Any database
+// error denies.
 func (s *Service) HasPermission(ctx context.Context, userID uuid.UUID, role, perm string) bool {
-	if role == roles.SuperAdmin {
-		return true
-	}
-	if !roles.IsStaff(role) {
+	perms, err := s.UserPermissions(ctx, userID, role)
+	if err != nil {
 		return false
 	}
-
-	// Check if user has an assigned custom admin role
-	var count int64
-	err := s.db.WithContext(ctx).Table("admin_user_roles aur").
-		Joins("JOIN admin_role_permissions arp ON arp.role_id = aur.role_id").
-		Where("aur.user_id = ? AND arp.permission_key = ?", userID, perm).
-		Count(&count).Error
-	if err == nil && count > 0 {
-		return true
+	for _, p := range perms {
+		if p == perm {
+			return true
+		}
 	}
-
-	// Fallback for standard admin accounts without a custom role assignment:
-	// check default "admin" system role
-	err = s.db.WithContext(ctx).Table("admin_roles ar").
-		Joins("JOIN admin_role_permissions arp ON arp.role_id = ar.id").
-		Where("ar.name = 'admin' AND arp.permission_key = ?", perm).
-		Count(&count).Error
-	return err == nil && count > 0
+	return false
 }
 
 // UserPermissions returns the list of permission keys granted to a user.
@@ -73,21 +62,24 @@ func (s *Service) UserPermissions(ctx context.Context, userID uuid.UUID, role st
 		return []string{}, nil
 	}
 
-	var perms []string
-	// Check user role first
-	err := s.db.WithContext(ctx).Table("admin_user_roles aur").
-		Joins("JOIN admin_role_permissions arp ON arp.role_id = aur.role_id").
-		Where("aur.user_id = ?", userID).
-		Pluck("arp.permission_key", &perms).Error
-	if err != nil {
+	// An assigned custom role is the whole grant, even when it is empty: it
+	// never falls back to the default role's broader set.
+	var assigned int64
+	if err := s.db.WithContext(ctx).Table("admin_user_roles").
+		Where("user_id = ?", userID).Count(&assigned).Error; err != nil {
 		return nil, err
 	}
-	if len(perms) > 0 {
-		return perms, nil
+	perms := []string{}
+	if assigned > 0 {
+		err := s.db.WithContext(ctx).Table("admin_user_roles aur").
+			Joins("JOIN admin_role_permissions arp ON arp.role_id = aur.role_id").
+			Where("aur.user_id = ?", userID).
+			Pluck("arp.permission_key", &perms).Error
+		return perms, err
 	}
 
-	// Fallback to default admin role
-	err = s.db.WithContext(ctx).Table("admin_roles ar").
+	// No assignment: the default admin role.
+	err := s.db.WithContext(ctx).Table("admin_roles ar").
 		Joins("JOIN admin_role_permissions arp ON arp.role_id = ar.id").
 		Where("ar.name = 'admin'").
 		Pluck("arp.permission_key", &perms).Error

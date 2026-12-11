@@ -43,7 +43,9 @@ export default async function AdminVettingPage({
   const locale = await getLocale();
   const t = await getTranslations("Admin");
   const num = new Intl.NumberFormat(locale);
-  const res = await apiFetch<{ therapists: AdminTherapist[] }>("/api/v1/admin/therapists");
+  // The queue is the whole roster, oldest first, with only the vetting fields.
+  // The paginated /admin/therapists list stops at 25 and carries more fields.
+  const res = await apiFetch<{ therapists: AdminTherapist[] }>("/api/v1/admin/therapists/queue");
 
   const header = <AdminPageHeader title={t("heading")} description={t("vettingNote")} />;
 

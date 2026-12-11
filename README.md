@@ -15,9 +15,9 @@ cp apps/api/.env.example apps/api/.env   # optional: add real keys, secrets, SEE
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-Open <http://127.0.0.1:8080>. nginx is the only published port and sends `/` to the web app and `/api/` and `/healthz` to the API. Stripe and PayPal keys, gateways, and other settings are managed in the admin settings page after signing in as an admin.
+Open <http://127.0.0.1:1090>. nginx is the only published port and sends `/` to the web app and `/api/` and `/healthz` to the API. Stripe and PayPal keys, gateways, and other settings are managed in the admin settings page after signing in as an admin.
 
-To put it behind TLS on a host, proxy your domain to `127.0.0.1:8080`. A starting point is `deploy/nginx/host.example.conf`.
+To put it behind TLS on a host, proxy your domain to `127.0.0.1:1090`. A starting point is `deploy/nginx/host.example.conf`.
 
 Stop the stack with `docker compose -f deploy/docker-compose.yml down`.
 

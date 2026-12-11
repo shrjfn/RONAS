@@ -108,9 +108,22 @@ type world struct {
 
 func (e *env) newWorld() world {
 	e.t.Helper()
+	// Prices come from the central single-session plan, not the therapist row.
+	// The booking and payout math below is written for a 4000 session.
+	e.setSessionPlanPrice(4000)
 	th, profile := e.seedTherapist(therapistSpec{timezone: "UTC", price: 4000})
 	e.openAllWeek(th)
 	return world{th: th, profile: profile, client: e.selectedClient(profile)}
+}
+
+// setSessionPlanPrice sets the active single-session plan, which prices every
+// session, package unit, and subscription credit.
+func (e *env) setSessionPlanPrice(cents int) {
+	e.t.Helper()
+	res := e.db.Exec(`UPDATE pricing_plans SET price_cents = ? WHERE key = 'single_session'`, cents)
+	if res.Error != nil || res.RowsAffected != 1 {
+		e.t.Fatalf("set session plan price: %v (%d rows)", res.Error, res.RowsAffected)
+	}
 }
 
 // selectedClient is a new client with an intake who selected the therapist.

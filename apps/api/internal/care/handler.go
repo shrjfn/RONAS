@@ -13,24 +13,27 @@ import (
 type Handler struct {
 	svc   *Service
 	parse authz.AccessParser
+	perms authz.PermissionChecker
 }
 
-// NewHandler binds the service and the access-token parser.
-func NewHandler(svc *Service, parse authz.AccessParser) *Handler {
-	return &Handler{svc: svc, parse: parse}
+// NewHandler binds the service, the access-token parser, and the permission
+// checker. A nil checker refuses the care-team inbox.
+func NewHandler(svc *Service, parse authz.AccessParser, perms authz.PermissionChecker) *Handler {
+	return &Handler{svc: svc, parse: parse, perms: perms}
 }
 
 // Mount registers the care routes. Client routes need role client. The shared
 // progress routes need a therapist with the twoFactor claim. The care-team inbox
-// needs role admin. A token route takes any signed-in role; the service then
+// needs a two-factor staff token with care:read (and care:reply to answer). A token route takes any signed-in role; the service then
 // checks the caller is on the booking or in the group.
 func (h *Handler) Mount(r *gin.Engine) {
 	v1 := r.Group("/api/v1")
 	v1.Use(httpserver.NoStore)
 	client := authz.RequireClient(h.parse)
 	therapist := authz.RequireTherapist(h.parse)
-	admin := authz.RequireAdmin(h.parse)
-	participant := authz.RequireAccess(h.parse)
+	careRead := authz.RequirePermission(h.parse, h.perms, "care:read")
+	careReply := authz.RequirePermission(h.parse, h.perms, "care:reply")
+	participant := authz.RequireParticipant(h.parse)
 
 	v1.POST("/sessions/:bookingId/token", participant, h.sessionToken)
 	v1.POST("/group-sessions/:id/token", participant, h.groupSessionToken)
@@ -50,9 +53,9 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.GET("/therapist/clients", therapist, h.clients)
 	v1.GET("/therapist/clients/:clientId/progress", therapist, h.sharedProgress)
 
-	v1.GET("/admin/threads", admin, h.threads)
-	v1.GET("/admin/threads/:id", admin, h.readThread)
-	v1.POST("/admin/threads/:id/replies", admin, h.reply)
+	v1.GET("/admin/threads", careRead, h.threads)
+	v1.GET("/admin/threads/:id", careRead, h.readThread)
+	v1.POST("/admin/threads/:id/replies", careReply, h.reply)
 }
 
 func ok(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) }

@@ -40,7 +40,7 @@
       "therapists": {
         "title": "Native Persian therapists",
         "body": "Persian-speaking, licensed professionals who share your cultural context — no translating yourself before you can begin.",
-        "badge": "Verified",
+        "badge": "Vetted",
         "imageAlt": "A calla lily against deep green"
       },
       "culture": {
@@ -54,7 +54,7 @@
       },
       "privacy": {
         "title": "Safe & confidential",
-        "body": "End-to-end encrypted video that is never recorded, with GDPR-aligned privacy and data held in the EU."
+        "body": "Encrypted video sessions that are never recorded, with messages and notes encrypted at rest."
       }
     },
     "stepsEyebrow": "The path",
@@ -72,7 +72,7 @@
       },
       "two": {
         "title": "Meet your match",
-        "body": "We shortlist therapists licensed where you live, then match on dialect, focus and availability."
+        "body": "We shortlist approved therapists, then match on dialect, focus, budget and availability."
       },
       "three": {
         "title": "Begin your sessions",
@@ -81,36 +81,30 @@
     },
     "credentialsHeading": "Every therapist on RONAS is",
     "credentials": {
-      "one": "Licensed where you live",
+      "one": "Licensed professionals",
       "two": "Fluent in Persian and Dari",
       "three": "Experienced with migration",
-      "four": "Credential-verified before joining",
+      "four": "Credentials reviewed before joining",
       "five": "Protected by two-factor sign-in",
       "six": "Bound by professional confidentiality"
     },
     "therapists": {
       "eyebrow": "Our therapists",
       "heading": "Licensed, Persian-speaking, chosen with care",
-      "body": "Every therapist is credential-verified, culturally fluent, and trusted in practice before meeting clients.",
+      "body": "Every therapist passes three review steps before meeting a client.",
       "cta": "Meet your match",
-      "people": {
-        "one": {
-          "name": "Dr. Leila Ahmadi",
-          "title": "Clinical psychologist",
-          "focus": "Anxiety & migration adjustment",
-          "quote": "Homesickness isn't weakness. It's love that hasn't found the ground yet.",
-          "languages": "Persian, English",
-          "location": "London",
-          "imageAlt": "Portrait of Dr. Leila Ahmadi"
+      "vetting": {
+        "credentials": {
+          "title": "Credentials reviewed",
+          "body": "We check each therapist's qualifications and professional registration before they join."
         },
-        "two": {
-          "name": "Dr. Kaveh Rostami",
-          "title": "Psychotherapist",
-          "focus": "Relationships & family dynamics",
-          "quote": "Every family speaks a language of its own. We learn to translate it together.",
-          "languages": "Persian, English",
-          "location": "Los Angeles",
-          "imageAlt": "Portrait of Dr. Kaveh Rostami"
+        "cultural": {
+          "title": "Cultural review",
+          "body": "A conversation about working with Persian-speaking clients through migration, family and exile."
+        },
+        "trial": {
+          "title": "Trial sessions",
+          "body": "Each therapist completes trial sessions before meeting clients."
         }
       }
     },
@@ -156,7 +150,7 @@
       "items": {
         "one": {
           "q": "How does matching work?",
-          "a": "A short intake covers your concerns, language, budget and time zone. We first filter for therapists licensed in your jurisdiction, then match on dialect, focus and availability. You can change therapist at any point, without explaining why."
+          "a": "A short intake covers your concerns, language, budget and time zone. We then match you with approved therapists on dialect, focus and availability. You can change therapist at any point, without explaining why."
         },
         "two": {
           "q": "Is the first conversation really free?",
@@ -164,7 +158,7 @@
         },
         "three": {
           "q": "How private are the sessions?",
-          "a": "Video sessions are end-to-end encrypted and are never recorded by default. Messages, notes and mood entries are encrypted at rest, and RONAS is GDPR-aligned with data held in the EU."
+          "a": "Video sessions are encrypted in transit and are never recorded by default. Messages, notes and mood entries are encrypted at rest."
         },
         "four": {
           "q": "What if my therapist is in another time zone?",
@@ -192,7 +186,7 @@
         },
         "privacy": {
           "label": "Privacy",
-          "value": "Encrypted, GDPR-aligned"
+          "value": "Encrypted, never recorded"
         }
       }
     },
@@ -213,9 +207,9 @@
     "eyebrow": "The journal",
     "headingStart": "Writing from",
     "headingAccent": "the consulting room.",
-    "lede": "Notes from our therapists on migration, family, and the ordinary work of feeling better — written in both Persian and English, for people living between two places.",
+    "lede": "Notes from the RONAS team on migration, family, and the ordinary work of feeling better — written in both Persian and English, for people living between two places.",
     "landingHeading": "Something to read while you decide",
-    "landingLede": "Booking a first session is a large step. These are smaller ones, written by the therapists you would be meeting.",
+    "landingLede": "Booking a first session is a large step. These are smaller ones.",
     "viewAll": "All articles",
     "allPosts": "Everything",
     "filterLabel": "Filter articles by topic",
@@ -239,6 +233,12 @@
       "family": "Family & relationships",
       "starting": "Starting therapy",
       "everyday": "Everyday wellbeing"
+    },
+    "author": {
+      "monogram": "R",
+      "name": "The RONAS team",
+      "title": "Editorial team",
+      "note": "Our articles are general information written by the RONAS team. They are not a substitute for therapy, diagnosis or medical advice."
     }
   },
   "Auth": {
@@ -329,7 +329,7 @@
       "promises": {
         "one": "Clients matched only where you are licensed",
         "two": "Scheduling across time zones that survives DST",
-        "three": "End-to-end encrypted video, never recorded",
+        "three": "Encrypted video, never recorded",
         "four": "Payments collected and payouts sent automatically",
         "five": "Your notes encrypted, every access audit-logged",
         "six": "Two-factor sign-in on every therapist account"
@@ -1355,7 +1355,8 @@
   "Security": {
     "heading": "Account security",
     "backToDashboard": "Back to dashboard",
-    "managedByEnvironment": "This account is managed by the server configuration. Its password, email, and security settings cannot be changed here.",
+    "managedByEnvironment": "This account's password and email are managed by the server configuration and cannot be changed here. Two-factor authentication is managed below.",
+    "staffRequired": "Two-factor authentication is required for admin accounts. Set it up to open the admin area.",
     "therapistRequired": "Two-factor authentication is required for therapist accounts. Please set it up to continue.",
     "enabledNotice": "Two-factor authentication is on for your account.",
     "setupIntro": "Protect your account with an authenticator app (TOTP). Confirm your password to begin.",

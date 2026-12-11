@@ -22,6 +22,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
+	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/admin"
 	"github.com/ronas/api/internal/migrations"
 	"github.com/ronas/api/internal/model"
@@ -449,6 +450,12 @@ func TestIdentity(t *testing.T) {
 		if body["user"].(map[string]any)["role"] != "admin" {
 			t.Fatal("seeded user is not admin")
 		}
+		// A staff token without the twoFactor claim is refused with a code the
+		// web app turns into a redirect to /security.
+		code, body, _ = env.get(t, "/api/v1/admin/therapists", adminToken, nil)
+		assertError(t, code, body, http.StatusForbidden, "two_factor_required")
+
+		adminToken = env.enrolTOTP(t, adminEmail, adminPassword, adminToken)
 		code, body, _ = env.get(t, "/api/v1/admin/therapists", adminToken, nil)
 		if therapists, ok := body["therapists"].([]any); code != http.StatusOK || body["ok"] != true || !ok || len(therapists) < 4 {
 			t.Fatalf("admin queue %d %#v", code, keysOf(body))
@@ -672,7 +679,7 @@ func newEnv(t *testing.T) *env {
 		return func(r *gin.Engine) {
 			h := NewHandler(svc, secure)
 			h.Mount(r)
-			admin.NewHandler(adminSvc, h.Parser()).Mount(r)
+			admin.NewHandler(adminSvc, h.Parser(), acl.NewService(db.Gorm())).Mount(r)
 			// The therapist gate is exercised through a stand-in route. The real
 			// bookings read lives in internal/bookings and has its own tests.
 			r.GET("/api/v1/therapist/bookings", authz.RequireTherapist(h.Parser()), func(c *gin.Context) {
@@ -831,9 +838,38 @@ func (e *env) assertResetRow(t *testing.T, id uuid.UUID) {
 	}
 }
 
+// enrolTOTP turns two-factor on for the signed-in account and returns an
+// access token from a fresh sign-in that carries the twoFactor claim.
+func (e *env) enrolTOTP(t *testing.T, email, password, access string) string {
+	t.Helper()
+	code, body, _ := e.postJSON(t, "/api/v1/auth/two-factor/setup", access, map[string]any{"password": password}, nil)
+	if code != http.StatusOK {
+		t.Fatalf("setup %d %#v", code, keysOf(body))
+	}
+	secret := body["secret"].(string)
+	e.track(secret, body["totpUri"].(string))
+	fresh, err := totp.GenerateCode(secret, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, body, _ = e.postJSON(t, "/api/v1/auth/two-factor/enable", access, map[string]any{"code": fresh}, nil)
+	if code != http.StatusOK {
+		t.Fatalf("enable %d %#v", code, keysOf(body))
+	}
+	for _, item := range stringList(t, body["backupCodes"]) {
+		e.track(item)
+	}
+	return e.accessFromSignInWith(t, email, password)
+}
+
 func (e *env) accessFromSignIn(t *testing.T, email string) string {
 	t.Helper()
-	code, body, _ := e.postJSON(t, "/api/v1/auth/sign-in", "", map[string]any{"email": email, "password": testPassword}, nil)
+	return e.accessFromSignInWith(t, email, testPassword)
+}
+
+func (e *env) accessFromSignInWith(t *testing.T, email, password string) string {
+	t.Helper()
+	code, body, _ := e.postJSON(t, "/api/v1/auth/sign-in", "", map[string]any{"email": email, "password": password}, nil)
 	if code != http.StatusOK || body["challengeToken"] == nil {
 		t.Fatalf("expected challenge %d %#v", code, keysOf(body))
 	}

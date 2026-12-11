@@ -991,7 +991,10 @@ func testGatewaysListing(t *testing.T, e *env) {
 func testPayoutSplit(t *testing.T, e *env) {
 	prices := []int32{50, 99, 3333, 3999, 4000, 4999, 12345}
 	var codes int
+	defer e.setSessionPlanPrice(4000)
 	for _, price := range prices {
+		// The central single-session plan prices the booking.
+		e.setSessionPlanPrice(int(price))
 		th, profile := e.seedTherapist(therapistSpec{timezone: "UTC", price: price})
 		w := world{th: th, profile: profile}
 		e.openAllWeek(th)

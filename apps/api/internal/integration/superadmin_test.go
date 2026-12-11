@@ -20,7 +20,8 @@ var routeParam = regexp.MustCompile(`:[A-Za-z]+`)
 // connections stay exactly as they were.
 func TestSuperAdminIsNotChangeableThroughAnyRoute(t *testing.T) {
 	e := newEnv(t)
-	super := e.newUser("super_admin", false)
+	// A two-factor token, so the sweep reaches past the staff gate.
+	super := e.superAdmin()
 	hash := "$argon2id$v=19$m=65536,t=3,p=2$c2FsdHNhbHQ$aGFzaA"
 	now := time.Now().UTC()
 	if err := e.db.Create(&model.Account{
@@ -67,11 +68,19 @@ func TestSuperAdminIsNotChangeableThroughAnyRoute(t *testing.T) {
 
 func TestSuperAdminRouteGates(t *testing.T) {
 	e := newEnv(t)
-	super := e.newUser("super_admin", false)
+	super := e.superAdmin()
 
-	// Staff routes are open to a super admin.
+	// Staff routes are open to a super admin with a two-factor token, and
+	// refuse one without it.
 	e.expectOK(e.do(http.MethodGet, "/api/v1/admin/therapists", super.token, nil), "admin vetting queue")
 	e.expectOK(e.do(http.MethodGet, "/api/v1/admin/threads", super.token, nil), "admin threads")
+	// At most one super_admin row exists, so sign a second token for it.
+	no2FA, err := e.issuer.SignAccess(super.id, "super_admin", false, time.Now().UTC())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.expectError(e.do(http.MethodGet, "/api/v1/admin/therapists", no2FA, nil),
+		http.StatusForbidden, "two_factor_required", "super admin without 2FA")
 
 	// Client and therapist routes are not.
 	for path, method := range map[string]string{

@@ -1,5 +1,6 @@
 // Package authz is the access-token gate for product routes.
-// Therapist routes require the twoFactor claim. Admin routes require role admin or super_admin.
+// Therapist and staff routes require the twoFactor claim. Staff routes require
+// role admin or super_admin, and each admin route also names the permission it needs.
 package authz
 
 import (
@@ -23,6 +24,11 @@ const (
 
 	// ErrProtectedAccount is the error code for a change to the super admin.
 	ErrProtectedAccount = "protected_account"
+	// ErrTwoFactorRequired is the error code for a staff token without the
+	// twoFactor claim. The web app sends the caller to /security to enrol.
+	ErrTwoFactorRequired = "two_factor_required"
+	// ErrForbidden is the error code for a staff caller without the permission.
+	ErrForbidden = "forbidden"
 )
 
 // Principal is the verified access token.
@@ -99,6 +105,26 @@ func RequireAccess(parse AccessParser) gin.HandlerFunc {
 	}
 }
 
+// RequireParticipant accepts any signed-in role for routes where the service
+// then checks the caller takes part in the record (a booking, a session, a
+// group). A therapist token must still carry the twoFactor claim, exactly as on
+// the therapist routes, so a therapist without two-factor cannot reach client
+// records through a shared route.
+func RequireParticipant(parse AccessParser) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		p, ok := require(c, parse)
+		if !ok {
+			return
+		}
+		if p.Role == "therapist" && !p.TwoFactor {
+			httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		c.Set(principalKey, p)
+		c.Next()
+	}
+}
+
 // RequireClient requires role client. twoFactor is not required.
 func RequireClient(parse AccessParser) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -131,20 +157,38 @@ func RequireTherapist(parse AccessParser) gin.HandlerFunc {
 	}
 }
 
-// RequireAdmin requires role admin or super_admin. Admin routes do not require twoFactor.
+// RequireAdmin requires role admin or super_admin and a true twoFactor claim.
+// It checks no permission: use it only for staff routes that every staff
+// member may see (the overview counts, the caller's own permission list).
+// Every other admin route uses RequirePermission.
 func RequireAdmin(parse AccessParser) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		p, ok := require(c, parse)
+		p, ok := requireStaff(c, parse)
 		if !ok {
-			return
-		}
-		if !roles.IsStaff(p.Role) {
-			httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
 			return
 		}
 		c.Set(principalKey, p)
 		c.Next()
 	}
+}
+
+// requireStaff accepts a staff token that carries the twoFactor claim. A staff
+// token without it is refused with two_factor_required, so the caller can be
+// sent to enrol instead of being shown a generic error.
+func requireStaff(c *gin.Context, parse AccessParser) (Principal, bool) {
+	p, ok := require(c, parse)
+	if !ok {
+		return Principal{}, false
+	}
+	if !roles.IsStaff(p.Role) {
+		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+		return Principal{}, false
+	}
+	if !p.TwoFactor {
+		httpserver.WriteError(c, http.StatusForbidden, ErrTwoFactorRequired)
+		return Principal{}, false
+	}
+	return p, true
 }
 
 // PermissionChecker verifies whether a user has a specific permission.
@@ -152,25 +196,33 @@ type PermissionChecker interface {
 	HasPermission(ctx context.Context, userID uuid.UUID, role, perm string) bool
 }
 
-// RequirePermission requires role admin or super_admin and the given permission.
-// Super Admin always has implicit wildcard permission.
+// RequirePermission requires a two-factor staff token and the given permission.
+// The super admin always has every permission. A nil checker refuses every
+// call, so a wiring mistake fails closed.
 func RequirePermission(parse AccessParser, checker PermissionChecker, perm string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		p, ok := require(c, parse)
+		p, ok := requireStaff(c, parse)
 		if !ok {
 			return
 		}
-		if !roles.IsStaff(p.Role) {
-			httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
-			return
-		}
-		if checker != nil && !checker.HasPermission(c.Request.Context(), p.UserID, p.Role, perm) {
-			httpserver.WriteError(c, http.StatusForbidden, "forbidden")
+		if checker == nil || !checker.HasPermission(c.Request.Context(), p.UserID, p.Role, perm) {
+			httpserver.WriteError(c, http.StatusForbidden, ErrForbidden)
 			return
 		}
 		c.Set(principalKey, p)
 		c.Next()
 	}
+}
+
+// Permitted reports whether the current staff caller holds perm. Handlers use
+// it when one route needs a second permission for part of its input (for
+// example, creating a user with a staff role also needs roles:manage).
+func Permitted(c *gin.Context, checker PermissionChecker, perm string) bool {
+	p, ok := Current(c)
+	if !ok || checker == nil {
+		return false
+	}
+	return checker.HasPermission(c.Request.Context(), p.UserID, p.Role, perm)
 }
 
 // RequireUnprotected requires any role except the protected super admin. Put it

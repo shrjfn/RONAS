@@ -305,6 +305,19 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, in UpdateUserInp
 	return s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", id).Updates(updates).Error
 }
 
+// RoleOf returns the role of a user, or ErrNotFound.
+func (s *Service) RoleOf(ctx context.Context, id uuid.UUID) (string, error) {
+	var u model.User
+	err := s.db.WithContext(ctx).Select("role").Where("id = ?", id).Take(&u).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", s.store("role_of", err)
+	}
+	return u.Role, nil
+}
+
 // DeleteUser deletes or deactivates an account if it's not super_admin.
 func (s *Service) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	var u model.User

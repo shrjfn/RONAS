@@ -56,6 +56,7 @@ var all = []migration{
 	{"00005", "admin cancelled booking status", addAdminCancelledBookingStatus},
 	{"00006", "fix cancellation constraints", fixCancellationConstraints},
 	{"00007", "enforce clean cancellation constraints", enforceCleanCancellationConstraints},
+	{"00008", "care permissions", addCarePermissions},
 }
 
 // Version identifies one migration.

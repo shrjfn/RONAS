@@ -19,6 +19,12 @@ var therapistOnly = map[string]bool{
 	"GET /api/v1/therapist/clients/:clientId/progress": true,
 }
 
+// publicRoutes are open to anonymous callers by design. Each one returns only
+// what the marketing pages show, never a row tied to a person.
+var publicRoutes = map[string]bool{
+	"GET /api/v1/pricing": true, // plan prices for the home, plans, and onboarding pages
+}
+
 // TestEveryRouteEnforcesItsGate walks every /api/v1 route the API mounts (with
 // the payments handler on) and proves the gate before any handler runs:
 // a caller with no token or a junk token is `unauthorized`; an admin route
@@ -38,6 +44,9 @@ func TestEveryRouteEnforcesItsGate(t *testing.T) {
 	checked, adminRoutes, therapistRoutes := 0, 0, 0
 	for _, route := range e.routers[routerNoKey].Routes() {
 		if !strings.HasPrefix(route.Path, "/api/v1/") {
+			continue
+		}
+		if publicRoutes[route.Method+" "+route.Path] {
 			continue
 		}
 		path := routeParam.ReplaceAllStringFunc(route.Path, func(string) string { return uuid.NewString() })

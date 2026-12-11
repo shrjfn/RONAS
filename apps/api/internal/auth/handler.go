@@ -5,22 +5,40 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
+	"github.com/ronas/api/internal/platform/ratelimit"
 )
 
 // Handler is the identity HTTP API.
 type Handler struct {
 	svc     *Service
 	cookies cookies
+	// signIns and resets throttle per email address (audit J-08).
+	signIns *ratelimit.Limiter
+	resets  *ratelimit.Limiter
 }
+
+// Per-email limits. A person who mistypes a password a few times never meets
+// them; a script trying passwords against one account does.
+const (
+	SignInAttempts = 10
+	SignInWindow   = 15 * time.Minute
+	ResetRequests  = 5
+	ResetWindow    = time.Hour
+)
 
 // NewHandler binds the service. secureCookies is true when the public origin is https.
 func NewHandler(svc *Service, secureCookies bool) *Handler {
-	return &Handler{svc: svc, cookies: cookies{secure: secureCookies}}
+	return &Handler{
+		svc: svc, cookies: cookies{secure: secureCookies},
+		signIns: ratelimit.New(SignInAttempts, SignInWindow, nil),
+		resets:  ratelimit.New(ResetRequests, ResetWindow, nil),
+	}
 }
 
 type publicUser struct {
@@ -79,11 +97,13 @@ func (h *Handler) Mount(r *gin.Engine) {
 	identity.POST("/password/forgot", h.forgot)
 	identity.POST("/password/reset", h.reset)
 	identity.POST("/email/verify", h.verifyEmail)
-	identity.POST("/two-factor/setup", authz.RequireUnprotected(parse), h.setupTOTP)
-	identity.POST("/two-factor/enable", authz.RequireUnprotected(parse), h.enableTOTP)
+	// Two-factor routes are open to every signed-in role, the super admin
+	// included: staff routes need a two-factor token.
+	identity.POST("/two-factor/setup", authz.RequireAccess(parse), h.setupTOTP)
+	identity.POST("/two-factor/enable", authz.RequireAccess(parse), h.enableTOTP)
 	identity.POST("/two-factor/verify", h.verifyTOTP)
-	identity.POST("/two-factor/disable", authz.RequireUnprotected(parse), h.disableTOTP)
-	identity.POST("/two-factor/backup-codes", authz.RequireUnprotected(parse), h.backupCodes)
+	identity.POST("/two-factor/disable", authz.RequireAccess(parse), h.disableTOTP)
+	identity.POST("/two-factor/backup-codes", authz.RequireAccess(parse), h.backupCodes)
 }
 
 // Parser verifies access tokens for the route gates other packages mount.
@@ -123,11 +143,16 @@ func (h *Handler) signIn(c *gin.Context) {
 	if !decode(c, &req) {
 		return
 	}
+	if !h.signIns.Allow(req.Email) {
+		httpserver.WriteError(c, http.StatusTooManyRequests, "too_many")
+		return
+	}
 	res, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		h.fail(c, err)
 		return
 	}
+	h.signIns.Reset(req.Email)
 	h.writeAuth(c, res)
 }
 
@@ -185,7 +210,11 @@ func (h *Handler) forgot(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 		return
 	}
-	h.svc.ForgotPassword(c.Request.Context(), req.Email)
+	// Over the limit the answer is the same ok, so the response never says
+	// whether an address exists; no further reset mail is issued.
+	if h.resets.Allow(req.Email) {
+		h.svc.ForgotPassword(c.Request.Context(), req.Email)
+	}
 	c.JSON(http.StatusOK, okResponse{OK: true})
 }
 

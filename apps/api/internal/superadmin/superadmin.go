@@ -5,6 +5,12 @@
 // SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD. No route creates, edits, disables,
 // or deletes it (see authz.RequireUnprotected and roles.IsProtected), so
 // changing the email or password means changing the environment and restarting.
+//
+// Two-factor is the exception: staff routes need a two-factor token, so the
+// account enrols its own TOTP factor in the app, and startup keeps it. A lost
+// authenticator is recovered with a backup code, or by restarting once with
+// SUPER_ADMIN_RESET_TWO_FACTOR=true, which removes the factor and ends every
+// session of the account.
 package superadmin
 
 import (
@@ -45,6 +51,13 @@ var (
 	ErrEmailTaken = errors.New("SUPER_ADMIN_EMAIL belongs to another account")
 )
 
+// Options are the startup switches for Ensure.
+type Options struct {
+	// ResetTwoFactor removes the account's two-factor factor and ends its
+	// sessions. It is the break-glass path for a lost authenticator.
+	ResetTwoFactor bool
+}
+
 // Result says what Ensure changed. It carries no email or password.
 type Result struct {
 	Created bool
@@ -55,9 +68,15 @@ type Result struct {
 
 // Ensure creates the super admin or brings the existing one in line with the
 // environment, and reports what it did. Both values empty returns
-// ErrNotConfigured. The account is verified, has two-factor off, and has the
-// fixed Name. A new password revokes every session of the account.
+// ErrNotConfigured. The account is verified and has the fixed Name. Its
+// two-factor factor is kept. A new password revokes every session of the
+// account.
 func Ensure(ctx context.Context, db *gorm.DB, email, plain string) (Result, error) {
+	return EnsureWith(ctx, db, email, plain, Options{})
+}
+
+// EnsureWith is Ensure with startup options.
+func EnsureWith(ctx context.Context, db *gorm.DB, email, plain string, opts Options) (Result, error) {
 	if strings.TrimSpace(email) == "" && plain == "" {
 		return Result{}, ErrNotConfigured
 	}
@@ -76,7 +95,7 @@ func Ensure(ctx context.Context, db *gorm.DB, email, plain string) (Result, erro
 	var res Result
 	var err error
 	for attempt := 0; attempt < 2; attempt++ {
-		res, err = ensureOnce(ctx, db, normalized, plain)
+		res, err = ensureOnce(ctx, db, normalized, plain, opts)
 		if !isUnique(err) {
 			break
 		}
@@ -84,7 +103,7 @@ func Ensure(ctx context.Context, db *gorm.DB, email, plain string) (Result, erro
 	return res, err
 }
 
-func ensureOnce(ctx context.Context, db *gorm.DB, email, plain string) (Result, error) {
+func ensureOnce(ctx context.Context, db *gorm.DB, email, plain string, opts Options) (Result, error) {
 	var res Result
 	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now := time.Now().UTC()
@@ -98,7 +117,7 @@ func ensureOnce(ctx context.Context, db *gorm.DB, email, plain string) (Result, 
 		case err != nil:
 			return err
 		}
-		changed, err := reconcile(tx, user, email, plain, now)
+		changed, err := reconcile(tx, user, email, plain, opts, now)
 		res.Updated = changed
 		return err
 	})
@@ -157,7 +176,7 @@ func createCredential(tx *gorm.DB, userID uuid.UUID, hash string, now time.Time)
 
 // reconcile makes the stored account match the environment and the protected
 // invariants. It writes nothing when nothing differs.
-func reconcile(tx *gorm.DB, user model.User, email, plain string, now time.Time) (bool, error) {
+func reconcile(tx *gorm.DB, user model.User, email, plain string, opts Options, now time.Time) (bool, error) {
 	changed := false
 	updates := map[string]any{}
 	if user.Email != email {
@@ -176,7 +195,7 @@ func reconcile(tx *gorm.DB, user model.User, email, plain string, now time.Time)
 	if !user.EmailVerified {
 		updates["email_verified"] = true
 	}
-	if user.TwoFactorEnabled {
+	if opts.ResetTwoFactor && user.TwoFactorEnabled {
 		updates["two_factor_enabled"] = false
 	}
 	if len(updates) > 0 {
@@ -187,20 +206,25 @@ func reconcile(tx *gorm.DB, user model.User, email, plain string, now time.Time)
 		changed = true
 	}
 
-	factors := tx.Where("user_id = ?", user.ID).Delete(&model.TwoFactor{})
-	if factors.Error != nil {
-		return false, factors.Error
-	}
-	if factors.RowsAffected > 0 {
-		changed = true
+	factorReset := false
+	if opts.ResetTwoFactor {
+		factors := tx.Where("user_id = ?", user.ID).Delete(&model.TwoFactor{})
+		if factors.Error != nil {
+			return false, factors.Error
+		}
+		factorReset = factors.RowsAffected > 0 || user.TwoFactorEnabled
+		if factorReset {
+			changed = true
+		}
 	}
 
 	passwordChanged, err := syncPassword(tx, user.ID, plain, now)
 	if err != nil {
 		return false, err
 	}
-	if passwordChanged || user.Email != email {
-		// A new credential or address ends every open session of the account.
+	if passwordChanged || user.Email != email || factorReset {
+		// A new credential, address, or a removed factor ends every open
+		// session of the account.
 		if err := tx.Model(&model.RefreshToken{}).
 			Where("user_id = ? AND revoked_at IS NULL", user.ID).
 			Update("revoked_at", now).Error; err != nil {

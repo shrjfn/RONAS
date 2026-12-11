@@ -18,6 +18,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/calendar"
@@ -346,7 +347,7 @@ func newP9(e *env) *p9 {
 	e.mount(p9Router, func(r *gin.Engine) {
 		calendar.NewHandler(cal, parse, true).Mount(r)
 		bookings.NewHandler(scheduling, parse).Mount(r)
-		care.NewHandler(careSvc, parse).Mount(r)
+		care.NewHandler(careSvc, parse, acl.NewService(e.db)).Mount(r)
 		email.Gallery{Env: email.Env{BaseURL: p9Base}, Production: false}.Mount(r)
 	})
 	e.mount(p9Off, func(r *gin.Engine) {

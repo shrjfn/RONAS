@@ -16,7 +16,7 @@ import (
 // SetupTOTP checks the password and returns an otpauth URI plus the secret query parameter.
 // The secret is returned to the signed-in user. It is not logged.
 func (s *Service) SetupTOTP(ctx context.Context, userID uuid.UUID, pw string) (string, string, error) {
-	if err := s.guardMutable(s.db.WithContext(ctx), userID); err != nil {
+	if err := s.guardFactor(s.db.WithContext(ctx), userID); err != nil {
 		return "", "", err
 	}
 	if strings.TrimSpace(pw) == "" {
@@ -78,7 +78,7 @@ func (s *Service) SetupTOTP(ctx context.Context, userID uuid.UUID, pw string) (s
 
 // EnableTOTP confirms the current code and returns backup codes once. They are stored hashed.
 func (s *Service) EnableTOTP(ctx context.Context, userID uuid.UUID, code string) ([]string, error) {
-	if err := s.guardMutable(s.db.WithContext(ctx), userID); err != nil {
+	if err := s.guardFactor(s.db.WithContext(ctx), userID); err != nil {
 		return nil, err
 	}
 	code = strings.TrimSpace(code)
@@ -221,7 +221,7 @@ func (s *Service) VerifyTOTP(ctx context.Context, rawToken, code string) (Result
 
 // DisableTOTP turns two-factor off after a current TOTP code. Backup codes are not accepted.
 func (s *Service) DisableTOTP(ctx context.Context, userID uuid.UUID, code string) error {
-	if err := s.guardMutable(s.db.WithContext(ctx), userID); err != nil {
+	if err := s.guardFactor(s.db.WithContext(ctx), userID); err != nil {
 		return err
 	}
 	code = strings.TrimSpace(code)
@@ -269,7 +269,7 @@ func (s *Service) DisableTOTP(ctx context.Context, userID uuid.UUID, code string
 // RegenerateBackupCodes replaces the hashed codes and returns the new set once.
 // A caller without verified TOTP is unauthorized.
 func (s *Service) RegenerateBackupCodes(ctx context.Context, userID uuid.UUID) ([]string, error) {
-	if err := s.guardMutable(s.db.WithContext(ctx), userID); err != nil {
+	if err := s.guardFactor(s.db.WithContext(ctx), userID); err != nil {
 		return nil, err
 	}
 	var codes []string

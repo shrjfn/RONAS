@@ -7,6 +7,8 @@ import { AdminShell } from "@/features/admin/components/admin-shell";
 /**
  * The admin cockpit's frame. Access is decided once here from the signed-in
  * role; the admin API endpoints behind each page re-check it on every call.
+ * Every admin API route needs two-factor, so staff without it are sent to
+ * /security to enrol first.
  * Staff have no profile to finish, so nothing here ever sends them to an
  * onboarding screen.
  */
@@ -19,6 +21,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
   if (user.role !== "admin" && user.role !== "super_admin") {
     redirect({ href: "/dashboard", locale });
+    return null;
+  }
+  if (!user.twoFactorEnabled) {
+    redirect({ href: "/security", locale });
     return null;
   }
 

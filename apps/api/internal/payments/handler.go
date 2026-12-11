@@ -5,12 +5,14 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
+	"github.com/ronas/api/internal/platform/ratelimit"
 )
 
 const maxWebhookBytes = 1 << 20
@@ -23,11 +25,21 @@ type Handler struct {
 	settings *billing.AdminSettings
 	registry *billing.Registry
 	parse    authz.AccessParser
+	perms    authz.PermissionChecker
+	// previews throttles gift-code guesses per client account (audit J-08).
+	previews *ratelimit.Limiter
 }
 
-// NewHandler binds the service, the admin settings, the registry, and the parser.
-func NewHandler(svc *Service, settings *billing.AdminSettings, registry *billing.Registry, parse authz.AccessParser) *Handler {
-	return &Handler{svc: svc, settings: settings, registry: registry, parse: parse}
+// GiftPreviewsPerHour is how many gift codes one client may try in an hour.
+const GiftPreviewsPerHour = 20
+
+// NewHandler binds the service, the admin settings, the registry, the parser,
+// and the permission checker. A nil checker refuses every admin route.
+func NewHandler(svc *Service, settings *billing.AdminSettings, registry *billing.Registry, parse authz.AccessParser, perms authz.PermissionChecker) *Handler {
+	return &Handler{
+		svc: svc, settings: settings, registry: registry, parse: parse, perms: perms,
+		previews: ratelimit.New(GiftPreviewsPerHour, time.Hour, nil),
+	}
 }
 
 // Mount registers the routes.
@@ -36,7 +48,10 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.Use(httpserver.NoStore)
 	client := authz.RequireClient(h.parse)
 	therapist := authz.RequireTherapist(h.parse)
-	admin := authz.RequireAdmin(h.parse)
+	// Gateway secrets, pricing, and gift codes move money: reads need
+	// billing:read and every change needs billing:manage.
+	billingRead := authz.RequirePermission(h.parse, h.perms, "billing:read")
+	billingManage := authz.RequirePermission(h.parse, h.perms, "billing:manage")
 
 	v1.GET("/billing", client, h.state)
 	v1.GET("/billing/gateways", client, h.gateways)
@@ -51,16 +66,16 @@ func (h *Handler) Mount(r *gin.Engine) {
 
 	v1.GET("/pricing", h.getPricing)
 
-	v1.GET("/admin/settings", admin, h.getSettings)
-	v1.PUT("/admin/settings", admin, h.putSettings)
-	v1.GET("/admin/gift-codes", admin, h.listGifts)
-	v1.POST("/admin/gift-codes", admin, h.issueGift)
-	v1.POST("/admin/gift-codes/:id/void", admin, h.voidGift)
-	v1.GET("/admin/pricing", admin, h.getAdminPricing)
-	v1.PUT("/admin/pricing/plans/:id", admin, h.updatePricingPlan)
-	v1.POST("/admin/pricing/plans/:id/sync", admin, h.syncPricingPlan)
-	v1.POST("/admin/pricing/sync", admin, h.syncAllPricingPlans)
-	v1.PUT("/admin/pricing/tiers", admin, h.updatePricingTiers)
+	v1.GET("/admin/settings", billingRead, h.getSettings)
+	v1.PUT("/admin/settings", billingManage, h.putSettings)
+	v1.GET("/admin/gift-codes", billingRead, h.listGifts)
+	v1.POST("/admin/gift-codes", billingManage, h.issueGift)
+	v1.POST("/admin/gift-codes/:id/void", billingManage, h.voidGift)
+	v1.GET("/admin/pricing", billingRead, h.getAdminPricing)
+	v1.PUT("/admin/pricing/plans/:id", billingManage, h.updatePricingPlan)
+	v1.POST("/admin/pricing/plans/:id/sync", billingManage, h.syncPricingPlan)
+	v1.POST("/admin/pricing/sync", billingManage, h.syncAllPricingPlans)
+	v1.PUT("/admin/pricing/tiers", billingManage, h.updatePricingTiers)
 
 	r.POST("/api/stripe/webhook", h.stripeWebhook)
 	r.POST("/api/paypal/webhook", h.paypalWebhook)
@@ -279,6 +294,10 @@ func (h *Handler) giftPreview(c *gin.Context) {
 	// previewGiftCode reads a body that fails the schema as not_found.
 	if json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 1<<12)).Decode(&body) != nil {
 		fail(c, &PreviewError{Reason: "not_found"})
+		return
+	}
+	if !h.previews.Allow(p.UserID.String()) {
+		httpserver.WriteError(c, http.StatusTooManyRequests, "too_many")
 		return
 	}
 	pv, err := h.svc.PreviewGift(c.Request.Context(), p.UserID, body.Code)

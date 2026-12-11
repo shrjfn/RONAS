@@ -19,6 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/account"
+	"github.com/ronas/api/internal/acl"
 	"github.com/ronas/api/internal/admin"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/bookings"
@@ -192,8 +193,9 @@ func buildEnv(t *testing.T, real bool) *env {
 		}
 		return authz.Principal{UserID: a.UserID, Role: a.Role, TwoFactor: a.TwoFactor}, nil
 	}
+	perms := acl.NewService(db.Gorm())
 	if real {
-		payHandler = payments.NewHandler(e.pay, e.adminSettings, registry, parse)
+		payHandler = payments.NewHandler(e.pay, e.adminSettings, registry, parse, perms)
 	}
 	for name, key := range map[string]string{routerNoKey: "", routerWithKey: "test-key"} {
 		profiles, err := account.NewService(db.Gorm(), account.Options{
@@ -231,10 +233,10 @@ func buildEnv(t *testing.T, real bool) *env {
 		e.routers[name] = httpserver.New(log, db, httpserver.Options{Mount: func(r *gin.Engine) {
 			account.NewHandler(profiles, parse).Mount(r)
 			matches.NewHandler(matcher, parse).Mount(r)
-			admin.NewHandler(queue, parse).Mount(r)
+			admin.NewHandler(queue, parse, perms).Mount(r)
 			bookings.NewHandler(scheduling, parse).Mount(r)
 			calendar.NewHandler(calSvc, parse, false).Mount(r)
-			care.NewHandler(careSvc, parse).Mount(r)
+			care.NewHandler(careSvc, parse, perms).Mount(r)
 			groups.NewHandler(groupSvc, parse).Mount(r)
 			if payHandler != nil {
 				payHandler.Mount(r)
@@ -301,11 +303,18 @@ func (e *env) newUser(role string, twoFactor bool) person {
 }
 
 func (e *env) client() person    { return e.newUser("client", false) }
-func (e *env) admin() person     { return e.newUser("admin", false) }
+func (e *env) admin() person     { return e.newUser("admin", true) }
 func (e *env) therapist() person { return e.newUser("therapist", true) }
 
 // therapistNo2FA is a therapist whose token lacks the twoFactor claim.
 func (e *env) therapistNo2FA() person { return e.newUser("therapist", false) }
+
+// adminNo2FA is an admin whose token lacks the twoFactor claim. Staff routes
+// refuse it with two_factor_required.
+func (e *env) adminNo2FA() person { return e.newUser("admin", false) }
+
+// superAdmin is the protected account with a two-factor token.
+func (e *env) superAdmin() person { return e.newUser("super_admin", true) }
 
 type therapistSpec struct {
 	status         string

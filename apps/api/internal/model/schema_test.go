@@ -308,6 +308,19 @@ func assertForeignKeys(t *testing.T, gdb *gorm.DB) {
 		"gift_redemptions.gift_code_id":         "RESTRICT",
 		"gift_redemptions.client_id":            "CASCADE",
 		"gift_redemptions.booking_id":           "CASCADE",
+		// 00004 admin empowerment
+		"vouchers.contract_id":                     "RESTRICT",
+		"voucher_redemptions.voucher_id":           "RESTRICT",
+		"voucher_redemptions.client_id":            "RESTRICT",
+		"voucher_redemptions.booking_id":           "SET NULL",
+		"voucher_redemptions.subscription_id":      "SET NULL",
+		"voucher_redemptions.package_id":           "SET NULL",
+		"admin_role_permissions.role_id":           "CASCADE",
+		"admin_role_permissions.permission_key":    "CASCADE",
+		"admin_user_roles.user_id":                 "CASCADE",
+		"admin_user_roles.role_id":                 "RESTRICT",
+		"therapist_status_logs.therapist_id":       "CASCADE",
+		"therapist_status_logs.created_by_user_id": "RESTRICT",
 	}
 	type fk struct {
 		Table  string

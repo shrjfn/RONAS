@@ -1,14 +1,17 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
+	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
@@ -18,66 +21,116 @@ import (
 type Handler struct {
 	svc   *Service
 	parse authz.AccessParser
+	perms authz.PermissionChecker
 }
 
-// NewHandler binds the service and the access-token parser.
-func NewHandler(svc *Service, parse authz.AccessParser) *Handler {
-	return &Handler{svc: svc, parse: parse}
+// NewHandler binds the service, the access-token parser, and the permission
+// checker. A nil checker refuses every permission-gated route.
+func NewHandler(svc *Service, parse authz.AccessParser, perms authz.PermissionChecker) *Handler {
+	return &Handler{svc: svc, parse: parse, perms: perms}
 }
 
-// Mount registers all admin management routes.
+// Permission keys the admin routes require. They are seeded by migrations
+// 00004 and 00008; the default "admin" role holds all of them.
+const (
+	permUsersRead        = "users:read"
+	permUsersCreate      = "users:create"
+	permUsersUpdate      = "users:update"
+	permUsersDelete      = "users:delete"
+	permTherapistsRead   = "therapists:read"
+	permTherapistsCreate = "therapists:create"
+	permTherapistsUpdate = "therapists:update"
+	permTherapistsVet    = "therapists:vet"
+	permSessionsRead     = "sessions:read"
+	permSessionsUpdate   = "sessions:update"
+	permSessionsCancel   = "sessions:cancel"
+	permSessionsRefund   = "sessions:refund"
+	permCalendarRead     = "calendar:read"
+	permCalendarWrite    = "calendar:write"
+	permCalendarAssign   = "calendar:assign"
+	permVouchersRead     = "vouchers:read"
+	permVouchersManage   = "vouchers:manage"
+	permRolesManage      = "roles:manage"
+)
+
+// Mount registers all admin management routes. Every route needs a two-factor
+// staff token; all but the overview counts and the caller's own permission
+// list also need a named permission.
 func (h *Handler) Mount(r *gin.Engine) {
 	adm := r.Group("/api/v1/admin")
-	adm.Use(httpserver.NoStore, authz.RequireAdmin(h.parse))
+	adm.Use(httpserver.NoStore)
+	staff := authz.RequireAdmin(h.parse)
+	need := func(perm string) gin.HandlerFunc { return authz.RequirePermission(h.parse, h.perms, perm) }
 
 	// Overview
-	adm.GET("/overview", h.overview)
+	adm.GET("/overview", staff, h.overview)
 
 	// Users CRUD
-	adm.GET("/users", h.listUsers)
-	adm.POST("/users", h.createUser)
-	adm.GET("/users/:id", h.getUser)
-	adm.PATCH("/users/:id", h.updateUser)
-	adm.DELETE("/users/:id", h.deleteUser)
+	adm.GET("/users", need(permUsersRead), h.listUsers)
+	adm.POST("/users", need(permUsersCreate), h.createUser)
+	adm.GET("/users/:id", need(permUsersRead), h.getUser)
+	adm.PATCH("/users/:id", need(permUsersUpdate), h.updateUser)
+	adm.DELETE("/users/:id", need(permUsersDelete), h.deleteUser)
 
 	// Therapists CRUD & Vetting
-	adm.GET("/therapists", h.listTherapists)
-	adm.GET("/therapists/queue", h.listQueue)
-	adm.POST("/therapists", h.createTherapist)
-	adm.GET("/therapists/:id", h.getTherapist)
-	adm.PATCH("/therapists/:id", h.updateTherapist)
-	adm.POST("/therapists/:id/vetting", h.setStep)
-	adm.GET("/therapists/:id/status-history", h.getStatusHistory)
-	adm.POST("/therapists/:id/status", h.updateStatus)
+	adm.GET("/therapists", need(permTherapistsRead), h.listTherapists)
+	adm.GET("/therapists/queue", need(permTherapistsRead), h.listQueue)
+	adm.POST("/therapists", need(permTherapistsCreate), h.createTherapist)
+	adm.GET("/therapists/:id", need(permTherapistsRead), h.getTherapist)
+	adm.PATCH("/therapists/:id", need(permTherapistsUpdate), h.updateTherapist)
+	adm.POST("/therapists/:id/vetting", need(permTherapistsVet), h.setStep)
+	adm.GET("/therapists/:id/status-history", need(permTherapistsRead), h.getStatusHistory)
+	adm.POST("/therapists/:id/status", need(permTherapistsVet), h.updateStatus)
 
 	// Sessions & Orders CRUD with Stripe Refund
-	adm.GET("/sessions", h.listSessions)
-	adm.GET("/sessions/:id", h.getSession)
-	adm.PATCH("/sessions/:id", h.updateSession)
-	adm.POST("/sessions/:id/cancel", h.cancelSession)
-	adm.POST("/sessions/:id/refund", h.refundSession)
+	adm.GET("/sessions", need(permSessionsRead), h.listSessions)
+	adm.GET("/sessions/:id", need(permSessionsRead), h.getSession)
+	adm.PATCH("/sessions/:id", need(permSessionsUpdate), h.updateSession)
+	adm.POST("/sessions/:id/cancel", need(permSessionsCancel), h.cancelSession)
+	adm.POST("/sessions/:id/refund", need(permSessionsRefund), h.refundSession)
 
 	// Calendar & Assignments
-	adm.GET("/calendar/events", h.calendarEvents)
-	adm.PUT("/calendar/therapists/:id/availability", h.setAvailability)
-	adm.GET("/assignments", h.listAssignments)
-	adm.POST("/assignments", h.assignClient)
+	adm.GET("/calendar/events", need(permCalendarRead), h.calendarEvents)
+	adm.PUT("/calendar/therapists/:id/availability", need(permCalendarWrite), h.setAvailability)
+	adm.GET("/assignments", need(permCalendarRead), h.listAssignments)
+	adm.POST("/assignments", need(permCalendarAssign), h.assignClient)
 
 	// Voucher & Contract Ecosystem
-	adm.GET("/voucher-contracts", h.listContracts)
-	adm.POST("/voucher-contracts", h.createContract)
-	adm.GET("/voucher-contracts/:id", h.getContract)
-	adm.GET("/vouchers", h.listVouchers)
-	adm.POST("/vouchers", h.mintVoucher)
-	adm.POST("/vouchers/:id/void", h.voidVoucher)
+	adm.GET("/voucher-contracts", need(permVouchersRead), h.listContracts)
+	adm.POST("/voucher-contracts", need(permVouchersManage), h.createContract)
+	adm.GET("/voucher-contracts/:id", need(permVouchersRead), h.getContract)
+	adm.GET("/vouchers", need(permVouchersRead), h.listVouchers)
+	adm.POST("/vouchers", need(permVouchersManage), h.mintVoucher)
+	adm.POST("/vouchers/:id/void", need(permVouchersManage), h.voidVoucher)
 
 	// ACL & Permissions
-	adm.GET("/permissions", h.listPermissions)
-	adm.GET("/roles", h.listRoles)
-	adm.POST("/roles", h.createRole)
-	adm.PUT("/roles/:id", h.updateRole)
-	adm.POST("/users/:id/role", h.assignUserRole)
-	adm.GET("/me/permissions", h.myPermissions)
+	adm.GET("/permissions", need(permRolesManage), h.listPermissions)
+	adm.GET("/roles", need(permRolesManage), h.listRoles)
+	adm.POST("/roles", need(permRolesManage), h.createRole)
+	adm.PUT("/roles/:id", need(permRolesManage), h.updateRole)
+	adm.POST("/users/:id/role", need(permRolesManage), h.assignUserRole)
+	adm.GET("/me/permissions", staff, h.myPermissions)
+}
+
+// canManageStaff reports whether the caller may create, change, or delete a
+// staff account. Without roles:manage, users:* only reaches clients and
+// therapists, so a narrow role cannot grant itself or a colleague more power
+// or take over another staff account through its email.
+func (h *Handler) canManageStaff(c *gin.Context) bool {
+	return authz.Permitted(c, h.perms, permRolesManage)
+}
+
+// staffTarget reports whether the user id names a staff account. An unknown
+// id is not staff; the service answers not_found for it.
+func (h *Handler) staffTarget(c *gin.Context, id uuid.UUID) (bool, error) {
+	role, err := h.svc.RoleOf(c.Request.Context(), id)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return roles.IsStaff(role), nil
 }
 
 func (h *Handler) overview(c *gin.Context) {
@@ -124,6 +177,10 @@ func (h *Handler) createUser(c *gin.Context) {
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
+	if roles.IsStaff(strings.ToLower(strings.TrimSpace(in.Role))) && !h.canManageStaff(c) {
+		httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+		return
+	}
 	user, err := h.svc.CreateUser(c.Request.Context(), in)
 	switch {
 	case err == nil:
@@ -165,6 +222,17 @@ func (h *Handler) updateUser(c *gin.Context) {
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
+	if !h.canManageStaff(c) {
+		staffAccount, err := h.staffTarget(c, id)
+		if err != nil {
+			httpserver.Internal(c, "admin_failed")
+			return
+		}
+		if in.Role != nil || staffAccount {
+			httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+			return
+		}
+	}
 	err = h.svc.UpdateUser(c.Request.Context(), id, in)
 	switch {
 	case err == nil:
@@ -185,6 +253,17 @@ func (h *Handler) deleteUser(c *gin.Context) {
 	if err != nil {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 		return
+	}
+	if !h.canManageStaff(c) {
+		staffAccount, err := h.staffTarget(c, id)
+		if err != nil {
+			httpserver.Internal(c, "admin_failed")
+			return
+		}
+		if staffAccount {
+			httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+			return
+		}
 	}
 	err = h.svc.DeleteUser(c.Request.Context(), id)
 	switch {
@@ -739,13 +818,21 @@ func (h *Handler) assignUserRole(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
+// permissionLister is the part of the ACL service that lists a caller's grant.
+type permissionLister interface {
+	UserPermissions(ctx context.Context, userID uuid.UUID, role string) ([]string, error)
+}
+
+// myPermissions lists the caller's grant from the same checker the route
+// gates use, so the web app never shows a page the API would refuse.
 func (h *Handler) myPermissions(c *gin.Context) {
 	p, _ := authz.Current(c)
-	if h.svc.acl == nil {
-		c.JSON(http.StatusOK, gin.H{"ok": true, "permissions": []any{}})
+	lister, ok := h.perms.(permissionLister)
+	if !ok {
+		c.JSON(http.StatusOK, gin.H{"ok": true, "permissions": []any{}, "role": p.Role})
 		return
 	}
-	perms, err := h.svc.acl.UserPermissions(c.Request.Context(), p.UserID, p.Role)
+	perms, err := lister.UserPermissions(c.Request.Context(), p.UserID, p.Role)
 	if err != nil {
 		httpserver.Internal(c, "admin_failed")
 		return

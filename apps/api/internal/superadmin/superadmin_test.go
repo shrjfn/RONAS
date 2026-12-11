@@ -210,12 +210,26 @@ func testRestoresInvariants(t *testing.T, db *gorm.DB) {
 		t.Fatalf("result %+v", res)
 	}
 	got := theUser(t, db)
-	if got.Name != superadmin.Name || !got.EmailVerified || got.TwoFactorEnabled {
+	if got.Name != superadmin.Name || !got.EmailVerified {
 		t.Fatalf("user %+v", got)
 	}
+	// The account's own two-factor factor is kept: staff routes need it.
 	var factors int64
-	if err := db.Model(&model.TwoFactor{}).Where("user_id = ?", user.ID).Count(&factors).Error; err != nil || factors != 0 {
-		t.Fatalf("factors %d %v", factors, err)
+	if err := db.Model(&model.TwoFactor{}).Where("user_id = ?", user.ID).Count(&factors).Error; err != nil || factors != 1 || !got.TwoFactorEnabled {
+		t.Fatalf("a plain restart removed the factor: %d %v", factors, err)
+	}
+
+	// The break-glass option removes it.
+	res, err := superadmin.EnsureWith(t.Context(), db, email, pass, superadmin.Options{ResetTwoFactor: true})
+	if err != nil || !res.Updated {
+		t.Fatalf("reset %+v %v", res, err)
+	}
+	got = theUser(t, db)
+	if err := db.Model(&model.TwoFactor{}).Where("user_id = ?", user.ID).Count(&factors).Error; err != nil || factors != 0 || got.TwoFactorEnabled {
+		t.Fatalf("factor survived the reset: %d %v", factors, err)
+	}
+	if res, err := superadmin.EnsureWith(t.Context(), db, email, pass, superadmin.Options{ResetTwoFactor: true}); err != nil || res.Updated {
+		t.Fatalf("a second reset changed something: %+v %v", res, err)
 	}
 }
 

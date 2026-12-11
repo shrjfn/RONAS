@@ -239,7 +239,8 @@ func (s *Service) rejectPassword(pw string) error {
 }
 
 // guardMutable returns errProtected when the account is the super admin. Every
-// service call that changes an account row, a credential, or a factor calls it.
+// service call that changes an account row or a credential calls it. Two-factor
+// is the one exception (see guardFactor).
 func (s *Service) guardMutable(tx *gorm.DB, userID uuid.UUID) error {
 	user, err := s.takeUser(tx, userID)
 	if err != nil {
@@ -249,6 +250,16 @@ func (s *Service) guardMutable(tx *gorm.DB, userID uuid.UUID) error {
 		return errProtected
 	}
 	return nil
+}
+
+// guardFactor is the two-factor routes' guard. It only requires the account to
+// exist. Unlike guardMutable it lets the super admin through: staff routes
+// need a two-factor token, so the super admin must be able to enrol, rotate,
+// and remove its own factor. Every factor change still needs the password or a
+// current code.
+func (s *Service) guardFactor(tx *gorm.DB, userID uuid.UUID) error {
+	_, err := s.takeUser(tx, userID)
+	return err
 }
 
 func (s *Service) takeUser(tx *gorm.DB, id uuid.UUID) (model.User, error) {
