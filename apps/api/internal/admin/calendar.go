@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"github.com/ronas/api/internal/domain/vetting"
 	"sort"
 	"strings"
 	"time"
@@ -232,8 +233,10 @@ func (s *Service) ListAssignments(ctx context.Context, f AssignmentFilter) ([]Cl
 
 // AssignClient sets or updates the selected therapist for a client.
 func (s *Service) AssignClient(ctx context.Context, clientID, therapistID uuid.UUID) error {
+	// Only an approved therapist, and a client's progress sharing does not
+	// follow them to someone they did not choose.
 	var tp model.TherapistProfile
-	if err := s.db.WithContext(ctx).Where("id = ?", therapistID).Take(&tp).Error; err != nil {
+	if err := s.db.WithContext(ctx).Where("id = ? AND vetting_status = ?", therapistID, vetting.StatusApproved).Take(&tp).Error; err != nil {
 		return ErrNotFound
 	}
 
@@ -241,7 +244,9 @@ func (s *Service) AssignClient(ctx context.Context, clientID, therapistID uuid.U
 		Where("id = ?", clientID).
 		Updates(map[string]any{
 			"selected_therapist_id": therapistID,
-			"updated_at":            s.now(),
+			"share_progress_with_therapist": gorm.Expr(
+				"CASE WHEN selected_therapist_id = ? THEN share_progress_with_therapist ELSE false END", therapistID),
+			"updated_at": s.now(),
 		})
 	if res.Error != nil {
 		return s.store("assign_client", res.Error)

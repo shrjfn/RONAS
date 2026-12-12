@@ -1000,3 +1000,19 @@ Admin JWT. Updates the baseline session price, the budget-tier discounts, and th
 Body: `{ sessionPriceCents, platformFeeBps, tierDiscounts, tierMaxPrices }`. `tierDiscounts` and `tierMaxPrices` take only `standard`, `reduced`, `sliding`; a discount is 0…10000 bps and a cap 1…100000 minor units. `platformFeeBps` may only repeat the fixed 2500 (every split uses `domain.PlatformFeeBps`). Anything else is `invalid` and nothing is stored.
 Success: `{ ok: true }`.
 Errors: `unauthorized`, `invalid`.
+
+## Security review changes (phase 10)
+
+Behaviour added by the source review; the per-route sections above still describe the rest.
+
+- **Identity routes** (`/api/v1/auth/*` with a body) need `Content-Type: application/json`, else 415 `invalid`.
+- **`POST /api/v1/auth/sign-out`** reads the `ronas_refresh` cookie first and a bearer only without one; both cookies are cleared on every answer.
+- **Two-factor** `verify`, `enable`, and `disable`: 5 attempts per account per 15 minutes, then 429 `too_many`; a success resets the count. `enable` revokes every refresh family of the account except the caller's (from the refresh cookie). `backup-codes` needs an access token with `twoFactor: true`, else 403 `two_factor_required`.
+- **Admin roles:** `POST /admin/roles`, `PUT /admin/roles/:id`, `POST /admin/users/:id/role`, and a staff `role` on `POST /admin/users` or `PATCH /admin/users/:id` answer 403 `beyond_grant` when they would give or touch keys the caller does not hold. `PUT` on the built-in admin role: 403 `system_role`; a `PUT` without `permissions` keeps the role's keys. `POST /admin/users/:id/role`: the caller's own id is 403 `forbidden`, the super admin 403 `protected_account`, a non-staff account 400 `invalid`.
+- **`PATCH /api/v1/admin/users/:id`**: `email` or `emailVerified` needs `roles:manage` (else 403 `forbidden`); a new email revokes the account's refresh tokens and pending reset and verification links. A role change of one's own account is 403 `forbidden`.
+- **`GET /api/v1/admin/users/:id`**: `detail` is `{ user: { id, name, email, emailVerified, role, phone, twoFactorEnabled, createdAt }, clientProfile?: { id, timezone, selectedTherapistId, hasIntake }, therapistProfile?: { id, vettingStatus, timezone }, bookingsCount }`.
+- **`POST /api/v1/admin/assignments`**: an unapproved therapist is 404 `not_found`; a change of therapist turns the client's progress sharing off. `POST /api/v1/matches/selection` and `DELETE` do the same.
+- **`POST /api/v1/admin/therapists/:id/vetting`**: a reviewer acting on their own therapist profile gets 403 `self_review`.
+- **`PUT /api/v1/progress/sharing`** and **`PATCH /api/v1/me/preferences`** turning sharing on need health-data consent (403 `consent_required`); turning it off does not. **`GET /api/v1/therapist/clients/:clientId/progress`** is `not_found` unless the therapist is approved and the client's latest health-data consent is a grant. `GET /api/v1/matches` skips the model reorder without that consent.
+- **`POST /api/v1/bookings/:id/reschedule`** inside the therapist's cancellation window: 409 `too_late`.
+- **Webhooks:** see the Payments bullet in `CLAUDE.md` (Stripe `payment_status`, `async_payment_succeeded`, PayPal order binding, refund of a payment for a cancelled booking).

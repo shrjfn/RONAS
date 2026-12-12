@@ -753,6 +753,12 @@ func (s *Service) Reschedule(ctx context.Context, userID uuid.UUID, bookingID st
 	if err != nil {
 		return err
 	}
+	// Inside the cancellation window a session cannot move: moving it out and
+	// then cancelling would turn a late (unrefunded) cancellation into a
+	// refunded one.
+	if domain.IsLateCancellation(booking.StartsAt, int(therapist.CancellationWindowHours), now) {
+		return ErrTooLate
+	}
 
 	open, err := s.openSlots(ctx, s.db, therapist, now)
 	if err != nil {

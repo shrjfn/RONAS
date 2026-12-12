@@ -1519,7 +1519,8 @@ func testCalendarWiring(t *testing.T, e *env, x *p9) {
 	// An intro booking, a reschedule, and a cancel each reach the pusher once.
 	w := e.newWorld()
 	slots := e.slots(w.client, w.profile.ID)
-	ms1, ms2 := e.slotAfter(slots, 5*time.Hour), e.slotAfter(slots, 72*time.Hour)
+	// Outside the 24-hour window, where a session may still move.
+	ms1, ms2 := e.slotAfter(slots, 30*time.Hour), e.slotAfter(slots, 72*time.Hour)
 	res := e.do(http.MethodPost, "/api/v1/bookings/intro", w.client.token, map[string]any{"therapistId": w.profile.ID.String(), "startsAtMs": ms1})
 	e.expectOK(res, "intro")
 	id := uuid.MustParse(e.bookingID(res))
@@ -1574,7 +1575,8 @@ func testCalendarEndToEnd(t *testing.T, e *env, x *p9) {
 	x.connect(w.client.id, "google")
 	x.connect(w.th.id, "outlook")
 	slots := e.slots(w.client, w.profile.ID)
-	ms1, ms2 := e.slotAfter(slots, 5*time.Hour), e.slotAfter(slots, 72*time.Hour)
+	// Outside the 24-hour window, where a session may still move.
+	ms1, ms2 := e.slotAfter(slots, 30*time.Hour), e.slotAfter(slots, 72*time.Hour)
 	x.vendor.reset()
 
 	res := e.call(p9Router, http.MethodPost, "/api/v1/bookings/intro", w.client.token, map[string]any{"therapistId": w.profile.ID.String(), "startsAtMs": ms1})

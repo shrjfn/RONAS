@@ -345,6 +345,17 @@ func (s *Service) UpdatePricingPlan(ctx context.Context, id uuid.UUID, patch Upd
 		updates["active"] = *patch.Active
 		p.Active = *patch.Active
 	}
+	// A synced Stripe Price fixes the amount Stripe charges. When what the plan
+	// costs changes, that Price no longer matches, so it is dropped until the
+	// next sync and checkout uses the plan's own amount (the price shown is
+	// the price charged).
+	_, priceChanged := updates["price_cents"]
+	_, countChanged := updates["sessions_count"]
+	_, discountChanged := updates["discount_bps"]
+	if p.StripePriceID != nil && (priceChanged || countChanged || discountChanged) {
+		updates["stripe_price_id"] = nil
+		p.StripePriceID = nil
+	}
 
 	if err := s.db.WithContext(ctx).Model(&p).Updates(updates).Error; err != nil {
 		return nil, s.store("plan_update", err)

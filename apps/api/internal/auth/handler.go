@@ -3,6 +3,8 @@ package auth
 import (
 	"encoding/json"
 	"errors"
+	"github.com/google/uuid"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -21,6 +23,9 @@ type Handler struct {
 	// signIns and resets throttle per email address (audit J-08).
 	signIns *ratelimit.Limiter
 	resets  *ratelimit.Limiter
+	// factors throttles TOTP and backup-code attempts per account, whichever
+	// route makes them (sign-in verify, enable, disable).
+	factors *ratelimit.Limiter
 }
 
 // Per-email limits. A person who mistypes a password a few times never meets
@@ -30,6 +35,10 @@ const (
 	SignInWindow   = 15 * time.Minute
 	ResetRequests  = 5
 	ResetWindow    = time.Hour
+	// A six-digit code is one guess in a million (three accepted steps), so
+	// five tries per quarter hour puts an expected break-in years away.
+	FactorAttempts = 5
+	FactorWindow   = 15 * time.Minute
 )
 
 // NewHandler binds the service. secureCookies is true when the public origin is https.
@@ -38,6 +47,7 @@ func NewHandler(svc *Service, secureCookies bool) *Handler {
 		svc: svc, cookies: cookies{secure: secureCookies},
 		signIns: ratelimit.New(SignInAttempts, SignInWindow, nil),
 		resets:  ratelimit.New(ResetRequests, ResetWindow, nil),
+		factors: ratelimit.New(FactorAttempts, FactorWindow, nil),
 	}
 }
 
@@ -172,9 +182,20 @@ func (h *Handler) refresh(c *gin.Context) {
 	h.writeAuth(c, res)
 }
 
+// signOut revokes the refresh family and always clears both cookies. The
+// refresh cookie is read first: a browser that also sends its access token as
+// a bearer must still be signed out (that header used to win, the refresh
+// parse failed, and nothing was revoked or cleared).
 func (h *Handler) signOut(c *gin.Context) {
-	raw, present := authz.Token(c, authz.RefreshCookie)
-	if !present || strings.TrimSpace(raw) == "" {
+	raw := ""
+	if ck, err := c.Request.Cookie(authz.RefreshCookie); err == nil && ck != nil {
+		raw = ck.Value
+	}
+	if strings.TrimSpace(raw) == "" {
+		raw, _ = authz.Bearer(c)
+	}
+	h.cookies.clear(c)
+	if strings.TrimSpace(raw) == "" {
 		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
 		return
 	}
@@ -182,8 +203,17 @@ func (h *Handler) signOut(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
-	h.cookies.clear(c)
 	c.JSON(http.StatusOK, okResponse{OK: true})
+}
+
+// factorAllowed spends one factor attempt for the account, answering
+// too_many when they are used up.
+func (h *Handler) factorAllowed(c *gin.Context, userID uuid.UUID) bool {
+	if h.factors.Allow("factor:" + userID.String()) {
+		return true
+	}
+	httpserver.WriteError(c, http.StatusTooManyRequests, "too_many")
+	return false
 }
 
 func (h *Handler) session(c *gin.Context) {
@@ -282,11 +312,19 @@ func (h *Handler) enableTOTP(c *gin.Context) {
 	if !decode(c, &req) {
 		return
 	}
-	codes, err := h.svc.EnableTOTP(c.Request.Context(), principal.UserID, req.Code)
+	if !h.factorAllowed(c, principal.UserID) {
+		return
+	}
+	keep := ""
+	if ck, err := c.Request.Cookie(authz.RefreshCookie); err == nil && ck != nil {
+		keep = ck.Value
+	}
+	codes, err := h.svc.EnableTOTP(c.Request.Context(), principal.UserID, req.Code, keep)
 	if err != nil {
 		h.fail(c, err)
 		return
 	}
+	h.factors.Reset("factor:" + principal.UserID.String())
 	c.JSON(http.StatusOK, backupResponse{OK: true, BackupCodes: codes})
 }
 
@@ -302,11 +340,20 @@ func (h *Handler) verifyTOTP(c *gin.Context) {
 	if !decode(c, &req) {
 		return
 	}
+	userID, ok := h.svc.ChallengeUser(raw)
+	if !ok {
+		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if !h.factorAllowed(c, userID) {
+		return
+	}
 	res, err := h.svc.VerifyTOTP(c.Request.Context(), raw, req.Code)
 	if err != nil {
 		h.fail(c, err)
 		return
 	}
+	h.factors.Reset("factor:" + userID.String())
 	h.writeAuth(c, res)
 }
 
@@ -322,10 +369,14 @@ func (h *Handler) disableTOTP(c *gin.Context) {
 	if !decode(c, &req) {
 		return
 	}
+	if !h.factorAllowed(c, principal.UserID) {
+		return
+	}
 	if err := h.svc.DisableTOTP(c.Request.Context(), principal.UserID, req.Code); err != nil {
 		h.fail(c, err)
 		return
 	}
+	h.factors.Reset("factor:" + principal.UserID.String())
 	c.JSON(http.StatusOK, okResponse{OK: true})
 }
 
@@ -333,6 +384,12 @@ func (h *Handler) backupCodes(c *gin.Context) {
 	principal, ok := authz.Current(c)
 	if !ok {
 		httpserver.WriteError(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	// New codes replace the old ones and work as a second factor, so only a
+	// session that itself passed two-factor may mint them.
+	if !principal.TwoFactor {
+		httpserver.WriteError(c, http.StatusForbidden, "two_factor_required")
 		return
 	}
 	codes, err := h.svc.RegenerateBackupCodes(c.Request.Context(), principal.UserID)
@@ -390,7 +447,16 @@ func publicOf(user model.User) publicUser {
 	}
 }
 
+// decode reads a JSON body. The identity routes set cookies without a prior
+// session, so a cross-site HTML form (text/plain, urlencoded, multipart) must
+// not reach them: that would sign a visitor into an attacker's account (login
+// CSRF). Browsers send application/json cross-site only after a CORS
+// preflight, which the API grants to its own origin alone.
 func decode(c *gin.Context, dst any) bool {
+	if mt, _, err := mime.ParseMediaType(c.GetHeader("Content-Type")); err != nil || mt != "application/json" {
+		httpserver.WriteError(c, http.StatusUnsupportedMediaType, "invalid")
+		return false
+	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<16)
 	if err := json.NewDecoder(c.Request.Body).Decode(dst); err != nil {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")

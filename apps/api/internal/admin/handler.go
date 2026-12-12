@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/acl"
 	"net/http"
 	"strconv"
 	"strings"
@@ -178,9 +179,15 @@ func (h *Handler) createUser(c *gin.Context) {
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
-	if roles.IsStaff(strings.ToLower(strings.TrimSpace(in.Role))) && !h.canManageStaff(c) {
-		httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
-		return
+	if roles.IsStaff(strings.ToLower(strings.TrimSpace(in.Role))) {
+		if !h.canManageStaff(c) {
+			httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+			return
+		}
+		// A staff account with no assigned role holds the default admin set.
+		if !h.withinDefaultAdmin(c) {
+			return
+		}
 	}
 	user, err := h.svc.CreateUser(c.Request.Context(), in)
 	switch {
@@ -223,14 +230,32 @@ func (h *Handler) updateUser(c *gin.Context) {
 	if !httpserver.BindJSON(c, &in) {
 		return
 	}
+	// The sign-in address and its verified flag control who can reset the
+	// password, so changing them is taking over the account: it needs
+	// roles:manage like a staff change, and the service ends its sessions.
+	accountControl := in.Email != nil || in.EmailVerified != nil
 	if !h.canManageStaff(c) {
 		staffAccount, err := h.staffTarget(c, id)
 		if err != nil {
 			httpserver.Internal(c, "admin_failed")
 			return
 		}
-		if in.Role != nil || staffAccount {
+		if in.Role != nil || staffAccount || accountControl {
 			httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+			return
+		}
+	}
+	if in.Role != nil {
+		if p, _ := authz.Current(c); p.UserID == id {
+			httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+			return
+		}
+		// A role change may not reach above the caller: neither the account's
+		// current grant nor the one a staff role would give.
+		if !h.withinTarget(c, id) {
+			return
+		}
+		if roles.IsStaff(strings.ToLower(strings.TrimSpace(*in.Role))) && !h.withinDefaultAdmin(c) {
 			return
 		}
 	}
@@ -389,6 +414,8 @@ func (h *Handler) setStep(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
 	case errors.Is(err, ErrStepLocked):
 		httpserver.WriteError(c, http.StatusConflict, "step_locked")
+	case errors.Is(err, ErrSelfReview):
+		httpserver.WriteError(c, http.StatusForbidden, "self_review")
 	case errors.Is(err, vetting.ErrDocumentsRequired):
 		httpserver.WriteError(c, http.StatusConflict, "documents_required")
 	case errors.Is(err, vetting.ErrSecondReviewer):
@@ -798,6 +825,9 @@ func (h *Handler) createRole(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "acl_not_configured")
 		return
 	}
+	if !h.withinGrant(c, in.Permissions) {
+		return
+	}
 	role, err := h.svc.acl.CreateRole(c.Request.Context(), in.Name, in.Description, in.Permissions)
 	if err != nil {
 		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
@@ -823,7 +853,28 @@ func (h *Handler) updateRole(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "acl_not_configured")
 		return
 	}
+	// The caller may edit only a role they could have made: its current keys
+	// and the new ones must all be in their own grant.
+	system, current, err := h.svc.acl.RoleGrant(c.Request.Context(), id)
+	switch {
+	case errors.Is(err, acl.ErrNotFound):
+		httpserver.WriteError(c, http.StatusNotFound, "not_found")
+		return
+	case err != nil:
+		httpserver.Internal(c, "admin_failed")
+		return
+	case system:
+		httpserver.WriteError(c, http.StatusForbidden, "system_role")
+		return
+	}
+	if !h.withinGrant(c, current) || !h.withinGrant(c, in.Permissions) {
+		return
+	}
 	if err := h.svc.acl.UpdateRole(c.Request.Context(), id, in.Description, in.Permissions); err != nil {
+		if errors.Is(err, acl.ErrSystemRole) {
+			httpserver.WriteError(c, http.StatusForbidden, "system_role")
+			return
+		}
 		httpserver.Internal(c, "admin_failed")
 		return
 	}
@@ -846,11 +897,108 @@ func (h *Handler) assignUserRole(c *gin.Context) {
 		httpserver.WriteError(c, http.StatusBadRequest, "acl_not_configured")
 		return
 	}
+	// Only another staff account, never the caller or the protected one, and
+	// only a role (and a current grant) within the caller's own.
+	if p, _ := authz.Current(c); p.UserID == uid {
+		httpserver.WriteError(c, http.StatusForbidden, authz.ErrForbidden)
+		return
+	}
+	role, err := h.svc.RoleOf(c.Request.Context(), uid)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpserver.WriteError(c, http.StatusNotFound, "not_found")
+		return
+	case err != nil:
+		httpserver.Internal(c, "admin_failed")
+		return
+	case roles.IsProtected(role):
+		httpserver.WriteError(c, http.StatusForbidden, "protected_account")
+		return
+	case !roles.IsStaff(role):
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return
+	}
+	_, granted, err := h.svc.acl.RoleGrant(c.Request.Context(), in.RoleID)
+	if errors.Is(err, acl.ErrNotFound) {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return
+	}
+	if err != nil {
+		httpserver.Internal(c, "admin_failed")
+		return
+	}
+	if !h.withinGrant(c, granted) || !h.withinTarget(c, uid) {
+		return
+	}
 	if err := h.svc.acl.AssignUserRole(c.Request.Context(), uid, in.RoleID); err != nil {
 		httpserver.Internal(c, "admin_failed")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// grantOf is the set of keys a user holds, from the same checker the gates use.
+func (h *Handler) grantOf(c *gin.Context, userID uuid.UUID) (map[string]bool, bool) {
+	lister, ok := h.perms.(permissionLister)
+	if !ok {
+		return nil, false
+	}
+	perms, err := lister.UserPermissions(c.Request.Context(), userID, "")
+	if err != nil {
+		return nil, false
+	}
+	held := make(map[string]bool, len(perms))
+	for _, k := range perms {
+		held[k] = true
+	}
+	return held, true
+}
+
+// withinGrant answers 403 beyond_grant unless the caller holds every key.
+// roles:manage hands out only what its holder already has (audit, phase 10).
+func (h *Handler) withinGrant(c *gin.Context, keys []string) bool {
+	p, _ := authz.Current(c)
+	held, ok := h.grantOf(c, p.UserID)
+	if !ok {
+		httpserver.Internal(c, "admin_failed")
+		return false
+	}
+	for _, k := range keys {
+		if !held[k] {
+			httpserver.WriteError(c, http.StatusForbidden, "beyond_grant")
+			return false
+		}
+	}
+	return true
+}
+
+// withinTarget refuses a change to an account that holds more than the caller.
+func (h *Handler) withinTarget(c *gin.Context, target uuid.UUID) bool {
+	theirs, ok := h.grantOf(c, target)
+	if !ok {
+		httpserver.Internal(c, "admin_failed")
+		return false
+	}
+	keys := make([]string, 0, len(theirs))
+	for k := range theirs {
+		keys = append(keys, k)
+	}
+	return h.withinGrant(c, keys)
+}
+
+// withinDefaultAdmin refuses making a staff account (which holds the default
+// admin set until a role is assigned) unless the caller holds that whole set.
+func (h *Handler) withinDefaultAdmin(c *gin.Context) bool {
+	if h.svc.acl == nil {
+		httpserver.Internal(c, "admin_failed")
+		return false
+	}
+	keys, err := h.svc.acl.DefaultAdminPermissions(c.Request.Context())
+	if err != nil {
+		httpserver.Internal(c, "admin_failed")
+		return false
+	}
+	return h.withinGrant(c, keys)
 }
 
 // permissionLister is the part of the ACL service that lists a caller's grant.

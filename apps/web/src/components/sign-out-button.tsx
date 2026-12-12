@@ -12,7 +12,7 @@ export function SignOutButton() {
     <button
       type="button"
       onClick={async () => {
-        await apiFetch("/api/v1/auth/sign-out", { method: "POST" });
+        await apiFetch("/api/v1/auth/sign-out", { method: "POST", token: "" });
         router.push("/");
         router.refresh();
       }}

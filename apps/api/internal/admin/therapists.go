@@ -30,6 +30,8 @@ import (
 var (
 	// ErrInvalid is a bad body, a bad id, or a therapist that does not exist.
 	ErrInvalid = errors.New("invalid")
+	// ErrSelfReview refuses a reviewer acting on their own therapist profile.
+	ErrSelfReview = errors.New("self_review")
 	// ErrStepLocked means an earlier step has not passed.
 	ErrStepLocked = errors.New("step_locked")
 	// ErrUpcoming means the account still has a session ahead.
@@ -140,6 +142,9 @@ func (s *Service) SetStep(ctx context.Context, therapistID, step, outcome string
 				return ErrInvalid
 			}
 			return s.store("vetting_lookup", err)
+		}
+		if profile.UserID == actor {
+			return ErrSelfReview
 		}
 		before := vetting.StepStatuses{
 			Credentials:    profile.VettingCredentials,

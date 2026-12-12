@@ -3,6 +3,7 @@ package care
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/domain/vetting"
 	"time"
 
 	"github.com/google/uuid"
@@ -254,16 +255,23 @@ func (s *Service) ReadSharedProgress(ctx context.Context, therapistUserID uuid.U
 	var out SharedProgress
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var row struct {
-			Name     string
-			Selected *uuid.UUID
-			Sharing  bool
+			Name      string
+			Selected  *uuid.UUID
+			Sharing   bool
+			Consented bool
 		}
-		res := tx.Raw(`SELECT u.name AS name, c.selected_therapist_id AS selected, c.share_progress_with_therapist AS sharing
+		// Shared only while the client still consents to health-data
+		// processing, and only with an approved therapist.
+		res := tx.Raw(`SELECT u.name AS name, c.selected_therapist_id AS selected, c.share_progress_with_therapist AS sharing,
+			COALESCE((SELECT ce.action = 'granted' FROM consent_events ce
+				WHERE ce.user_id = c.user_id AND ce.kind = 'health_data'
+				ORDER BY ce.created_at DESC, ce.id DESC LIMIT 1), false) AS consented
 			FROM client_profiles c JOIN "user" u ON u.id = c.user_id WHERE c.id = ?`, id).Scan(&row)
 		if res.Error != nil {
 			return res.Error
 		}
-		if res.RowsAffected == 0 || row.Selected == nil || *row.Selected != th.ID || !row.Sharing {
+		if res.RowsAffected == 0 || row.Selected == nil || *row.Selected != th.ID || !row.Sharing || !row.Consented ||
+			th.VettingStatus != vetting.StatusApproved {
 			return ErrNotFound
 		}
 		p, err := s.progressOf(tx, id)

@@ -135,6 +135,11 @@ func (h *Handler) signedIn(c *gin.Context) (authz.Principal, bool) {
 	if err != nil || p.UserID == uuid.Nil {
 		return authz.Principal{}, false
 	}
+	// Like RequireParticipant: a therapist or staff token must have passed
+	// two-factor before it links a calendar that receives session times.
+	if p.Role != roles.Client && !p.TwoFactor {
+		return authz.Principal{}, false
+	}
 	return p, true
 }
 

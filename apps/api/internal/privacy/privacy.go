@@ -287,11 +287,17 @@ func (s *Service) EraseAccount(ctx context.Context, userID uuid.UUID) error {
 		if err := tx.Where("identifier LIKE ?", "%"+userID.String()).Delete(&model.Verification{}).Error; err != nil {
 			return err
 		}
-		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]any{
+		updates := map[string]any{
 			"name": "Deleted account", "email": "deleted-" + userID.String() + "@deleted.invalid",
 			"email_verified": false, "image": nil, "phone": nil, "calendar_token": nil, "calendar_token_hash": nil,
 			"two_factor_enabled": false, "updated_at": now,
-		}).Error
+		}
+		// An erased staff account keeps no staff role: with its role
+		// assignment gone it would otherwise hold the default admin set.
+		if roles.IsStaff(user.Role) {
+			updates["role"] = roles.Client
+		}
+		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(updates).Error
 	})
 	switch {
 	case err == nil:

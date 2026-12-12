@@ -111,7 +111,7 @@ func TestProductionRefusesTheComposeDevSecrets(t *testing.T) {
 		if err := cfg.ValidateAuth(); err == nil {
 			t.Fatalf("production accepted the dev secret: %s", dev)
 		}
-		cfg.AppEnv = ""
+		cfg.AppEnv = "development"
 		if err := cfg.ValidateAuth(); err != nil {
 			t.Fatalf("a non-production start must still accept the dev secret %s: %v", dev, err)
 		}

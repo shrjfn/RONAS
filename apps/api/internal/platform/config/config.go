@@ -147,10 +147,18 @@ func (c Config) ValidateAuth() error {
 	return nil
 }
 
-// IsProduction is true when APP_ENV is "production". Production refuses to
-// start without DATA_ENCRYPTION_KEY; every other value uses the dev key fallback.
+// IsProduction is false only when APP_ENV says "development" or "test".
+// Anything else, an empty or misspelt value included, is production: the
+// no-charge dev gateway, the public dev encryption key, the email gallery,
+// and the dev JWT secrets stay off unless a machine asks for them by name.
+// Production refuses to start without DATA_ENCRYPTION_KEY.
 func (c Config) IsProduction() bool {
-	return c.AppEnv == "production"
+	switch c.AppEnv {
+	case "development", "test":
+		return false
+	default:
+		return true
+	}
 }
 
 // SecureCookies reports whether auth cookies must be marked Secure.

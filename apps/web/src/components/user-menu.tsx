@@ -55,7 +55,7 @@ export function UserMenu({ user, tone = "default" }: UserMenuProps) {
 
   const handleSignOut = async () => {
     setOpen(false);
-    await apiFetch("/api/v1/auth/sign-out", { method: "POST" });
+    await apiFetch("/api/v1/auth/sign-out", { method: "POST", token: "" });
     router.push("/");
     router.refresh();
   };

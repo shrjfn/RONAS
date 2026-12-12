@@ -79,7 +79,11 @@ func (s *Service) SetupTOTP(ctx context.Context, userID uuid.UUID, pw string) (s
 }
 
 // EnableTOTP confirms the current code and returns backup codes once. They are stored hashed.
-func (s *Service) EnableTOTP(ctx context.Context, userID uuid.UUID, code string) ([]string, error) {
+// EnableTOTP verifies the first code and turns two-factor on. Every other
+// session of the account ends: one opened before enrolment (perhaps with a
+// stolen password) must not be upgraded to a two-factor session on its next
+// refresh. keepRefresh is the caller's own refresh token, whose family stays.
+func (s *Service) EnableTOTP(ctx context.Context, userID uuid.UUID, code, keepRefresh string) ([]string, error) {
 	if err := s.guardFactor(s.db.WithContext(ctx), userID); err != nil {
 		return nil, err
 	}
@@ -87,10 +91,10 @@ func (s *Service) EnableTOTP(ctx context.Context, userID uuid.UUID, code string)
 	if code == "" {
 		return nil, errInvalid
 	}
-	return s.finishEnable(ctx, userID, code)
+	return s.finishEnable(ctx, userID, code, keepRefresh)
 }
 
-func (s *Service) finishEnable(ctx context.Context, userID uuid.UUID, code string) ([]string, error) {
+func (s *Service) finishEnable(ctx context.Context, userID uuid.UUID, code, keepRefresh string) ([]string, error) {
 	var codes []string
 	invalid := false
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -128,6 +132,9 @@ func (s *Service) finishEnable(ctx context.Context, userID uuid.UUID, code strin
 			"two_factor_enabled": true,
 			"updated_at":         s.nowUTC(),
 		}).Error; err != nil {
+			return err
+		}
+		if err := s.revokeOtherSessions(tx, userID, keepRefresh); err != nil {
 			return err
 		}
 		codes = plain
@@ -305,6 +312,31 @@ func (s *Service) RegenerateBackupCodes(ctx context.Context, userID uuid.UUID) (
 		return nil, s.store(err)
 	}
 	return codes, nil
+}
+
+// revokeOtherSessions revokes every refresh family of the account except the
+// one keepRefresh belongs to. An absent or foreign token keeps nothing.
+func (s *Service) revokeOtherSessions(tx *gorm.DB, userID uuid.UUID, keepRefresh string) error {
+	now := s.nowUTC()
+	if parsed, err := s.tokens.ParseRefresh(keepRefresh); err == nil && parsed.UserID == userID {
+		var row model.RefreshToken
+		if tx.Where("jti_hash = ? AND user_id = ? AND revoked_at IS NULL", hashSecret(parsed.JTI), userID).Take(&row).Error == nil {
+			return tx.Model(&model.RefreshToken{}).
+				Where("user_id = ? AND revoked_at IS NULL AND family_id <> ?", userID, row.FamilyID).
+				Update("revoked_at", now).Error
+		}
+	}
+	return revokeUserTokens(tx, userID, now)
+}
+
+// ChallengeUser names the account a typ=2fa challenge token belongs to, so
+// attempts can be counted per account before the code is checked.
+func (s *Service) ChallengeUser(raw string) (uuid.UUID, bool) {
+	parsed, err := s.tokens.ParseChallenge(raw)
+	if err != nil || parsed.UserID == uuid.Nil {
+		return uuid.Nil, false
+	}
+	return parsed.UserID, true
 }
 
 func bumpFactorFailures(tx *gorm.DB, id uuid.UUID) error {

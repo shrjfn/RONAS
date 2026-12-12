@@ -67,6 +67,12 @@ func (h *Handler) updatePreferences(c *gin.Context) {
 	if !httpserver.BindJSON(c, &req) {
 		return
 	}
+	// Turning progress sharing on discloses health data, so it needs consent.
+	if req.ShareProgressWithTherapist != nil && *req.ShareProgressWithTherapist {
+		if h.consent(c); c.IsAborted() {
+			return
+		}
+	}
 	if err := h.svc.UpdatePreferences(c.Request.Context(), p.UserID, req); err != nil {
 		fail(c, err)
 		return

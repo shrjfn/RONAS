@@ -92,7 +92,10 @@ func TestSecureCookiesFollowPublicOrigin(t *testing.T) {
 
 func TestIsProduction(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://ronas:ronas@127.0.0.1:5432/ronas?sslmode=disable")
-	for value, want := range map[string]bool{"": false, "development": false, "production": true, " Production ": true} {
+	for value, want := range map[string]bool{
+		"": true, "developement": true, "staging": true, "production": true, " Production ": true,
+		"development": false, " Development ": false, "test": false,
+	} {
 		t.Setenv("APP_ENV", value)
 		cfg, err := config.Load()
 		if err != nil {

@@ -49,8 +49,20 @@ func (s *Service) HasPermission(ctx context.Context, userID uuid.UUID, role, per
 	return false
 }
 
-// UserPermissions returns the list of permission keys granted to a user.
-func (s *Service) UserPermissions(ctx context.Context, userID uuid.UUID, role string) ([]string, error) {
+// UserPermissions returns the list of permission keys granted to a user. The
+// role is read from the database, never taken from the caller's token: a
+// demoted or erased staff member keeps nothing for the rest of a token's
+// life. The tokenRole argument is ignored and kept for the interface.
+func (s *Service) UserPermissions(ctx context.Context, userID uuid.UUID, tokenRole string) ([]string, error) {
+	_ = tokenRole
+	var found []string
+	if err := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", userID).Pluck("role", &found).Error; err != nil {
+		return nil, err
+	}
+	if len(found) == 0 {
+		return []string{}, nil
+	}
+	role := found[0]
 	if role == roles.SuperAdmin {
 		var all []string
 		if err := s.db.WithContext(ctx).Model(&model.AdminPermission{}).Pluck("key", &all).Error; err != nil {
@@ -168,7 +180,37 @@ func (s *Service) CreateRole(ctx context.Context, name string, description *stri
 	}, nil
 }
 
-// UpdateRole updates permissions for an existing admin role.
+// ErrSystemRole refuses a change to a built-in role (the default admin role).
+var ErrSystemRole = errors.New("acl: system role")
+
+// RoleGrant reports whether a role is a built-in one and the keys it holds.
+func (s *Service) RoleGrant(ctx context.Context, roleID uuid.UUID) (bool, []string, error) {
+	var role model.AdminRole
+	if err := s.db.WithContext(ctx).Where("id = ?", roleID).Take(&role).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, nil, ErrNotFound
+		}
+		return false, nil, err
+	}
+	perms := []string{}
+	err := s.db.WithContext(ctx).Model(&model.AdminRolePermission{}).Where("role_id = ?", roleID).Pluck("permission_key", &perms).Error
+	return role.IsSystem, perms, err
+}
+
+// DefaultAdminPermissions is what a staff account with no assigned role
+// holds: the keys of the built-in admin role.
+func (s *Service) DefaultAdminPermissions(ctx context.Context) ([]string, error) {
+	perms := []string{}
+	err := s.db.WithContext(ctx).Table("admin_roles ar").
+		Joins("JOIN admin_role_permissions arp ON arp.role_id = ar.id").
+		Where("ar.name = 'admin'").
+		Pluck("arp.permission_key", &perms).Error
+	return perms, err
+}
+
+// UpdateRole updates an existing custom role. A built-in role cannot be
+// changed. Its permissions are replaced only when perms is not nil, so an
+// edit of the description alone keeps them.
 func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description *string, perms []string) error {
 	var role model.AdminRole
 	if err := s.db.WithContext(ctx).Where("id = ?", roleID).Take(&role).Error; err != nil {
@@ -177,12 +219,18 @@ func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description 
 		}
 		return err
 	}
+	if role.IsSystem {
+		return ErrSystemRole
+	}
 
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if description != nil {
 			if err := tx.Model(&role).Update("description", description).Error; err != nil {
 				return err
 			}
+		}
+		if perms == nil {
+			return nil
 		}
 		// Replace permissions
 		if err := tx.Where("role_id = ?", roleID).Delete(&model.AdminRolePermission{}).Error; err != nil {

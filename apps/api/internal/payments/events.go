@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -83,7 +84,7 @@ func (s *Service) HandleEvent(ctx context.Context, ev billing.Event) error {
 func (s *Service) handleApproved(ctx context.Context, ev billing.Event) error {
 	if id, ok := parseID(ev.BookingID); ok {
 		var b model.Booking
-		err := s.db.WithContext(ctx).Select("id", "status").Where("id = ?", id).Take(&b).Error
+		err := s.db.WithContext(ctx).Select("id", "status", "paypal_order_id").Where("id = ?", id).Take(&b).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil
 		}
@@ -91,6 +92,12 @@ func (s *Service) handleApproved(ctx context.Context, ev billing.Event) error {
 			return s.store("approved_booking", err)
 		}
 		if b.Status == "cancelled_by_client" || b.Status == "cancelled_by_therapist" {
+			return nil
+		}
+		// Capture only the order this booking's checkout created: anyone can
+		// make a PayPal order naming a booking id in custom_id.
+		if b.PayPalOrderID != nil && *b.PayPalOrderID != ev.ProviderRef {
+			s.log.Warn("payments", slog.String("code", "paypal_order_mismatch"))
 			return nil
 		}
 	}
@@ -210,6 +217,13 @@ func (s *Service) confirmPaid(tx *gorm.DB, id uuid.UUID, ev billing.Event, cover
 	if b.PaymentStatus == "paid" || b.PaymentStatus == "covered" {
 		return nil, nil
 	}
+	if ev.Provider == billing.GatewayPayPal && b.PayPalOrderID != nil && ev.ProviderRef != "" && *b.PayPalOrderID != ev.ProviderRef {
+		s.log.Warn("payments", slog.String("code", "paypal_order_mismatch"))
+		return nil, nil
+	}
+	if strings.HasPrefix(b.Status, "cancelled") {
+		return s.paidAfterCancel(tx, b, ev, now)
+	}
 	status := "paid"
 	if covered {
 		status = "covered"
@@ -253,6 +267,46 @@ func (s *Service) confirmPaid(tx *gorm.DB, id uuid.UUID, ev billing.Event, cover
 		fx = append(fx, func(ctx context.Context) { s.PayCovered(ctx, id.String()) })
 	}
 	return fx, nil
+}
+
+// paidAfterCancel handles money for a booking that was cancelled while its
+// checkout was still open (the client paid the saved checkout page later).
+// The booking stays cancelled: its slot and any gift credit were released,
+// so confirming it would double-book the slot and pay the therapist a share
+// the client's discount no longer covers. The payment is recorded and given
+// back; if the refund fails, the row stays cancelled and paid for an admin.
+func (s *Service) paidAfterCancel(tx *gorm.DB, b model.Booking, ev billing.Event, now time.Time) ([]effect, error) {
+	updates := map[string]any{"payment_status": "paid", "payment_provider": ev.Provider, "updated_at": now}
+	switch ev.Provider {
+	case billing.GatewayStripe:
+		if ev.PaymentRef != "" {
+			updates["stripe_payment_intent_id"] = ev.PaymentRef
+		}
+	case billing.GatewayPayPal:
+		if ev.PaymentRef != "" {
+			updates["paypal_capture_id"] = ev.PaymentRef
+		}
+	}
+	if err := tx.Model(&model.Booking{}).Where("id = ?", b.ID).Updates(updates).Error; err != nil {
+		return nil, err
+	}
+	s.log.Warn("payments", slog.String("code", "paid_after_cancel"))
+	id, provider, ref, currency := b.ID, ev.Provider, ev.PaymentRef, b.Currency
+	return []effect{func(ctx context.Context) {
+		gw, ok := s.registry.Get(billing.RefundGateway(provider, false))
+		if !ok || ref == "" {
+			s.log.Error("payments", slog.String("code", "paid_after_cancel_refund_failed"))
+			return
+		}
+		if err := gw.Refund(ctx, billing.RefundRequest{BookingID: id.String(), PaymentRef: ref, Currency: currency}); err != nil {
+			s.log.Error("payments", slog.String("code", "paid_after_cancel_refund_failed"))
+			return
+		}
+		if err := s.db.WithContext(ctx).Model(&model.Booking{}).Where("id = ? AND payment_status = ?", id, "paid").
+			Updates(map[string]any{"payment_status": "refunded", "updated_at": s.now()}).Error; err != nil {
+			_ = s.store("paid_after_cancel_mark", err)
+		}
+	}}, nil
 }
 
 // provisionRoom gives a booking a room. A provider failure never fails a

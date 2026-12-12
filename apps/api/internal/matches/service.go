@@ -158,10 +158,16 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		BudgetTier:       profile.BudgetTier,
 		Timezone:         profile.Timezone,
 	}
+	// The model reorder sends the client's concerns to a third party, so it
+	// runs only while health-data consent is given; otherwise keywords alone.
+	apiKey, ranker := s.opts.APIKey, s.opts.Ranker
+	if !s.healthConsent(ctx, userID) {
+		apiKey, ranker = "", nil
+	}
 	candidates := matching.FindMatches(ctx, needs, therapists, matching.Options{
-		APIKey:           s.opts.APIKey,
+		APIKey:           apiKey,
 		Model:            s.opts.Model,
-		Ranker:           s.opts.Ranker,
+		Ranker:           ranker,
 		RequireUniqueIDs: true,
 		MaxPriceCents:    tiers.MaxPriceCents,
 	})
@@ -219,17 +225,34 @@ func (s *Service) Select(ctx context.Context, userID uuid.UUID, therapistID stri
 		}
 		return s.store("select_lookup", err)
 	}
+	// Progress sharing was agreed for one therapist: choosing another turns it
+	// off (the CASE reads the selection before this update).
 	if err := s.db.WithContext(ctx).Model(&model.ClientProfile{}).Where("user_id = ?", userID).
-		Updates(map[string]any{"selected_therapist_id": therapist.ID, "updated_at": s.now()}).Error; err != nil {
+		Updates(map[string]any{
+			"selected_therapist_id": therapist.ID,
+			"share_progress_with_therapist": gorm.Expr(
+				"CASE WHEN selected_therapist_id = ? THEN share_progress_with_therapist ELSE false END", therapist.ID),
+			"updated_at": s.now(),
+		}).Error; err != nil {
 		return s.store("select_update", err)
 	}
 	return nil
 }
 
+// healthConsent reports whether the client's latest health_data consent
+// event is a grant. A read failure counts as no consent.
+func (s *Service) healthConsent(ctx context.Context, userID uuid.UUID) bool {
+	var action string
+	err := s.db.WithContext(ctx).Model(&model.ConsentEvent{}).Select("action").
+		Where("user_id = ? AND kind = ?", userID, "health_data").
+		Order("created_at DESC, id DESC").Limit(1).Scan(&action).Error
+	return err == nil && action == "granted"
+}
+
 // Clear removes the selection. Rematching is one click and penalty-free.
 func (s *Service) Clear(ctx context.Context, userID uuid.UUID) error {
 	if err := s.db.WithContext(ctx).Model(&model.ClientProfile{}).Where("user_id = ?", userID).
-		Updates(map[string]any{"selected_therapist_id": nil, "updated_at": s.now()}).Error; err != nil {
+		Updates(map[string]any{"selected_therapist_id": nil, "share_progress_with_therapist": false, "updated_at": s.now()}).Error; err != nil {
 		return s.store("select_clear", err)
 	}
 	return nil

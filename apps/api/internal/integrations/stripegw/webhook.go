@@ -32,9 +32,15 @@ func (g *Gateway) ParseWebhook(ctx context.Context, headers http.Header, raw []b
 	}
 	out := billing.Event{Provider: billing.GatewayStripe, ID: ev.ID, Type: string(ev.Type), Kind: billing.EventIgnored}
 	switch ev.Type {
-	case stripe.EventTypeCheckoutSessionCompleted:
+	case stripe.EventTypeCheckoutSessionCompleted, stripe.EventTypeCheckoutSessionAsyncPaymentSucceeded:
 		var s stripe.CheckoutSession
 		if err := json.Unmarshal(ev.Data.Raw, &s); err != nil {
+			return out, nil
+		}
+		// A delayed method (a bank debit, a voucher) completes the session
+		// before any money arrives: payment_status is "unpaid" until
+		// checkout.session.async_payment_succeeded, which is the paid event.
+		if s.PaymentStatus == stripe.CheckoutSessionPaymentStatusUnpaid {
 			return out, nil
 		}
 		out.Kind = billing.EventPaid

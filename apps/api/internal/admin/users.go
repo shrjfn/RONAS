@@ -46,11 +46,41 @@ type UserListFilter struct {
 }
 
 // UserDetailView is the full user and profile details.
+// It names the fields it shows: whole models would carry the calendar token
+// hash, the encrypted intake note, a payment customer id, and clinical
+// concerns, none of which an account screen needs.
 type UserDetailView struct {
-	User          model.User              `json:"user"`
-	ClientProfile *model.ClientProfile    `json:"clientProfile,omitempty"`
-	Therapist     *model.TherapistProfile `json:"therapistProfile,omitempty"`
-	BookingsCount int64                   `json:"bookingsCount"`
+	User          UserDetailAccount    `json:"user"`
+	ClientProfile *UserDetailClient    `json:"clientProfile,omitempty"`
+	Therapist     *UserDetailTherapist `json:"therapistProfile,omitempty"`
+	BookingsCount int64                `json:"bookingsCount"`
+}
+
+// UserDetailAccount is the account part of the detail.
+type UserDetailAccount struct {
+	ID               uuid.UUID `json:"id"`
+	Name             string    `json:"name"`
+	Email            string    `json:"email"`
+	EmailVerified    bool      `json:"emailVerified"`
+	Role             string    `json:"role"`
+	Phone            *string   `json:"phone"`
+	TwoFactorEnabled bool      `json:"twoFactorEnabled"`
+	CreatedAt        time.Time `json:"createdAt"`
+}
+
+// UserDetailClient is the client profile part, without clinical content.
+type UserDetailClient struct {
+	ID                  uuid.UUID  `json:"id"`
+	Timezone            string     `json:"timezone"`
+	SelectedTherapistID *uuid.UUID `json:"selectedTherapistId"`
+	HasIntake           bool       `json:"hasIntake"`
+}
+
+// UserDetailTherapist is the therapist profile part.
+type UserDetailTherapist struct {
+	ID            uuid.UUID `json:"id"`
+	VettingStatus string    `json:"vettingStatus"`
+	Timezone      string    `json:"timezone"`
 }
 
 // ListUsers queries users with filters, search, and pagination.
@@ -141,29 +171,25 @@ func (s *Service) GetUserDetail(ctx context.Context, id uuid.UUID) (UserDetailVi
 		return UserDetailView{}, s.store("get_user", err)
 	}
 
+	view := UserDetailView{User: UserDetailAccount{
+		ID: u.ID, Name: u.Name, Email: u.Email, EmailVerified: u.EmailVerified, Role: u.Role,
+		Phone: u.Phone, TwoFactorEnabled: u.TwoFactorEnabled, CreatedAt: u.CreatedAt,
+	}}
+
 	var cp model.ClientProfile
-	var cpPtr *model.ClientProfile
 	if err := s.db.WithContext(ctx).Where("user_id = ?", id).Take(&cp).Error; err == nil {
-		cpPtr = &cp
+		view.ClientProfile = &UserDetailClient{
+			ID: cp.ID, Timezone: cp.Timezone, SelectedTherapistID: cp.SelectedTherapistID,
+			HasIntake: cp.IntakeNoteEncrypted != nil,
+		}
+		_ = s.db.WithContext(ctx).Model(&model.Booking{}).Where("client_id = ?", cp.ID).Count(&view.BookingsCount).Error
 	}
 
 	var tp model.TherapistProfile
-	var tpPtr *model.TherapistProfile
 	if err := s.db.WithContext(ctx).Where("user_id = ?", id).Take(&tp).Error; err == nil {
-		tpPtr = &tp
+		view.Therapist = &UserDetailTherapist{ID: tp.ID, VettingStatus: tp.VettingStatus, Timezone: tp.Timezone}
 	}
-
-	var bookingsCount int64
-	if cpPtr != nil {
-		_ = s.db.WithContext(ctx).Model(&model.Booking{}).Where("client_id = ?", cpPtr.ID).Count(&bookingsCount).Error
-	}
-
-	return UserDetailView{
-		User:          u,
-		ClientProfile: cpPtr,
-		Therapist:     tpPtr,
-		BookingsCount: bookingsCount,
-	}, nil
+	return view, nil
 }
 
 // CreateUserInput is the input to create a user.
@@ -302,7 +328,21 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, in UpdateUserInp
 		updates["role"] = newRole
 	}
 
-	return s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", id).Updates(updates).Error
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&model.User{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+			return err
+		}
+		if _, changed := updates["email"]; !changed {
+			return nil
+		}
+		// A new sign-in address: every session of the old one ends, and no
+		// reset or verification link sent to it stays usable.
+		if err := tx.Model(&model.RefreshToken{}).Where("user_id = ? AND revoked_at IS NULL", id).
+			Update("revoked_at", s.now()).Error; err != nil {
+			return err
+		}
+		return tx.Where("identifier LIKE ?", "%"+id.String()).Delete(&model.Verification{}).Error
+	})
 }
 
 // RoleOf returns the role of a user, or ErrNotFound.

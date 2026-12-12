@@ -232,6 +232,9 @@ func buildEnv(t *testing.T, real bool) *env {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// As in cmd/api: the admin service holds the ACL (role routes), the
+		// registry, and the ledger the bookings service uses.
+		queue.BindDependencies(perms, registry, bookingOpts.Ledger)
 		eraser := privacy.New(db.Gorm(), cipher, e.consents, dbPasswords{db.Gorm()}, log, e.clock.Now)
 		queue.SetEraser(eraser)
 		careSvc, err := care.NewService(db.Gorm(), care.Options{

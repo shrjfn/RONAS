@@ -217,6 +217,12 @@ func (h *Handler) sharing(c *gin.Context) {
 	if !httpserver.BindJSON(c, &body) {
 		return
 	}
+	// Turning sharing on discloses health data; turning it off never needs consent.
+	if body.Share != nil && *body.Share {
+		if h.consent(c); c.IsAborted() {
+			return
+		}
+	}
 	if err := h.svc.SetSharing(c.Request.Context(), p.UserID, body.Share); err != nil {
 		fail(c, err)
 		return
