@@ -365,7 +365,7 @@
       "lede": "No cold outreach and no marketing of your own. A short profile, credential verification, and clients matched to your license, dialect and open hours.",
       "promisesHeading": "What RONAS carries for you",
       "promises": {
-        "one": "Clients matched only where you are licensed",
+        "one": "Your licence checked by our team before any client sees you",
         "two": "Scheduling across time zones that survives DST",
         "three": "Encrypted video, never recorded",
         "four": "Payments collected and payouts sent automatically",
@@ -437,7 +437,7 @@
     },
     "therapist": {
       "title": "Set up your practice profile",
-      "body": "Clients see your headline, bio, and specialties. Licensing details are used for vetting and jurisdiction checks.",
+      "body": "Clients see your headline, bio, and specialties. Licensing details are used to verify your credentials.",
       "headline": "Headline",
       "bio": "About you",
       "nameFa": "Display name in Persian (optional)",

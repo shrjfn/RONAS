@@ -77,27 +77,31 @@ function Star() {
   );
 }
 
-/** A running lattice — diamonds on a half-drop grid. */
+/**
+ * A running lattice — diamonds on a half-drop grid. One path per row: a
+ * square of side 24 turned 45 degrees is a diamond reaching 12·√2 from its
+ * centre, so each row draws the same figure as six rotated rects at a fraction
+ * of the markup (it is sent twice, in the HTML and in the React payload).
+ */
+const HALF_DIAGONAL = 16.97;
+
+function latticeRow(row: number): string {
+  const d = HALF_DIAGONAL;
+  let path = "";
+  for (let col = 0; col < 6; col++) {
+    const x = 16 + col * 34 + (row % 2 ? 17 : 0);
+    const y = 26 + row * 34;
+    path += `M${x} ${(y - d).toFixed(2)}l${d} ${d}l${-d} ${d}l${-d} ${-d}z`;
+  }
+  return path;
+}
+
 function Lattice() {
   return (
     <>
-      {[0, 1, 2].map((row) =>
-        [0, 1, 2, 3, 4, 5].map((col) => {
-          const x = 16 + col * 34 + (row % 2 ? 17 : 0);
-          const y = 26 + row * 34;
-          return (
-            <rect
-              key={`${row}-${col}`}
-              x={x - 12}
-              y={y - 12}
-              width="24"
-              height="24"
-              transform={`rotate(45 ${x} ${y})`}
-              opacity={0.42 - row * 0.09}
-            />
-          );
-        })
-      )}
+      {[0, 1, 2].map((row) => (
+        <path key={row} d={latticeRow(row)} opacity={Number((0.42 - row * 0.09).toFixed(2))} />
+      ))}
     </>
   );
 }

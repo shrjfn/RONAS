@@ -162,7 +162,7 @@ export function SiteHeader({ locale, variant = "overlay", user }: SiteHeaderProp
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            aria-label={t(open ? "menuClose" : "menuOpen")}
+            aria-label={open ? t("menuClose") : t("menuOpen")}
             className={`flex h-6 w-6 flex-col items-center justify-center gap-[5px] transition-colors lg:hidden ${
               onCream ? "text-ink" : "text-white"
             }`}
