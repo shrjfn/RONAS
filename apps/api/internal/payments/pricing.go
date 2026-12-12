@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/ronas/api/internal/pricing"
 	"strings"
 	"time"
 
@@ -16,7 +17,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const pricingConfigKey = "pricing.config"
+const pricingConfigKey = pricing.ConfigKey
 
 // PricingConfig is stored in system_settings as JSON for tier overrides.
 type PricingConfig struct {
@@ -142,22 +143,14 @@ func (s *Service) LoadPricingConfig(ctx context.Context) PricingConfig {
 			if stored.ListSessionPriceCents > 0 {
 				cfg.ListSessionPriceCents = stored.ListSessionPriceCents
 			}
-			if stored.PlatformFeeBps > 0 {
-				cfg.PlatformFeeBps = stored.PlatformFeeBps
-			}
 			if stored.Currency != "" {
 				cfg.Currency = stored.Currency
 			}
-			if len(stored.TierDiscounts) > 0 {
-				for k, v := range stored.TierDiscounts {
-					cfg.TierDiscounts[k] = v
-				}
-			}
-			if len(stored.TierMaxPrices) > 0 {
-				for k, v := range stored.TierMaxPrices {
-					cfg.TierMaxPrices[k] = v
-				}
-			}
+			// The same validation the charges use (pricing.Tiers), so what is
+			// shown is what is charged.
+			tiers := domain.DefaultTiers().With(stored.TierDiscounts, stored.TierMaxPrices)
+			cfg.TierDiscounts = tiers.DiscountBps
+			cfg.TierMaxPrices = tiers.MaxPriceCents
 		}
 	}
 	return cfg
@@ -478,23 +471,26 @@ func (s *Service) UpdateTierConfig(ctx context.Context, patch TierConfigPatch) e
 				"updated_at":  s.now(),
 			}).Error
 	}
-	if patch.PlatformFeeBps != nil && *patch.PlatformFeeBps >= 0 && *patch.PlatformFeeBps <= 10000 {
-		cfg.PlatformFeeBps = *patch.PlatformFeeBps
+	// The platform fee is fixed in code (every split uses domain.PlatformFeeBps);
+	// a different value is refused rather than stored and never charged.
+	if patch.PlatformFeeBps != nil && *patch.PlatformFeeBps != domain.PlatformFeeBps {
+		return ErrInvalid
 	}
-	if patch.TierDiscounts != nil {
-		for k, v := range patch.TierDiscounts {
-			if v >= 0 && v <= 10000 {
-				cfg.TierDiscounts[k] = v
-			}
+	// Every override must be one the charges will apply.
+	for k, v := range patch.TierDiscounts {
+		if _, known := domain.TierDiscountBps[k]; !known || v < 0 || v > 10_000 {
+			return ErrInvalid
 		}
 	}
-	if patch.TierMaxPrices != nil {
-		for k, v := range patch.TierMaxPrices {
-			if v > 0 {
-				cfg.TierMaxPrices[k] = v
-			}
+	for k, v := range patch.TierMaxPrices {
+		if _, known := domain.TierDiscountBps[k]; !known || v <= 0 || v > domain.MaxTierPriceCents {
+			return ErrInvalid
 		}
 	}
+	tiers := domain.DefaultTiers().With(cfg.TierDiscounts, cfg.TierMaxPrices).With(patch.TierDiscounts, patch.TierMaxPrices)
+	cfg.TierDiscounts = tiers.DiscountBps
+	cfg.TierMaxPrices = tiers.MaxPriceCents
+	cfg.PlatformFeeBps = domain.PlatformFeeBps
 
 	raw, err := json.Marshal(cfg)
 	if err != nil {

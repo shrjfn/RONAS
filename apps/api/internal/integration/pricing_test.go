@@ -1,6 +1,8 @@
 package integration
 
 import (
+	"context"
+	"github.com/ronas/api/internal/pricing"
 	"net/http"
 	"testing"
 
@@ -15,6 +17,12 @@ func TestPricingEndpoints(t *testing.T) {
 
 	admin := e.admin()
 	client := e.client()
+	// The tier update below changes the shared session plan and settings;
+	// later tests in this package expect the seeded prices.
+	t.Cleanup(func() {
+		e.db.Exec(`DELETE FROM system_settings WHERE key = 'pricing.config'`)
+		e.db.Exec(`UPDATE pricing_plans SET price_cents = 5000 WHERE key = 'single_session'`)
+	})
 
 	// 1. Public GET /api/v1/pricing requires no auth
 	res := e.do(http.MethodGet, "/api/v1/pricing", "", nil)
@@ -99,7 +107,7 @@ func TestPricingEndpoints(t *testing.T) {
 	// 6. Admin PUT /api/v1/admin/pricing/tiers (Update tier discounts & matching caps)
 	tierRes := e.do(http.MethodPut, "/api/v1/admin/pricing/tiers", admin.token, map[string]any{
 		"sessionPriceCents": 5500,
-		"platformFeeBps":    3000,
+		"platformFeeBps":    2500,
 		"tierDiscounts": map[string]any{
 			"standard": 0,
 			"reduced":  2500,
@@ -112,6 +120,29 @@ func TestPricingEndpoints(t *testing.T) {
 		},
 	})
 	e.expectOK(tierRes, "update tiers")
+
+	// Values a charge would not apply are refused, not stored.
+	for name, body := range map[string]map[string]any{
+		"fee change":    {"platformFeeBps": 3000},
+		"unknown tier":  {"tierDiscounts": map[string]any{"vip": 5000}},
+		"discount >100": {"tierDiscounts": map[string]any{"reduced": 10001}},
+		"zero cap":      {"tierMaxPrices": map[string]any{"sliding": 0}},
+		"cap too high":  {"tierMaxPrices": map[string]any{"standard": 100001}},
+	} {
+		e.expectError(e.do(http.MethodPut, "/api/v1/admin/pricing/tiers", admin.token, body), http.StatusBadRequest, "invalid", name)
+	}
+
+	// Charges and matching read the saved settings (audit: shown = charged).
+	tiers := pricing.Tiers(context.Background(), e.db)
+	if got, err := tiers.Apply(5500, "reduced"); err != nil || got != 4125 {
+		t.Fatalf("reduced charge after the update: %d %v", got, err)
+	}
+	if got, err := tiers.Apply(5500, "sliding"); err != nil || got != 3025 {
+		t.Fatalf("sliding charge after the update: %d %v", got, err)
+	}
+	if cap, _ := tiers.MaxPrice("standard"); cap != 7000 {
+		t.Fatalf("standard cap after the update: %d", cap)
+	}
 
 	// Verify the updated tiers reflect on the public pricing endpoint
 	pubUpdated := e.do(http.MethodGet, "/api/v1/pricing", "", nil)

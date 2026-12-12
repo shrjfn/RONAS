@@ -3,6 +3,8 @@ package payments
 import (
 	"errors"
 	"time"
+
+	"github.com/ronas/api/internal/domain/onboarding"
 )
 
 // Budget tiers. Discounts are basis points off the price being charged.
@@ -20,16 +22,90 @@ var TierDiscountBps = map[string]int64{
 	TierSliding:  4000,
 }
 
-// ErrBudgetTier means the tier is not one of the three known values.
-var ErrBudgetTier = errors.New("unknown budget tier")
+// MaxTierPriceCents bounds an admin-set cap.
+const MaxTierPriceCents int64 = 100_000
 
-func discountBps(tier string) (int64, error) {
-	bps, ok := TierDiscountBps[tier]
+// Tiers is the discount and the match cap for each budget tier. The admin
+// pricing settings override the defaults, and every charge, quote, and the
+// matching filter read the same Tiers, so the price a client is shown is the
+// price they are charged.
+type Tiers struct {
+	DiscountBps   map[string]int64
+	MaxPriceCents map[string]int64
+}
+
+// DefaultTiers is a fresh copy of the built-in discounts and caps.
+func DefaultTiers() Tiers {
+	t := Tiers{DiscountBps: map[string]int64{}, MaxPriceCents: map[string]int64{}}
+	for k, v := range TierDiscountBps {
+		t.DiscountBps[k] = v
+	}
+	for k, v := range onboarding.TierMaxPriceCents {
+		t.MaxPriceCents[k] = v
+	}
+	return t
+}
+
+// With returns a copy with the valid overrides applied: known tiers only, a
+// discount from 0 to 10000 bps, a cap from 1 to MaxTierPriceCents. Anything
+// else is ignored, so a bad stored value falls back to the default.
+func (t Tiers) With(discounts, caps map[string]int64) Tiers {
+	out := Tiers{DiscountBps: map[string]int64{}, MaxPriceCents: map[string]int64{}}
+	for k, v := range t.DiscountBps {
+		out.DiscountBps[k] = v
+	}
+	for k, v := range t.MaxPriceCents {
+		out.MaxPriceCents[k] = v
+	}
+	for k, v := range discounts {
+		if _, known := TierDiscountBps[k]; known && v >= 0 && v <= 10_000 {
+			out.DiscountBps[k] = v
+		}
+	}
+	for k, v := range caps {
+		if _, known := TierDiscountBps[k]; known && v > 0 && v <= MaxTierPriceCents {
+			out.MaxPriceCents[k] = v
+		}
+	}
+	return out
+}
+
+// Apply discounts priceCents for tier. The discount is rounded up.
+func (t Tiers) Apply(priceCents int64, tier string) (int64, error) {
+	if priceCents < 0 {
+		return 0, ErrPriceCents
+	}
+	bps, ok := t.DiscountBps[tier]
 	if !ok {
 		return 0, ErrBudgetTier
 	}
-	return bps, nil
+	return priceCents - ceilDiv(priceCents*bps, 10_000), nil
 }
+
+// PackageSessionPrice applies the tier discount, then packageBps (the active
+// package plan's discount). Both round in the client's favor.
+func (t Tiers) PackageSessionPrice(sessionPriceCents int64, tier string, packageBps int64) (int64, error) {
+	if packageBps < 0 || packageBps > 10_000 {
+		return 0, ErrDiscountBps
+	}
+	discounted, err := t.Apply(sessionPriceCents, tier)
+	if err != nil {
+		return 0, err
+	}
+	return discounted - ceilDiv(discounted*packageBps, 10_000), nil
+}
+
+// ErrDiscountBps means a discount is outside 0 to 10000 basis points.
+var ErrDiscountBps = errors.New("discount must be 0 to 10000 bps")
+
+// MaxPrice is the match cap for tier.
+func (t Tiers) MaxPrice(tier string) (int64, bool) {
+	v, ok := t.MaxPriceCents[tier]
+	return v, ok
+}
+
+// ErrBudgetTier means the tier is not one of the three known values.
+var ErrBudgetTier = errors.New("unknown budget tier")
 
 // ceilDiv is ceiling division for non-negative n and positive d.
 func ceilDiv(n, d int64) int64 {
@@ -39,17 +115,11 @@ func ceilDiv(n, d int64) int64 {
 	return (n + d - 1) / d
 }
 
-// ApplySlidingScale discounts priceCents for tier. The discount is rounded up.
+// ApplySlidingScale discounts priceCents for tier with the default discounts.
+// The discount is rounded up. Request paths use Tiers.Apply with the admin
+// settings instead.
 func ApplySlidingScale(priceCents int64, tier string) (int64, error) {
-	if priceCents < 0 {
-		return 0, ErrPriceCents
-	}
-	bps, err := discountBps(tier)
-	if err != nil {
-		return 0, err
-	}
-	discount := ceilDiv(priceCents*bps, 10_000)
-	return priceCents - discount, nil
+	return DefaultTiers().Apply(priceCents, tier)
 }
 
 // ListSessionPriceCents is the schema default and the rate the marketing site quotes.
@@ -81,15 +151,10 @@ const (
 	PackageValidityDays = 120
 )
 
-// PackageSessionPriceCents applies the sliding scale first, then the package discount.
-// Both round in the client's favor.
+// PackageSessionPriceCents applies the default sliding scale first, then the
+// package discount. Both round in the client's favor.
 func PackageSessionPriceCents(sessionPriceCents int64, tier string) (int64, error) {
-	discounted, err := ApplySlidingScale(sessionPriceCents, tier)
-	if err != nil {
-		return 0, err
-	}
-	extra := ceilDiv(discounted*PackageDiscountBps, 10_000)
-	return discounted - extra, nil
+	return DefaultTiers().PackageSessionPrice(sessionPriceCents, tier, PackageDiscountBps)
 }
 
 // PackagePriceCents is sessions times the per-credit price, so there is no remainder.

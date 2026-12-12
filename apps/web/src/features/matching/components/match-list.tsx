@@ -75,6 +75,30 @@ export function MatchList({
                 </span>
               ))}
             </div>
+            {/* How the therapist works, in plain words (audit F-44). */}
+            {(m.approaches?.length ?? 0) > 0 && (
+              <details className="mt-4 max-w-prose text-sm">
+                <summary className="cursor-pointer font-medium text-ink">
+                  {t("approachesHeading")}:{" "}
+                  <span className="font-normal text-mist">
+                    {m.approaches!
+                      .filter((a) => tOnboarding.has(`approaches.${a}.label`))
+                      .map((a) => tOnboarding(`approaches.${a}.label`))
+                      .join(t("listSeparator"))}
+                  </span>
+                </summary>
+                <dl className="mt-2 space-y-2">
+                  {m.approaches!
+                    .filter((a) => tOnboarding.has(`approaches.${a}.label`))
+                    .map((a) => (
+                      <div key={a}>
+                        <dt className="font-medium">{tOnboarding(`approaches.${a}.label`)}</dt>
+                        <dd className="text-mist">{tOnboarding(`approaches.${a}.detail`)}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </details>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {isSelected ? (
                 <>

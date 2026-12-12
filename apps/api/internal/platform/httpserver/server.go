@@ -28,6 +28,10 @@ type Options struct {
 	CORSOrigin string
 	// Mount registers product routes. Nil leaves every path except /healthz unregistered.
 	Mount func(*gin.Engine)
+	// OnResponse sees every finished response: the method, the route pattern
+	// (never the raw path), the status, and the stable error code. The error-
+	// rate alert hangs off it (audit F-43).
+	OnResponse func(method, route string, status int, code string)
 }
 
 type healthBody struct {
@@ -40,7 +44,7 @@ type healthBody struct {
 func New(log *slog.Logger, db Pinger, opts Options) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(accessLog(log), recoverPanics(log), cors(opts.CORSOrigin))
+	r.Use(accessLog(log, opts.OnResponse), recoverPanics(log), cors(opts.CORSOrigin))
 	r.GET("/healthz", health(db))
 	if opts.Mount != nil {
 		opts.Mount(r)
@@ -92,10 +96,15 @@ func health(db Pinger) gin.HandlerFunc {
 	}
 }
 
-func accessLog(log *slog.Logger) gin.HandlerFunc {
+func accessLog(log *slog.Logger, onResponse func(method, route string, status int, code string)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
+		if onResponse != nil {
+			code, _ := c.Get(ErrorCodeKey)
+			s, _ := code.(string)
+			onResponse(c.Request.Method, routeLabel(c), c.Writer.Status(), s)
+		}
 		if log == nil {
 			return
 		}

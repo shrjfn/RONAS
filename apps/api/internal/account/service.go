@@ -7,9 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/ronas/api/internal/domain/payments"
 	"log/slog"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -123,6 +123,7 @@ type TherapistProfileRequest struct {
 	BioFa             *string  `json:"bioFa"`
 	Specialties       []string `json:"specialties"`
 	Dialects          []string `json:"dialects"`
+	Approaches        []string `json:"approaches"`
 	LicenseCountry    string   `json:"licenseCountry"`
 	LicenseRegion     *string  `json:"licenseRegion"`
 	LicenseNumber     string   `json:"licenseNumber"`
@@ -377,17 +378,22 @@ func (s *Service) SaveTherapistProfile(ctx context.Context, userID uuid.UUID, re
 		!optionalLen(req.LicenseRegion, 64) ||
 		len(req.Specialties) < 1 || !validate.EachOneOf(req.Specialties, onboarding.Specialties) ||
 		len(req.Dialects) < 1 || !validate.EachOneOf(req.Dialects, onboarding.Dialects) ||
-		validate.JSLen(req.LicenseCountry) != 2 ||
+		len(req.Approaches) > onboarding.MaxApproaches || !validate.EachOneOf(req.Approaches, onboarding.Approaches) ||
+		hasDuplicate(req.Approaches) ||
 		!validate.Len(req.LicenseNumber, 1, 64) ||
 		!validate.Timezone(req.Timezone) {
 		return ErrInvalid
 	}
-	if req.SessionPriceCents == nil {
-		return ErrInvalid
-	}
-	price := *req.SessionPriceCents
-	if price < minTherapistPrice || price > maxTherapistPrice || price != math.Trunc(price) {
-		return ErrInvalid
+	// RONAS sets the session price (audit F-40): every charge uses the active
+	// single-session plan, so the form no longer asks. A price that is sent is
+	// still checked, and stored only as the fallback the charges use when no
+	// session plan is active.
+	price := float64(s.centralSessionPrice(ctx))
+	if req.SessionPriceCents != nil {
+		price = *req.SessionPriceCents
+		if price < minTherapistPrice || price > maxTherapistPrice || price != math.Trunc(price) {
+			return ErrInvalid
+		}
 	}
 	specialties, err := json.Marshal(req.Specialties)
 	if err != nil {
@@ -397,7 +403,17 @@ func (s *Service) SaveTherapistProfile(ctx context.Context, userID uuid.UUID, re
 	if err != nil {
 		return s.store("therapist_json", err)
 	}
-	country := strings.ToUpper(req.LicenseCountry)
+	if req.Approaches == nil {
+		req.Approaches = []string{}
+	}
+	approaches, err := json.Marshal(req.Approaches)
+	if err != nil {
+		return s.store("therapist_json", err)
+	}
+	country, ok := onboarding.NormalizeCountry(req.LicenseCountry)
+	if !ok {
+		return ErrInvalid
+	}
 	now := s.now()
 	profile := model.TherapistProfile{
 		ID:                      uuid.New(),
@@ -409,6 +425,7 @@ func (s *Service) SaveTherapistProfile(ctx context.Context, userID uuid.UUID, re
 		BioFa:                   emptyToNil(req.BioFa),
 		Specialties:             datatypes.JSON(specialties),
 		Dialects:                datatypes.JSON(dialects),
+		Approaches:              datatypes.JSON(approaches),
 		LicenseCountry:          &country,
 		LicenseRegion:           req.LicenseRegion,
 		LicenseNumber:           &req.LicenseNumber,
@@ -429,7 +446,7 @@ func (s *Service) SaveTherapistProfile(ctx context.Context, userID uuid.UUID, re
 	err = s.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "user_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{
-			"headline", "bio", "name_fa", "headline_fa", "bio_fa", "specialties", "dialects",
+			"headline", "bio", "name_fa", "headline_fa", "bio_fa", "specialties", "dialects", "approaches",
 			"license_country", "license_region", "license_number", "session_price_cents", "currency", "timezone",
 			"vetting_status", "vetting_credentials", "vetting_cultural_review", "vetting_trial_sessions",
 			"updated_at",
@@ -442,6 +459,17 @@ func (s *Service) SaveTherapistProfile(ctx context.Context, userID uuid.UUID, re
 		return s.store("therapist_save", err)
 	}
 	return nil
+}
+
+// centralSessionPrice is the active single-session plan's price, which every
+// charge uses, or the list price when there is none.
+func (s *Service) centralSessionPrice(ctx context.Context) int64 {
+	var plan model.PricingPlan
+	err := s.db.WithContext(ctx).Where("type = ? AND active = ?", "session", true).Order("created_at desc").Take(&plan).Error
+	if err == nil && plan.PriceCents >= minTherapistPrice && plan.PriceCents <= maxTherapistPrice {
+		return int64(plan.PriceCents)
+	}
+	return payments.ListSessionPriceCents
 }
 
 // TherapistProfile is the owner read.
@@ -464,6 +492,17 @@ func (s *Service) store(code string, err error) error {
 
 func validConcerns(concerns []string) bool {
 	return len(concerns) >= 1 && len(concerns) <= maxConcerns && validate.EachOneOf(concerns, onboarding.Concerns)
+}
+
+func hasDuplicate(values []string) bool {
+	seen := make(map[string]bool, len(values))
+	for _, v := range values {
+		if seen[v] {
+			return true
+		}
+		seen[v] = true
+	}
+	return false
 }
 
 func optionalLen(s *string, max int) bool {

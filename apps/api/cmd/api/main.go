@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/platform/alerting"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -219,8 +220,22 @@ func run() int {
 	identityHandler := auth.NewHandler(identity, cfg.SecureCookies())
 	parse := identityHandler.Parser()
 	log.Info("listening", slog.String("addr", cfg.HTTPAddr))
+	// Server-error-rate alert (audit F-43): content-free, to OPS_ALERT_EMAIL or
+	// the support address; always an "alert" log line.
+	opsTo := cfg.OpsAlertEmail
+	if opsTo == "" {
+		opsTo = cfg.SupportEmail
+	}
+	var sendAlert alerting.Send
+	if opsTo != "" {
+		sendAlert = func(ctx context.Context, subject, text string) error {
+			return notifier.Email.SendEmail(ctx, notify.Mail{To: opsTo, Subject: subject, Text: text})
+		}
+	}
+	errorRate := alerting.New(alerting.Options{Send: sendAlert, Log: log})
 	handler := httpserver.New(log, db, httpserver.Options{
 		CORSOrigin: cfg.APICorsOrigin,
+		OnResponse: errorRate.Record,
 		Mount: func(r *gin.Engine) {
 			// Registered first so it wraps every admin route below (audit G-17).
 			r.Use(audit.Mutations(db.Gorm(), log, nil))

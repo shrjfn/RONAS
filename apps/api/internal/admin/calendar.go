@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 
@@ -20,17 +21,48 @@ type CalendarEventItem struct {
 	EndsAt      time.Time `json:"endsAt"`
 	Status      string    `json:"status"`
 	ClientName  *string   `json:"clientName,omitempty"`
+	// Note is the time-off note, if any (the UI builds a localized title).
+	Note *string `json:"note,omitempty"`
+}
+
+// Calendar booking filters (audit F-41).
+const (
+	CalendarActive    = "active"    // pending, confirmed, completed
+	CalendarCancelled = "cancelled" // every cancelled_* status
+	CalendarAll       = "all"
+)
+
+// MaxCalendarRange bounds one calendar query.
+const MaxCalendarRange = 366 * 24 * time.Hour
+
+var calendarStatuses = map[string][]string{
+	CalendarActive:    {"pending", "confirmed", "completed"},
+	CalendarCancelled: {"cancelled_by_client", "cancelled_by_therapist", "cancelled_by_admin"},
 }
 
 // CalendarEvents returns all events (bookings, time off, busy blocks) across therapists.
-func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, therapistID *uuid.UUID) ([]CalendarEventItem, error) {
+// status is CalendarActive, CalendarCancelled, or CalendarAll. Time off is
+// listed with the active and all views, never with only cancellations.
+func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, therapistID *uuid.UUID, status string) ([]CalendarEventItem, error) {
+	if !end.After(start) || end.Sub(start) > MaxCalendarRange {
+		return nil, ErrInvalid
+	}
+	if status == "" {
+		status = CalendarActive
+	}
+	if _, ok := calendarStatuses[status]; !ok && status != CalendarAll {
+		return nil, ErrInvalid
+	}
 	events := make([]CalendarEventItem, 0)
 
 	// 1. Bookings
 	bq := s.db.WithContext(ctx).Table("bookings AS b").
 		Joins(`JOIN client_profiles cp ON cp.id = b.client_id`).
 		Joins(`JOIN "user" cu ON cu.id = cp.user_id`).
-		Where("b.starts_at >= ? AND b.starts_at <= ? AND b.status IN ('pending', 'confirmed', 'completed')", start, end)
+		Where("b.starts_at >= ? AND b.starts_at < ?", start, end)
+	if statuses, ok := calendarStatuses[status]; ok {
+		bq = bq.Where("b.status IN ?", statuses)
+	}
 	if therapistID != nil {
 		bq = bq.Where("b.therapist_id = ?", *therapistID)
 	}
@@ -44,7 +76,11 @@ func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, ther
 		Status      string
 	}
 	var bRows []bookingRow
-	if err := bq.Select("b.id, b.therapist_id, cu.name AS client_name, b.starts_at, b.duration_min, b.status").Scan(&bRows).Error; err == nil {
+	if err := bq.Select("b.id, b.therapist_id, cu.name AS client_name, b.starts_at, b.duration_min, b.status").
+		Order("b.starts_at").Limit(2000).Scan(&bRows).Error; err != nil {
+		return nil, s.store("calendar_bookings", err)
+	}
+	{
 		for _, b := range bRows {
 			events = append(events, CalendarEventItem{
 				ID:          b.ID.String(),
@@ -60,6 +96,10 @@ func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, ther
 	}
 
 	// 2. Time Off
+	if status == CalendarCancelled {
+		sortEvents(events)
+		return events, nil
+	}
 	tq := s.db.WithContext(ctx).Table("time_off AS toff").
 		Where("toff.start_date <= ? AND toff.end_date >= ?", end, start)
 	if therapistID != nil {
@@ -73,7 +113,10 @@ func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, ther
 		Note        *string
 	}
 	var tRows []timeOffRow
-	if err := tq.Select("toff.id, toff.therapist_id, toff.start_date, toff.end_date, toff.note").Scan(&tRows).Error; err == nil {
+	if err := tq.Select("toff.id, toff.therapist_id, toff.start_date, toff.end_date, toff.note").Scan(&tRows).Error; err != nil {
+		return nil, s.store("calendar_time_off", err)
+	}
+	{
 		for _, t := range tRows {
 			title := "Time Off"
 			if t.Note != nil && *t.Note != "" {
@@ -87,11 +130,17 @@ func (s *Service) CalendarEvents(ctx context.Context, start, end time.Time, ther
 				StartsAt:    t.StartDate,
 				EndsAt:      t.EndDate.Add(24 * time.Hour),
 				Status:      "blocked",
+				Note:        t.Note,
 			})
 		}
 	}
 
+	sortEvents(events)
 	return events, nil
+}
+
+func sortEvents(events []CalendarEventItem) {
+	sort.SliceStable(events, func(i, j int) bool { return events[i].StartsAt.Before(events[j].StartsAt) })
 }
 
 // ClientAssignmentItem represents client to therapist pairing.

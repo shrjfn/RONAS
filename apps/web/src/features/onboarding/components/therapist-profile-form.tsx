@@ -7,7 +7,16 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ConsentChecks, allGiven, type ConsentKind } from "@/features/legal/components/consent-checks";
 
 const THERAPIST_CONSENTS: readonly ConsentKind[] = ["terms", "age_18"];
-import { CONCERNS, DIALECTS, type Concern, type Dialect } from "../constants";
+import {
+  APPROACHES,
+  CONCERNS,
+  DIALECTS,
+  MAX_APPROACHES,
+  type Approach,
+  type Concern,
+  type Dialect,
+} from "../constants";
+import { CountrySelect } from "./country-select";
 
 /**
  * Therapist routes need two-step verification, so a brand-new applicant can
@@ -26,10 +35,10 @@ type ProfileDraft = {
   bioFa?: string;
   specialties: Concern[];
   dialects: Dialect[];
+  approaches?: Approach[];
   licenseCountry: string;
   licenseRegion?: string;
   licenseNumber: string;
-  sessionPriceCents: number;
   timezone: string;
 };
 
@@ -40,7 +49,12 @@ type ProfileDraft = {
  */
 export function TherapistProfileForm({
   needsAccount = false,
-}: Readonly<{ needsAccount?: boolean }>) {
+  sessionPrice = null,
+}: Readonly<{
+  needsAccount?: boolean;
+  /** The platform's session price, shown instead of asking for one (F-40). */
+  sessionPrice?: { cents: number; currency: string } | null;
+}>) {
   const t = useTranslations("Onboarding");
   const tAuth = useTranslations("Auth");
   const locale = useLocale();
@@ -49,6 +63,7 @@ export function TherapistProfileForm({
   const [pending, startTransition] = useTransition();
   const [specialties, setSpecialties] = useState<Concern[]>([]);
   const [dialects, setDialects] = useState<Dialect[]>(["farsi"]);
+  const [approaches, setApproaches] = useState<Approach[]>([]);
   const [error, setError] = useState<"generic" | "accountExists" | "weakPassword" | false>(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -68,7 +83,6 @@ export function TherapistProfileForm({
         licenseCountry: draft.licenseCountry,
         licenseRegion: draft.licenseRegion,
         licenseNumber: draft.licenseNumber,
-        price: String(draft.sessionPriceCents / 100),
       };
       for (const [name, value] of Object.entries(fields)) {
         const el = formRef.current.elements.namedItem(name);
@@ -77,6 +91,7 @@ export function TherapistProfileForm({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring a saved draft once on mount
       setSpecialties(draft.specialties);
       setDialects(draft.dialects);
+      setApproaches((draft.approaches ?? []).filter((a) => APPROACHES.includes(a)));
     } catch {
       // an unreadable draft is dropped; the form starts empty
     }
@@ -98,10 +113,10 @@ export function TherapistProfileForm({
       bioFa: String(form.get("bioFa") || "") || undefined,
       specialties,
       dialects,
+      approaches,
       licenseCountry: String(form.get("licenseCountry")),
       licenseRegion: String(form.get("licenseRegion") || "") || undefined,
       licenseNumber: String(form.get("licenseNumber")),
-      sessionPriceCents: Math.round(Number(form.get("price")) * 100),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
     startTransition(async () => {
@@ -229,10 +244,40 @@ export function TherapistProfileForm({
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend className="text-sm font-medium">{t("therapist.approaches")}</legend>
+        <p className="mt-1 text-xs text-mist">
+          {t("therapist.approachesHint", { max: MAX_APPROACHES })}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {APPROACHES.map((a) => {
+            const on = approaches.includes(a);
+            const full = !on && approaches.length >= MAX_APPROACHES;
+            return (
+              <button
+                key={a}
+                type="button"
+                aria-pressed={on}
+                disabled={full}
+                title={t(`approaches.${a}.detail`)}
+                onClick={() => toggle(approaches, setApproaches, a)}
+                className={`rounded-full border px-4 py-1.5 text-sm transition active:scale-[0.98] disabled:opacity-40 ${
+                  on
+                    ? "border-brand bg-brand-wash font-medium text-ink"
+                    : "border-line text-mist hover:border-line-strong hover:bg-canvas"
+                }`}
+              >
+                {t(`approaches.${a}.label`)}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block text-sm">
           <span className="font-medium">{t("therapist.licenseCountry")}</span>
-          <input name="licenseCountry" required minLength={2} maxLength={2} dir="ltr" placeholder="DE" className={inputClass} />
+          <CountrySelect name="licenseCountry" required placeholder={t("therapist.chooseCountry")} className={inputClass} />
         </label>
         <label className="block text-sm">
           <span className="font-medium">{t("therapist.licenseRegion")}</span>
@@ -244,19 +289,20 @@ export function TherapistProfileForm({
         </label>
       </div>
 
-      <label className="block text-sm">
-        <span className="font-medium">{t("therapist.price")}</span>
-        <input
-          name="price"
-          type="number"
-          required
-          min={10}
-          max={500}
-          step={1}
-          dir="ltr"
-          className={inputClass}
-        />
-      </label>
+      <div className="rounded-card border border-line bg-brand-wash/40 p-4 text-sm">
+        <p className="font-medium">{t("therapist.price")}</p>
+        <p className="mt-1 text-mist">
+          {sessionPrice
+            ? t("therapist.priceSet", {
+                price: new Intl.NumberFormat(locale, {
+                  style: "currency",
+                  currency: sessionPrice.currency,
+                  maximumFractionDigits: sessionPrice.cents % 100 === 0 ? 0 : 2,
+                }).format(sessionPrice.cents / 100),
+              })
+            : t("therapist.priceSetNoAmount")}
+        </p>
+      </div>
 
       {needsAccount && (
         <fieldset className="space-y-4 border-t border-line pt-6">

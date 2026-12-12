@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/ronas/api/internal/domain/onboarding"
 	"log/slog"
 	"strings"
 	"time"
@@ -438,6 +439,13 @@ func (s *Service) CreateTherapist(ctx context.Context, in CreateTherapistInput) 
 	if email == "" || name == "" || in.Password == "" {
 		return model.TherapistProfile{}, ErrInvalid
 	}
+	if in.LicenseCountry != nil && *in.LicenseCountry != "" {
+		country, ok := onboarding.NormalizeCountry(*in.LicenseCountry)
+		if !ok {
+			return model.TherapistProfile{}, ErrInvalid
+		}
+		in.LicenseCountry = &country
+	}
 
 	var count int64
 	_ = s.db.WithContext(ctx).Model(&model.User{}).Where("email = ?", email).Count(&count).Error
@@ -578,6 +586,13 @@ type UpdateTherapistInput struct {
 
 // UpdateTherapist modifies therapist profile attributes.
 func (s *Service) UpdateTherapist(ctx context.Context, id uuid.UUID, in UpdateTherapistInput, actor uuid.UUID) error {
+	if in.LicenseCountry != nil && *in.LicenseCountry != "" {
+		country, ok := onboarding.NormalizeCountry(*in.LicenseCountry)
+		if !ok {
+			return ErrInvalid
+		}
+		in.LicenseCountry = &country
+	}
 	var current model.TherapistProfile
 	if err := s.db.WithContext(ctx).Where("id = ?", id).Take(&current).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

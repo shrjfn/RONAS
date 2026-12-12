@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/pricing"
 	"net/url"
 	"time"
 
@@ -115,10 +116,17 @@ func (s *Service) preparePayment(ctx context.Context, in bookInput, client model
 	} else if rate <= 0 {
 		rate = payments.ListSessionPriceCents
 	}
+	// The admin pricing settings, the same ones the public pricing shows.
+	tiers := pricing.Tiers(ctx, s.db)
 	if in.payWith == "package" {
-		plan.priceCents, err = payments.PackageSessionPriceCents(rate, client.BudgetTier)
+		packageBps := int64(payments.PackageDiscountBps)
+		var pkgPlan model.PricingPlan
+		if err := s.db.WithContext(ctx).Where("key = ? AND active = ?", "package_4", true).Take(&pkgPlan).Error; err == nil {
+			packageBps = int64(pkgPlan.DiscountBps)
+		}
+		plan.priceCents, err = tiers.PackageSessionPrice(rate, client.BudgetTier, packageBps)
 	} else {
-		plan.priceCents, err = payments.ApplySlidingScale(rate, client.BudgetTier)
+		plan.priceCents, err = tiers.Apply(rate, client.BudgetTier)
 	}
 	if err == nil {
 		plan.split, err = payments.ComputePayoutSplit(plan.priceCents, payments.PlatformFeeBps)
@@ -197,7 +205,7 @@ func (s *Service) pickCredit(tx *gorm.DB, client model.ClientProfile, therapist 
 			} else if rate <= 0 {
 				rate = payments.ListSessionPriceCents
 			}
-			price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
+			price, err := pricing.Tiers(tx.Statement.Context, tx).Apply(rate, client.BudgetTier)
 			if err != nil {
 				return nil, err
 			}

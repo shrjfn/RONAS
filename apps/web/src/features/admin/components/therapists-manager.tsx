@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { CountrySelect } from "@/features/onboarding/components/country-select";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 import { IconShield, IconChart, IconClose, IconCheck } from "@/components/icons";
@@ -616,17 +617,17 @@ export function TherapistsManager() {
               {/* Licensing & Scheduling */}
               <div className="space-y-3 border-b border-line pb-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
-                  {t("licenseColumn")} & Scheduling
+                  {t("licenseSchedulingHeading")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. US, DE, IR"
+                    <CountrySelect
+                      name="licenseCountry"
+                      placeholder={t("chooseCountry")}
                       value={formLicenseCountry}
-                      onChange={(e) => setFormLicenseCountry(e.target.value)}
-                      className="input w-full text-sm font-mono"
+                      onChange={setFormLicenseCountry}
+                      className="input w-full text-sm"
                     />
                   </div>
                   <div>
@@ -889,17 +890,17 @@ export function TherapistsManager() {
               {/* Licensing & Scheduling */}
               <div className="space-y-3 border-b border-line pb-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-mist">
-                  {t("licenseColumn")} & Scheduling
+                  {t("licenseSchedulingHeading")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold mb-1">{t("licenseCountry")}</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. US, DE, IR"
+                    <CountrySelect
+                      name="licenseCountry"
+                      placeholder={t("chooseCountry")}
                       value={formLicenseCountry}
-                      onChange={(e) => setFormLicenseCountry(e.target.value)}
-                      className="input w-full text-sm font-mono"
+                      onChange={setFormLicenseCountry}
+                      className="input w-full text-sm"
                     />
                   </div>
                   <div>

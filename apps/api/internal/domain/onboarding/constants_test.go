@@ -42,9 +42,35 @@ type budgetCopy struct {
 }
 
 type onboardingCatalog struct {
-	Concerns map[string]string     `json:"concerns"`
-	Dialects map[string]string     `json:"dialects"`
-	Budget   map[string]budgetCopy `json:"budget"`
+	Concerns   map[string]string     `json:"concerns"`
+	Dialects   map[string]string     `json:"dialects"`
+	Budget     map[string]budgetCopy `json:"budget"`
+	Approaches map[string]budgetCopy `json:"approaches"`
+}
+
+func TestApproaches(t *testing.T) {
+	seen := map[string]bool{}
+	for _, a := range onboarding.Approaches {
+		if a == "" || a != strings.ToLower(a) || seen[a] {
+			t.Fatalf("bad or duplicate approach %q", a)
+		}
+		seen[a] = true
+	}
+	if onboarding.MaxApproaches < 1 || onboarding.MaxApproaches > len(onboarding.Approaches) {
+		t.Fatal(onboarding.MaxApproaches)
+	}
+	expected := sortedCopy(onboarding.Approaches)
+	for _, locale := range []string{"en", "fa"} {
+		cat := loadCatalog(t, locale).Approaches
+		if !reflect.DeepEqual(sortedKeys(cat), expected) {
+			t.Fatalf("%s approaches %v, want %v", locale, sortedKeys(cat), expected)
+		}
+		for _, a := range onboarding.Approaches {
+			if strings.TrimSpace(cat[a].Label) == "" || strings.TrimSpace(cat[a].Detail) == "" {
+				t.Fatalf("%s: %s needs a label and an explanation", locale, a)
+			}
+		}
+	}
 }
 
 func loadCatalog(t *testing.T, locale string) onboardingCatalog {

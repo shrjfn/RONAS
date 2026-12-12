@@ -52,8 +52,11 @@ type Config struct {
 	SupportEmail          string
 	// SafetyAlertEmail and SafetyAlertPhone receive the crisis-flag alert.
 	// An empty email falls back to SupportEmail.
-	SafetyAlertEmail  string
-	SafetyAlertPhone  string
+	SafetyAlertEmail string
+	SafetyAlertPhone string
+	// OpsAlertEmail receives the server-error-rate alert. Empty falls back to
+	// SupportEmail; both empty leaves the alert in the logs only.
+	OpsAlertEmail     string
 	SeedAdminEmail    string
 	SeedAdminPassword string
 	// SuperAdminEmail and SuperAdminPassword define the one protected account the API
@@ -105,6 +108,7 @@ func Load() (Config, error) {
 		SupportEmail:             strings.TrimSpace(os.Getenv("SUPPORT_EMAIL")),
 		SafetyAlertEmail:         strings.TrimSpace(os.Getenv("SAFETY_ALERT_EMAIL")),
 		SafetyAlertPhone:         strings.TrimSpace(os.Getenv("SAFETY_ALERT_PHONE")),
+		OpsAlertEmail:            strings.TrimSpace(os.Getenv("OPS_ALERT_EMAIL")),
 		SeedAdminEmail:           strings.TrimSpace(os.Getenv("SEED_ADMIN_EMAIL")),
 		SeedAdminPassword:        os.Getenv("SEED_ADMIN_PASSWORD"),
 		SuperAdminEmail:          strings.TrimSpace(os.Getenv("SUPER_ADMIN_EMAIL")),
@@ -186,6 +190,7 @@ func (c Config) Secrets() []string {
 		c.SupportEmail,
 		c.SafetyAlertEmail,
 		c.SafetyAlertPhone,
+		c.OpsAlertEmail,
 		c.SeedAdminEmail,
 		c.SeedAdminPassword,
 		c.SuperAdminEmail,

@@ -8,6 +8,8 @@ export type MatchCandidate = {
   bioFa: string | null;
   specialties: string[];
   dialects: string[];
+  /** keys of `APPROACHES`; older API responses may omit it */
+  approaches?: string[];
   sessionPriceCents: number;
   currency: string;
   timezone: string;

@@ -93,11 +93,18 @@ type Options struct {
 	// keeps the engine.ts check, which accepts duplicates. The HTTP API sets it
 	// so only an exact permutation of the candidates is applied.
 	RequireUniqueIDs bool
+	// MaxPriceCents overrides the per-tier price caps (the admin pricing
+	// settings). Nil uses onboarding.TierMaxPriceCents.
+	MaxPriceCents map[string]int64
 }
 
 // FindMatches filters, scores, and optionally reorders therapists.
 func FindMatches(ctx context.Context, needs ClientNeeds, therapists []Therapist, opts Options) []Candidate {
-	maxPrice, ok := onboarding.TierMaxPriceCents[needs.BudgetTier]
+	caps := opts.MaxPriceCents
+	if caps == nil {
+		caps = onboarding.TierMaxPriceCents
+	}
+	maxPrice, ok := caps[needs.BudgetTier]
 	if !ok {
 		return []Candidate{}
 	}

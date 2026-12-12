@@ -477,20 +477,18 @@ export function AdminPricingManager({ initial }: Props) {
               <label className="text-xs font-medium text-mist">
                 {t("tiers.platformFee")}
               </label>
+              {/* Every payout split uses the fee fixed in the API; the API
+                  refuses a different value, so it is shown, not edited. */}
               <input
                 type="number"
-                min="0"
-                max="100"
-                step="1"
                 value={tierValues.platformFeePercent}
-                onChange={(e) =>
-                  setTierValues((prev) => ({
-                    ...prev,
-                    platformFeePercent: Number(e.target.value),
-                  }))
-                }
-                className={fieldClass}
+                readOnly
+                aria-describedby="platform-fee-note"
+                className={`${fieldClass} bg-brand-wash/40`}
               />
+              <p id="platform-fee-note" className="mt-1 text-xs text-mist">
+                {t("tiers.platformFeeFixed")}
+              </p>
             </div>
           </div>
 

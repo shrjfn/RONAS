@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/pricing"
 	"regexp"
 	"strings"
 	"time"
@@ -70,7 +71,7 @@ func (s *Service) PreviewGift(ctx context.Context, userID uuid.UUID, rawCode str
 	if rate <= 0 {
 		rate = payments.ListSessionPriceCents
 	}
-	price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
+	price, err := pricing.Tiers(ctx, s.db).Apply(rate, client.BudgetTier)
 	if err != nil {
 		return GiftPreview{}, s.store("preview_price", err)
 	}

@@ -1,7 +1,7 @@
 "use client";
 
 import { dateFormatter } from "@/lib/dates";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { enumLabel } from "@/features/admin/enum-labels";
 import { Link } from "@/i18n/navigation";
@@ -17,7 +17,24 @@ export type CalendarEvent = {
   endsAt: string;
   status: string;
   clientName?: string | null;
+  note?: string | null;
 };
+
+/** Range presets (audit F-41): the API takes start/end, up to a year. */
+const RANGES = ["upcoming30", "upcoming90", "past30", "past90", "past365"] as const;
+type RangeKey = (typeof RANGES)[number];
+const STATUS_FILTERS = ["active", "cancelled", "all"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
+
+function rangeFor(key: RangeKey, now = new Date()): { start: Date; end: Date } {
+  const day = 24 * 60 * 60 * 1000;
+  const days = Number(key.replace(/\D/g, ""));
+  // "Upcoming" starts at local midnight so today's earlier sessions stay listed.
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return key.startsWith("upcoming")
+    ? { start: today, end: new Date(today.getTime() + days * day) }
+    : { start: new Date(now.getTime() - days * day), end: now };
+}
 
 export type TherapistOption = {
   id: string;
@@ -30,13 +47,18 @@ export type AvailabilityWindow = {
   endMinute: number;
 };
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function CalendarManager() {
   const t = useTranslations("Admin.calendar");
   const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
+  const [range, setRange] = useState<RangeKey>("upcoming30");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
+  // Weekday names in the active locale; 2024-01-07 was a Sunday (weekday 0).
+  const weekdays = useMemo(() => {
+    const fmt = dateFormatter(locale, { weekday: "long", timeZone: "UTC" });
+    return Array.from({ length: 7 }, (_, d) => fmt.format(new Date(Date.UTC(2024, 0, 7 + d))));
+  }, [locale]);
 
   const [therapists, setTherapists] = useState<TherapistOption[]>([]);
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>("");
@@ -73,6 +95,10 @@ export function CalendarManager() {
     try {
       const q = new URLSearchParams();
       if (selectedTherapistId) q.set("therapistId", selectedTherapistId);
+      const { start, end } = rangeFor(range);
+      q.set("start", start.toISOString().replace(/\.\d{3}Z$/, "Z"));
+      q.set("end", end.toISOString().replace(/\.\d{3}Z$/, "Z"));
+      q.set("status", statusFilter);
 
       const res = await apiFetch<{ ok: boolean; events: CalendarEvent[] }>(
         `/api/v1/admin/calendar/events?${q.toString()}`
@@ -88,7 +114,7 @@ export function CalendarManager() {
     } finally {
       setLoading(false);
     }
-  }, [selectedTherapistId]);
+  }, [selectedTherapistId, range, statusFilter]);
 
   useEffect(() => {
     fetchEvents();
@@ -160,6 +186,30 @@ export function CalendarManager() {
               </option>
             ))}
           </select>
+          <select
+            value={range}
+            onChange={(e) => setRange(e.target.value as RangeKey)}
+            aria-label={t("rangeLabel")}
+            className="input w-48 text-sm"
+          >
+            {RANGES.map((r) => (
+              <option key={r} value={r}>
+                {t(`range.${r}`)}
+              </option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            aria-label={t("statusLabel")}
+            className="input w-44 text-sm"
+          >
+            {STATUS_FILTERS.map((s) => (
+              <option key={s} value={s}>
+                {t(`statusFilter.${s}`)}
+              </option>
+            ))}
+          </select>
           <button onClick={() => fetchEvents()} className="btn btn-secondary text-sm">
             {tCommon("refresh")}
           </button>
@@ -197,7 +247,7 @@ export function CalendarManager() {
       {/* Calendar Agenda Card */}
       <div className="card p-6">
         <h2 className="display text-lg font-bold text-ink mb-4">
-          {t("upcomingAgenda")} ({(events || []).length})
+          {t(`range.${range}`)} ({(events || []).length})
         </h2>
         {loading ? (
           <div className="p-8 text-center text-sm text-mist">{tCommon("loading")}</div>
@@ -225,7 +275,11 @@ export function CalendarManager() {
                     >
                       {enumLabel(tAdmin, "calendarType", ev.type)}
                     </span>
-                    <span className="font-semibold text-ink text-sm">{ev.title}</span>
+                    <span className="font-semibold text-ink text-sm">
+                      {ev.type === "booking"
+                        ? ev.clientName || t("sessionUntitled")
+                        : ev.note || enumLabel(tAdmin, "calendarType", ev.type)}
+                    </span>
                   </div>
                   <div className="mt-1 text-xs text-mist">
                     {formatDateTime(ev.startsAt)} — {formatDateTime(ev.endsAt)}
@@ -264,7 +318,7 @@ export function CalendarManager() {
                     onChange={(e) => updateWindow(idx, "weekday", Number(e.target.value))}
                     className="input text-xs w-24"
                   >
-                    {WEEKDAYS.map((name, d) => (
+                    {weekdays.map((name, d) => (
                       <option key={d} value={d}>
                         {name}
                       </option>

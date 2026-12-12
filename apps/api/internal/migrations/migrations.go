@@ -62,6 +62,7 @@ var all = []migration{
 	{"00011", "vetting documents and admin audit", addVettingDocumentsAndAudit},
 	{"00012", "calendar token hash", hashCalendarTokens},
 	{"00013", "two-factor last step", addTOTPLastStep},
+	{"00014", "therapist approaches", addTherapistApproaches},
 }
 
 // Version identifies one migration.

@@ -541,6 +541,10 @@ func testTherapistProfile(t *testing.T, e *env) {
 		"unknown specialty":    {"specialties": []string{"astrology"}},
 		"no dialects":          {"dialects": []string{}},
 		"unknown dialect":      {"dialects": []string{"latin"}},
+		"unknown approach":     {"approaches": []string{"astrology"}},
+		"duplicate approach":   {"approaches": []string{"cbt", "cbt"}},
+		"too many approaches":  {"approaches": []string{"cbt", "act", "emdr", "dbt", "schema", "mindfulness", "integrative"}},
+		"approaches string":    {"approaches": "cbt"},
 		"country one letter":   {"licenseCountry": "d"},
 		"country three":        {"licenseCountry": "deu"},
 		"country empty":        {"licenseCountry": ""},
@@ -550,7 +554,6 @@ func testTherapistProfile(t *testing.T, e *env) {
 		"price below range":    {"sessionPriceCents": 999},
 		"price above range":    {"sessionPriceCents": 50001},
 		"price fractional":     {"sessionPriceCents": 1500.5},
-		"price missing":        {"sessionPriceCents": missing{}},
 		"price string":         {"sessionPriceCents": "5500"},
 		"unresolved zone":      {"timezone": "Atlantis/Deep"},
 		"empty zone":           {"timezone": ""},
@@ -571,9 +574,23 @@ func testTherapistProfile(t *testing.T, e *env) {
 			"sessionPriceCents": price, "headline": long(120), "bio": long(2000), "nameFa": long(120), "bioFa": long(2000), "licenseRegion": long(64), "licenseNumber": long(64),
 		})), "price edge")
 	}
+	// No price: the platform's session price is stored (audit F-40).
+	e.expectOK(e.do(http.MethodPut, "/api/v1/me/therapist-profile", th.token, therapistBody(map[string]any{
+		"sessionPriceCents": missing{},
+	})), "no price")
+	var planPrice int32
+	e.db.Raw(`SELECT price_cents FROM pricing_plans WHERE type = 'session' AND active ORDER BY created_at DESC LIMIT 1`).Scan(&planPrice)
+	if row := e.therapistProfile(th.id); planPrice == 0 || row.SessionPriceCents != planPrice {
+		t.Fatalf("a profile with no price takes the session plan price %d, got %d", planPrice, row.SessionPriceCents)
+	}
+	for name, code := range map[string]string{"retired code": "SU", "not a country": "ZZ", "region code": "EU"} {
+		e.expectError(e.do(http.MethodPut, "/api/v1/me/therapist-profile", th.token, therapistBody(map[string]any{"licenseCountry": code})),
+			http.StatusBadRequest, "invalid", name)
+	}
 	e.track("LIC-12345")
 	res := e.do(http.MethodPut, "/api/v1/me/therapist-profile", th.token, therapistBody(map[string]any{
 		"currency": "EUR", "nameFa": "", "licenseRegion": "", "sessionPriceCents": 5500.0,
+		"approaches": []string{"cbt", "emdr"},
 	}))
 	e.expectOK(res, "save")
 	row := e.therapistProfile(th.id)
@@ -596,6 +613,9 @@ func testTherapistProfile(t *testing.T, e *env) {
 	res = e.do(http.MethodGet, "/api/v1/me/therapist-profile", th.token, nil)
 	e.expectOK(res, "read")
 	profile := res.body["profile"].(map[string]any)
+	if got, _ := profile["approaches"].([]any); len(got) != 2 || got[0] != "cbt" || got[1] != "emdr" {
+		t.Fatalf("approaches read back as %v", profile["approaches"])
+	}
 	for _, key := range []string{"id", "headline", "bio", "nameFa", "headlineFa", "bioFa", "specialties", "dialects", "licenseCountry",
 		"licenseRegion", "licenseNumber", "sessionPriceCents", "currency", "timezone", "payoutsEnabled", "vettingStatus",
 		"vettingCredentials", "vettingCulturalReview", "vettingTrialSessions", "cancellationWindowHours"} {

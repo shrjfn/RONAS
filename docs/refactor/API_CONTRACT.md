@@ -351,7 +351,7 @@ Success `{ ok: true }`. Errors: `unauthorized`, `invalid`, `no_profile`.
 
 Therapist. Replaces `saveTherapistProfile`. Creates the row when missing. An update resets `vettingStatus` and all three steps to `pending`.
 
-Request: `headline` 1…120; `bio` 1…2000; optional `nameFa` and `headlineFa` max 120; optional `bioFa` max 2000; `specialties` min 1, no max, from the concern list; `dialects` min 1; `licenseCountry` length 2 (stored uppercased); optional `licenseRegion` max 64; `licenseNumber` 1…64; `sessionPriceCents` integer 1000…50000; `timezone` length 1…64 and resolvable (see correction 9). Currency is set to `USD` by the action, not taken from the body.
+Request: `headline` 1…120; `bio` 1…2000; optional `nameFa` and `headlineFa` max 120; optional `bioFa` max 2000; `specialties` min 1, no max, from the concern list; `dialects` min 1; optional `approaches` 0…6 distinct keys from `onboarding.Approaches`; `licenseCountry` an ISO 3166-1 alpha-2 code from `onboarding.Countries` (any case, stored uppercased; retired codes such as `SU` are refused); optional `licenseRegion` max 64; `licenseNumber` 1…64; optional `sessionPriceCents` integer 1000…50000 (left out, the active single-session plan's price is stored: RONAS sets the price, and every charge uses that plan anyway); `timezone` length 1…64 and resolvable (see correction 9). Currency is set to `USD` by the action, not taken from the body.
 
 Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
 
@@ -359,7 +359,7 @@ Success `{ ok: true }`. Errors: `unauthorized`, `invalid`.
 
 Therapist. Owner read of `getTherapistProfile`.
 
-Success `{ ok: true, profile }` with `id`, `headline`, `bio`, `nameFa`, `headlineFa`, `bioFa`, `specialties`, `dialects`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `sessionPriceCents`, `currency`, `timezone`, `payoutsEnabled`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `cancellationWindowHours`. No `stripeAccountId`. Errors: `unauthorized`, `no_profile`.
+Success `{ ok: true, profile }` with `id`, `headline`, `bio`, `nameFa`, `headlineFa`, `bioFa`, `specialties`, `dialects`, `approaches`, `licenseCountry`, `licenseRegion`, `licenseNumber`, `sessionPriceCents`, `currency`, `timezone`, `payoutsEnabled`, `vettingStatus`, `vettingCredentials`, `vettingCulturalReview`, `vettingTrialSessions`, `cancellationWindowHours`. No `stripeAccountId`. Errors: `unauthorized`, `no_profile`.
 
 ## Matching
 
@@ -367,7 +367,7 @@ Success `{ ok: true, profile }` with `id`, `headline`, `bio`, `nameFa`, `headlin
 
 Client with an intake profile. Replaces `findMatches`. No query and no body. Needs are the stored concerns, dialect, budget tier, and timezone.
 
-Success `{ ok: true, matches, selectedTherapistId, introMode }`. Each match is `therapistId`, `name`, `nameFa`, `headline`, `headlineFa`, `bio`, `bioFa`, `specialties`, `dialects`, `sessionPriceCents`, `currency`, `timezone`, `score`, `sharedConcerns`. `introMode` is `intro` or `full`. Order is the deterministic score, or an exact permutation from the model when a key is set and there are at least two candidates. Any other model result keeps the deterministic order. No jurisdiction filter. Errors: `unauthorized`, `no_profile`.
+Success `{ ok: true, matches, selectedTherapistId, introMode }`. Each match is `therapistId`, `name`, `nameFa`, `headline`, `headlineFa`, `bio`, `bioFa`, `specialties`, `dialects`, `approaches` (shown only, never scored), `sessionPriceCents`, `currency`, `timezone`, `score`, `sharedConcerns`. The tier price cap and discount come from the admin pricing settings, the same ones every charge uses. `introMode` is `intro` or `full`. Order is the deterministic score, or an exact permutation from the model when a key is set and there are at least two candidates. Any other model result keeps the deterministic order. No jurisdiction filter. Errors: `unauthorized`, `no_profile`.
 
 ### `POST /api/v1/matches/selection`
 
@@ -989,10 +989,14 @@ Admin JWT. Syncs all active plans and packages with Stripe.
 Success: `{ ok: true, plans }`.
 Errors: `unauthorized`, `gateway_unavailable`.
 
+### `GET /api/v1/admin/calendar/events`
+
+Admin (`calendar:read`). Query: optional `therapistId`; optional `start` and `end` (RFC3339; default the last 7 days to a month ahead; `end` after `start`, at most 366 days apart); optional `status` `active` (default: pending, confirmed, completed), `cancelled` (every `cancelled_*`), or `all`. Success `{ ok: true, events }` sorted by `startsAt`: bookings (`type: "booking"`, `clientName`) and, except with `cancelled`, time off (`type: "time_off"`, `status: "blocked"`, `note`). Errors: `invalid` (bad date, range, or status), `unauthorized`, `forbidden`.
+
 ### `PUT /api/v1/admin/pricing/tiers`
 
-Admin JWT. Updates system baseline session price, platform fee bps, budget tier sliding discounts, and tier matching price caps.
+Admin JWT. Updates the baseline session price, the budget-tier discounts, and the tier matching caps. Every charge, quote, and the matching filter read these through `pricing.Tiers`, so the public pricing shows what is charged.
 
-Body: `{ sessionPriceCents, platformFeeBps, tierDiscounts, tierMaxPrices }`.
+Body: `{ sessionPriceCents, platformFeeBps, tierDiscounts, tierMaxPrices }`. `tierDiscounts` and `tierMaxPrices` take only `standard`, `reduced`, `sliding`; a discount is 0…10000 bps and a cap 1…100000 minor units. `platformFeeBps` may only repeat the fixed 2500 (every split uses `domain.PlatformFeeBps`). Anything else is `invalid` and nothing is stored.
 Success: `{ ok: true }`.
 Errors: `unauthorized`, `invalid`.

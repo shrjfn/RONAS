@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/pricing"
 	"net/url"
 	"time"
 
@@ -154,13 +155,11 @@ func (s *Service) State(ctx context.Context, userID uuid.UUID) (State, error) {
 	if rate <= 0 {
 		rate = payments.ListSessionPriceCents
 	}
-	single, e1 := payments.ApplySlidingScale(rate, client.BudgetTier)
-	unit, e2 := payments.ApplySlidingScale(rate, client.BudgetTier)
-	if e2 == nil {
-		unit = unit - ((unit*int64(activePkg.DiscountBps) + 9999) / 10000)
-	}
+	tiers := pricing.Tiers(ctx, s.db)
+	single, e1 := tiers.Apply(rate, client.BudgetTier)
+	unit, e2 := tiers.PackageSessionPrice(rate, client.BudgetTier, int64(activePkg.DiscountBps))
 	total := unit * int64(activePkg.SessionsCount)
-	plan, e4 := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+	plan, e4 := tiers.Apply(int64(carePlan.PriceCents), client.BudgetTier)
 	if err := errors.Join(e1, e2, e4); err != nil {
 		return State{}, s.store("state_prices", err)
 	}
@@ -236,7 +235,7 @@ func (s *Service) StartSubscription(ctx context.Context, userID uuid.UUID, gatew
 		return Checkout{}, err
 	}
 	carePlan := s.ActiveCarePlan(ctx)
-	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+	price, err := pricing.Tiers(ctx, s.db).Apply(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return Checkout{}, s.store("subscription_price", err)
 	}
@@ -362,7 +361,7 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 	if err != nil {
 		return MonthlyPlanResult{}, err
 	}
-	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+	price, err := pricing.Tiers(ctx, s.db).Apply(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return MonthlyPlanResult{}, s.store("monthly_price", err)
 	}

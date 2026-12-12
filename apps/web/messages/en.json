@@ -8,7 +8,13 @@
     "refresh": "Refresh",
     "search": "Search",
     "filter": "Filter",
-    "back": "Back"
+    "back": "Back",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page could not load. Nothing you entered has been shared. Please try again; if it keeps happening, contact us and quote the reference below.",
+    "errorReference": "Reference:",
+    "errorRetry": "Try again",
+    "errorHome": "Go to the home page",
+    "errorHelp": "Need help right now?"
   },
   "Landing": {
     "brand": "RONAS",
@@ -439,19 +445,70 @@
       "bioFa": "About you in Persian (optional)",
       "specialties": "Specialties",
       "dialects": "Languages you practice in",
-      "licenseCountry": "License country (ISO code)",
+      "licenseCountry": "Licence country",
       "licenseRegion": "Region / state",
       "licenseNumber": "License number",
-      "price": "Session price (USD)",
+      "price": "Session price",
       "submit": "Submit for review",
       "accountHeading": "Your account",
       "accountBody": "You will sign in with this email and follow your application through review.",
       "createAccount": "Create account & submit for review",
-      "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching."
+      "vettingNote": "Your profile goes through credential verification and cultural-competency review before it appears in matching.",
+      "chooseCountry": "Choose a country",
+      "priceSet": "RONAS sets one session price for every therapist: {price} per session. Clients on a reduced or sliding-scale plan pay less.",
+      "priceSetNoAmount": "RONAS sets one session price for every therapist. Clients on a reduced or sliding-scale plan pay less.",
+      "approaches": "How you work (optional)",
+      "approachesHint": "Pick up to {max}. Clients see each one with a short, plain explanation."
     },
     "crisisDetectedTitle": "Please pause for a moment",
     "crisisDetectedBody": "Some of what you wrote suggests you may be going through a very hard time right now. If you are in danger or thinking about harming yourself, please contact local emergency services or a crisis line immediately — see the resources below. RONAS is not a crisis service.",
-    "crisisContinue": "I'm safe right now — continue"
+    "crisisContinue": "I'm safe right now — continue",
+    "approaches": {
+      "cbt": {
+        "label": "Cognitive behavioural therapy (CBT)",
+        "detail": "Looks at how thoughts, feelings, and actions affect each other, and practises new ways of thinking and responding."
+      },
+      "act": {
+        "label": "Acceptance and commitment therapy (ACT)",
+        "detail": "Helps you make room for difficult thoughts and feelings and act on what matters to you."
+      },
+      "psychodynamic": {
+        "label": "Psychodynamic therapy",
+        "detail": "Explores how past experiences, and patterns you may not be aware of, shape how you feel and relate to others now."
+      },
+      "person_centred": {
+        "label": "Person-centred therapy",
+        "detail": "You lead; the therapist listens closely and without judgement to help you find your own answers."
+      },
+      "emdr": {
+        "label": "EMDR",
+        "detail": "A structured method for working through distressing memories, often used after trauma, with guided eye movements or gentle taps."
+      },
+      "schema": {
+        "label": "Schema therapy",
+        "detail": "Works on long-standing patterns that began early in life and keep repeating."
+      },
+      "dbt": {
+        "label": "Dialectical behaviour therapy (DBT) skills",
+        "detail": "Teaches skills for handling intense emotions, distress, and relationships."
+      },
+      "mindfulness": {
+        "label": "Mindfulness-based therapy",
+        "detail": "Builds attention to the present moment to ease stress and repetitive worrying."
+      },
+      "family_systems": {
+        "label": "Family and couples therapy (systemic)",
+        "detail": "Looks at relationships and patterns within a couple or family, not only at one person."
+      },
+      "solution_focused": {
+        "label": "Solution-focused therapy",
+        "detail": "Short, practical work on your goals and on what is already helping."
+      },
+      "integrative": {
+        "label": "Integrative therapy",
+        "detail": "Combines methods from several approaches to fit what you need."
+      }
+    }
   },
   "Matching": {
     "eyebrow": "Your matches",
@@ -467,7 +524,9 @@
     "rematch": "Rematch — choose someone else",
     "editIntake": "Update my answers",
     "empty": "No therapists match your preferences yet. We're growing our network — check back soon, or update your answers.",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "approachesHeading": "How they work",
+    "listSeparator": ", "
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -912,7 +971,7 @@
       "rateLabel": "Session Rate",
       "currency": "Currency",
       "timezone": "Timezone (IANA)",
-      "licenseCountry": "License Country (ISO)",
+      "licenseCountry": "Licence country",
       "licenseRegion": "License Region / State",
       "licenseNumber": "License Number",
       "cancellationWindowHours": "Free Cancellation Window (Hours)",
@@ -943,7 +1002,9 @@
       "byReviewer": "By {name}",
       "historyNote": "Note",
       "historyLicenceChanged": "Licence changed — vetting restarted",
-      "decidedHeading": "Approved or rejected"
+      "decidedHeading": "Approved or rejected",
+      "chooseCountry": "Choose a country",
+      "licenseSchedulingHeading": "Licence & scheduling"
     },
     "sessions": {
       "eyebrow": "Platform Orders",
@@ -1002,11 +1063,25 @@
       "allTherapists": "All Therapists",
       "manageAssignments": "Client Assignments",
       "editWorkingHours": "Edit Working Hours",
-      "upcomingAgenda": "Schedule Agenda",
       "noEventsFound": "No events in this period.",
       "workingHoursHelp": "Set recurring weekly availability windows for this therapist.",
       "addWindow": "Add Window",
-      "save": "Save Hours"
+      "save": "Save Hours",
+      "rangeLabel": "Period",
+      "statusLabel": "Bookings shown",
+      "sessionUntitled": "Session",
+      "range": {
+        "upcoming30": "Next 30 days",
+        "upcoming90": "Next 90 days",
+        "past30": "Past 30 days",
+        "past90": "Past 90 days",
+        "past365": "Past year"
+      },
+      "statusFilter": {
+        "active": "Active and completed",
+        "cancelled": "Cancelled",
+        "all": "All bookings"
+      }
     },
     "assignments": {
       "eyebrow": "Care Coordination",
@@ -1174,7 +1249,8 @@
         "discount": "Discount (%)",
         "maxPrice": "Max matching rate (USD)",
         "save": "Save pricing rules",
-        "saving": "Saving…"
+        "saving": "Saving…",
+        "platformFeeFixed": "Fixed for every payout. Changing it is a contract decision, made in code."
       }
     },
     "settings": {

@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/pricing"
 
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
-	"github.com/ronas/api/internal/domain/payments"
 	"github.com/ronas/api/internal/model"
 	"gorm.io/gorm"
 )
@@ -58,7 +58,7 @@ func (s *Service) PlanManualQuote(ctx context.Context, userID uuid.UUID, plan st
 		return s.manualQuote(ctx, billing.ManualGeneral, client.ID, nil, "", "itemGeneral")
 	case "care", "care_monthly":
 		carePlan := s.ActiveCarePlan(ctx)
-		price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+		price, err := pricing.Tiers(ctx, s.db).Apply(int64(carePlan.PriceCents), client.BudgetTier)
 		if err != nil {
 			return ManualQuote{}, s.store("manual_plan_price", err)
 		}

@@ -567,17 +567,35 @@ func (h *Handler) refundSession(c *gin.Context) {
 
 // Calendar & Assignments
 func (h *Handler) calendarEvents(c *gin.Context) {
-	startStr := c.DefaultQuery("start", time.Now().UTC().AddDate(0, 0, -7).Format(time.RFC3339))
-	endStr := c.DefaultQuery("end", time.Now().UTC().AddDate(0, 1, 0).Format(time.RFC3339))
-	start, _ := time.Parse(time.RFC3339, startStr)
-	end, _ := time.Parse(time.RFC3339, endStr)
+	now := time.Now().UTC()
+	start, end := now.AddDate(0, 0, -7), now.AddDate(0, 1, 0)
+	if v := c.Query("start"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+			return
+		}
+		start = t
+	}
+	if v := c.Query("end"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+			return
+		}
+		end = t
+	}
 
 	var therapistID *uuid.UUID
 	if tid, err := uuid.Parse(c.Query("therapistId")); err == nil {
 		therapistID = &tid
 	}
 
-	events, err := h.svc.CalendarEvents(c.Request.Context(), start, end, therapistID)
+	events, err := h.svc.CalendarEvents(c.Request.Context(), start, end, therapistID, c.Query("status"))
+	if errors.Is(err, ErrInvalid) {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return
+	}
 	if err != nil {
 		httpserver.Internal(c, "admin_failed")
 		return

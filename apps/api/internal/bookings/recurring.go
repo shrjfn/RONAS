@@ -3,6 +3,7 @@ package bookings
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/pricing"
 	"time"
 
 	"github.com/google/uuid"
@@ -68,7 +69,7 @@ func (s *Service) FulfillRecurring(ctx context.Context, req FulfillRequest) (Ful
 	} else if rate <= 0 {
 		rate = payments.ListSessionPriceCents
 	}
-	price, err := payments.ApplySlidingScale(rate, client.BudgetTier)
+	price, err := pricing.Tiers(ctx, s.db).Apply(rate, client.BudgetTier)
 	if err != nil {
 		return Fulfilment{}, s.store("recurring_price", err)
 	}

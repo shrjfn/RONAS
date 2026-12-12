@@ -7,6 +7,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { RevealSection } from "@/components/motion/reveal-section";
 import { TherapistProfileForm } from "@/features/onboarding/components/therapist-profile-form";
 import { IconCheck } from "@/components/icons";
+import { apiFetch } from "@/lib/api";
+import type { PublicPricing } from "@/features/admin/types";
 
 const PROMISES = ["one", "two", "three", "four", "five", "six"] as const;
 
@@ -35,6 +37,11 @@ export default async function TherapistOnboardingPage() {
 
   const t = await getTranslations("Landing");
   const tOnboarding = await getTranslations("Onboarding");
+  const pricing = await apiFetch<PublicPricing>("/api/v1/pricing");
+  const sessionPrice =
+    pricing.ok && pricing.sessionPriceCents > 0
+      ? { cents: pricing.sessionPriceCents, currency: pricing.currency || "USD" }
+      : null;
 
   return (
     <>
@@ -81,7 +88,7 @@ export default async function TherapistOnboardingPage() {
 
             <RevealSection delay={0.12}>
               <div className="card p-6 shadow-xl sm:p-9">
-                <TherapistProfileForm needsAccount={!session} />
+                <TherapistProfileForm needsAccount={!session} sessionPrice={sessionPrice} />
               </div>
             </RevealSection>
           </div>

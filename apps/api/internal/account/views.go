@@ -73,6 +73,7 @@ type TherapistView struct {
 	BioFa                   *string         `json:"bioFa"`
 	Specialties             json.RawMessage `json:"specialties"`
 	Dialects                json.RawMessage `json:"dialects"`
+	Approaches              json.RawMessage `json:"approaches"`
 	LicenseCountry          *string         `json:"licenseCountry"`
 	LicenseRegion           *string         `json:"licenseRegion"`
 	LicenseNumber           *string         `json:"licenseNumber"`
@@ -119,6 +120,7 @@ func therapistView(p model.TherapistProfile) TherapistView {
 		BioFa:                   p.BioFa,
 		Specialties:             jsonArray(p.Specialties),
 		Dialects:                jsonArray(p.Dialects),
+		Approaches:              jsonArray(p.Approaches),
 		LicenseCountry:          p.LicenseCountry,
 		LicenseRegion:           p.LicenseRegion,
 		LicenseNumber:           p.LicenseNumber,

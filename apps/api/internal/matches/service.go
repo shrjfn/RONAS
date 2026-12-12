@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/ronas/api/internal/pricing"
 	"log/slog"
 	"time"
 
@@ -68,6 +69,7 @@ type Match struct {
 	BioFa             *string  `json:"bioFa"`
 	Specialties       []string `json:"specialties"`
 	Dialects          []string `json:"dialects"`
+	Approaches        []string `json:"approaches"`
 	SessionPriceCents int64    `json:"sessionPriceCents"`
 	Currency          string   `json:"currency"`
 	Timezone          string   `json:"timezone"`
@@ -115,6 +117,11 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		centralPrice = int64(singlePlan.PriceCents)
 	}
 
+	// The admin pricing settings: the same discount the booking charges and the
+	// same caps the intake shows.
+	tiers := pricing.Tiers(ctx, s.db)
+	// Approaches are shown, not scored: the engine and the model never see them.
+	approaches := make(map[string][]string, len(rows))
 	therapists := make([]matching.Therapist, 0, len(rows))
 	for _, row := range rows {
 		price := centralPrice
@@ -125,9 +132,10 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		// the sliding-scale discount. Every therapist shares the central price,
 		// so comparing the list price would hide everyone from the reduced and
 		// sliding tiers whenever the list price is above their cap.
-		if discounted, err := payments.ApplySlidingScale(price, profile.BudgetTier); err == nil {
+		if discounted, err := tiers.Apply(price, profile.BudgetTier); err == nil {
 			price = discounted
 		}
+		approaches[row.ID.String()] = stringList(row.Approaches)
 		therapists = append(therapists, matching.Therapist{
 			ID:                row.ID.String(),
 			Name:              row.UserName,
@@ -155,6 +163,7 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		Model:            s.opts.Model,
 		Ranker:           s.opts.Ranker,
 		RequireUniqueIDs: true,
+		MaxPriceCents:    tiers.MaxPriceCents,
 	})
 
 	out := make([]Match, 0, len(candidates))
@@ -163,7 +172,7 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		out = append(out, Match{
 			TherapistID: c.TherapistID, Name: c.Name, NameFa: c.NameFa,
 			Headline: c.Headline, HeadlineFa: c.HeadlineFa, Bio: c.Bio, BioFa: c.BioFa,
-			Specialties: nonNil(c.Specialties), Dialects: nonNil(c.Dialects),
+			Specialties: nonNil(c.Specialties), Dialects: nonNil(c.Dialects), Approaches: nonNil(approaches[c.TherapistID]),
 			SessionPriceCents: clientPrice, Currency: c.Currency, Timezone: c.Timezone,
 			Score: c.Score, SharedConcerns: nonNil(c.SharedConcerns),
 		})

@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/pricing"
 	"time"
 
 	"github.com/google/uuid"
@@ -91,7 +92,7 @@ func (s *Service) MaybeActivateAuto(ctx context.Context, clientID uuid.UUID, now
 		return AutoNoCustomer, nil
 	}
 	carePlan := s.ActiveCarePlan(ctx)
-	price, err := payments.ApplySlidingScale(int64(carePlan.PriceCents), client.BudgetTier)
+	price, err := pricing.Tiers(ctx, s.db).Apply(int64(carePlan.PriceCents), client.BudgetTier)
 	if err != nil {
 		return AutoFailed, s.store("auto_price", err)
 	}

@@ -10,15 +10,17 @@ import (
 // TherapistProfile is the public therapist record. Specialties and dialects
 // are jsonb arrays. License numbers must not be logged.
 type TherapistProfile struct {
-	ID                    uuid.UUID      `gorm:"column:id;type:uuid;primaryKey"`
-	UserID                uuid.UUID      `gorm:"column:user_id;type:uuid;not null;unique"`
-	Headline              *string        `gorm:"column:headline;type:text"`
-	Bio                   *string        `gorm:"column:bio;type:text"`
-	NameFa                *string        `gorm:"column:name_fa;type:text"`
-	HeadlineFa            *string        `gorm:"column:headline_fa;type:text"`
-	BioFa                 *string        `gorm:"column:bio_fa;type:text"`
-	Specialties           datatypes.JSON `gorm:"column:specialties;type:jsonb;not null;default:'[]'::jsonb"`
-	Dialects              datatypes.JSON `gorm:"column:dialects;type:jsonb;not null;default:'[]'::jsonb"`
+	ID          uuid.UUID      `gorm:"column:id;type:uuid;primaryKey"`
+	UserID      uuid.UUID      `gorm:"column:user_id;type:uuid;not null;unique"`
+	Headline    *string        `gorm:"column:headline;type:text"`
+	Bio         *string        `gorm:"column:bio;type:text"`
+	NameFa      *string        `gorm:"column:name_fa;type:text"`
+	HeadlineFa  *string        `gorm:"column:headline_fa;type:text"`
+	BioFa       *string        `gorm:"column:bio_fa;type:text"`
+	Specialties datatypes.JSON `gorm:"column:specialties;type:jsonb;not null;default:'[]'::jsonb"`
+	Dialects    datatypes.JSON `gorm:"column:dialects;type:jsonb;not null;default:'[]'::jsonb"`
+	// Approaches are keys from onboarding.Approaches (migration 00014).
+	Approaches            datatypes.JSON `gorm:"column:approaches;type:jsonb;not null;default:'[]'::jsonb"`
 	LicenseCountry        *string        `gorm:"column:license_country;type:text"`
 	LicenseRegion         *string        `gorm:"column:license_region;type:text"`
 	LicenseNumber         *string        `gorm:"column:license_number;type:text"`
