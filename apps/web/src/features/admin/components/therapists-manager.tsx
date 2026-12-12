@@ -5,7 +5,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { CountrySelect } from "@/features/onboarding/components/country-select";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
-import { IconShield, IconChart, IconClose, IconCheck } from "@/components/icons";
+import { EMPTY_PAGE, useLoader, type Page } from "@/lib/use-loader";
+import { IconShield, IconChart, IconClose } from "@/components/icons";
 import { CONCERNS, DIALECTS } from "@/features/onboarding/constants";
 import type { PublicPricing } from "../types";
 
@@ -42,9 +43,6 @@ export function TherapistsManager() {
   const tOnboarding = useTranslations("Onboarding");
   const locale = useLocale();
 
-  const [therapists, setTherapists] = useState<TherapistItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -76,8 +74,7 @@ export function TherapistsManager() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchTherapists = useCallback(async () => {
-    setLoading(true);
+  const loadTherapists = useCallback(async (): Promise<Page<TherapistItem>> => {
     try {
       const q = new URLSearchParams();
       q.set("page", page.toString());
@@ -89,24 +86,18 @@ export function TherapistsManager() {
         `/api/v1/admin/therapists?${q.toString()}`
       );
       if (res.ok && Array.isArray(res.therapists)) {
-        setTherapists(res.therapists);
-        setTotal(res.total ?? 0);
-      } else {
-        setTherapists([]);
-        setTotal(0);
+        return { items: res.therapists, total: res.total ?? 0 };
       }
     } catch (err) {
       console.error("fetch therapists error:", err);
-      setTherapists([]);
-      setTotal(0);
-    } finally {
-      setLoading(false);
     }
+    return EMPTY_PAGE;
   }, [page, query, statusFilter]);
-
-  useEffect(() => {
-    fetchTherapists();
-  }, [fetchTherapists]);
+  const {
+    data: { items: therapists, total },
+    loading,
+    reload: fetchTherapists,
+  } = useLoader(loadTherapists, EMPTY_PAGE);
 
   useEffect(() => {
     apiFetch<PublicPricing>("/api/v1/pricing").then((res) => {

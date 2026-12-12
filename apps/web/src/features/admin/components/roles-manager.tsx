@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
+import { useLoader } from "@/lib/use-loader";
 import { IconKey, IconClose, IconCheck } from "@/components/icons";
+
+type RolesData = { roles: RoleItem[]; permissions: PermissionItem[] };
+const EMPTY_ROLES: RolesData = { roles: [], permissions: [] };
 
 export type PermissionItem = {
   key: string;
@@ -24,9 +28,6 @@ export function RolesManager() {
   const t = useTranslations("Admin.roles");
   const tCommon = useTranslations("Common");
 
-  const [roles, setRoles] = useState<RoleItem[]>([]);
-  const [permissions, setPermissions] = useState<PermissionItem[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -39,29 +40,26 @@ export function RolesManager() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (): Promise<RolesData> => {
     try {
       const [rRes, pRes] = await Promise.all([
         apiFetch<{ ok: boolean; roles: RoleItem[] }>("/api/v1/admin/roles"),
         apiFetch<{ ok: boolean; permissions: PermissionItem[] }>("/api/v1/admin/permissions"),
       ]);
-      if (rRes.ok && Array.isArray(rRes.roles)) setRoles(rRes.roles);
-      else setRoles([]);
-      if (pRes.ok && Array.isArray(pRes.permissions)) setPermissions(pRes.permissions);
-      else setPermissions([]);
+      return {
+        roles: rRes.ok && Array.isArray(rRes.roles) ? rRes.roles : [],
+        permissions: pRes.ok && Array.isArray(pRes.permissions) ? pRes.permissions : [],
+      };
     } catch (err) {
       console.error("fetch roles error:", err);
-      setRoles([]);
-      setPermissions([]);
-    } finally {
-      setLoading(false);
+      return EMPTY_ROLES;
     }
   }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data: { roles, permissions },
+    loading,
+    reload: fetchData,
+  } = useLoader(loadData, EMPTY_ROLES);
 
   // Group permissions by module
   const modules = Array.from(new Set((permissions || []).map((p) => p.module)));

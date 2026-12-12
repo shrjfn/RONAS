@@ -4,6 +4,7 @@ import { dateFormatter } from "@/lib/dates";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { apiFetch } from "@/lib/api";
+import { EMPTY_PAGE, useLoader, type Page } from "@/lib/use-loader";
 import { IconClose } from "@/components/icons";
 
 export type AssignmentItem = {
@@ -28,10 +29,7 @@ export function AssignmentsManager() {
   const tCommon = useTranslations("Common");
   const locale = useLocale();
 
-  const [assignments, setAssignments] = useState<AssignmentItem[]>([]);
   const [therapists, setTherapists] = useState<TherapistOption[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -60,8 +58,7 @@ export function AssignmentsManager() {
     loadTherapists();
   }, []);
 
-  const fetchAssignments = useCallback(async () => {
-    setLoading(true);
+  const loadAssignments = useCallback(async (): Promise<Page<AssignmentItem>> => {
     try {
       const q = new URLSearchParams();
       q.set("page", page.toString());
@@ -73,24 +70,18 @@ export function AssignmentsManager() {
         `/api/v1/admin/assignments?${q.toString()}`
       );
       if (res.ok && Array.isArray(res.assignments)) {
-        setAssignments(res.assignments);
-        setTotal(res.total ?? 0);
-      } else {
-        setAssignments([]);
-        setTotal(0);
+        return { items: res.assignments, total: res.total ?? 0 };
       }
     } catch (err) {
       console.error("fetch assignments error:", err);
-      setAssignments([]);
-      setTotal(0);
-    } finally {
-      setLoading(false);
     }
+    return EMPTY_PAGE;
   }, [page, query, unassignedOnly]);
-
-  useEffect(() => {
-    fetchAssignments();
-  }, [fetchAssignments]);
+  const {
+    data: { items: assignments, total },
+    loading,
+    reload: fetchAssignments,
+  } = useLoader(loadAssignments, EMPTY_PAGE);
 
   const handleAssign = async () => {
     if (!assignTarget || !pickedTherapistId) return;

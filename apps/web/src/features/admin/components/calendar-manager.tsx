@@ -6,7 +6,10 @@ import { useTranslations, useLocale } from "next-intl";
 import { enumLabel } from "@/features/admin/enum-labels";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
+import { useLoader } from "@/lib/use-loader";
 import { IconClock, IconSliders, IconClose, IconPlus } from "@/components/icons";
+
+const NO_EVENTS: CalendarEvent[] = [];
 
 export type CalendarEvent = {
   id: string;
@@ -62,8 +65,6 @@ export function CalendarManager() {
 
   const [therapists, setTherapists] = useState<TherapistOption[]>([]);
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>("");
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Availability modal
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
@@ -90,8 +91,7 @@ export function CalendarManager() {
     loadTherapists();
   }, []);
 
-  const fetchEvents = useCallback(async () => {
-    setLoading(true);
+  const loadEvents = useCallback(async (): Promise<CalendarEvent[]> => {
     try {
       const q = new URLSearchParams();
       if (selectedTherapistId) q.set("therapistId", selectedTherapistId);
@@ -103,22 +103,13 @@ export function CalendarManager() {
       const res = await apiFetch<{ ok: boolean; events: CalendarEvent[] }>(
         `/api/v1/admin/calendar/events?${q.toString()}`
       );
-      if (res.ok && Array.isArray(res.events)) {
-        setEvents(res.events);
-      } else {
-        setEvents([]);
-      }
+      if (res.ok && Array.isArray(res.events)) return res.events;
     } catch (err) {
       console.error("fetch events error:", err);
-      setEvents([]);
-    } finally {
-      setLoading(false);
     }
+    return NO_EVENTS;
   }, [selectedTherapistId, range, statusFilter]);
-
-  useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
+  const { data: events, loading, reload: fetchEvents } = useLoader(loadEvents, NO_EVENTS);
 
   const handleSaveAvailability = async () => {
     if (!selectedTherapistId) return;

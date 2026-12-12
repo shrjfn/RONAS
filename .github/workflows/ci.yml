@@ -91,15 +91,10 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  # The web app has eslint errors from before the audit (react-hooks rules in
-  # the admin managers, the header, and the vetting pipeline). Until they are
-  # fixed this job reports them without failing the run; remove
-  # continue-on-error then.
   lint:
-    name: Web lint (known debt, not yet blocking)
+    name: Web lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

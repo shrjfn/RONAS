@@ -38,18 +38,18 @@ export function SiteHeader({ locale, variant = "overlay", user }: SiteHeaderProp
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(!overlay);
   const [retracted, setRetracted] = useState(false);
-  const [currentUser, setCurrentUser] = useState<SessionUser | null | undefined>(user);
+  // Pages that know the session pass `user`; the others (static pages) ask
+  // the API once here.
+  const [fetchedUser, setFetchedUser] = useState<SessionUser | null | undefined>(undefined);
+  const currentUser = user !== undefined ? user : fetchedUser;
   const lastY = useRef(0);
 
   useEffect(() => {
-    if (user !== undefined) {
-      setCurrentUser(user);
-      return;
-    }
+    if (user !== undefined) return;
     let active = true;
     apiFetch<{ user: SessionUser | null }>("/api/v1/auth/session").then((res) => {
       if (active) {
-        setCurrentUser(res.ok ? res.user : null);
+        setFetchedUser(res.ok ? res.user : null);
       }
     });
     return () => {

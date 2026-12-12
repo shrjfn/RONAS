@@ -1,10 +1,11 @@
 "use client";
 
 import { dateFormatter } from "@/lib/dates";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { useLoader } from "@/lib/use-loader";
 import { IconCheck, IconClose } from "@/components/icons";
 import { ReviewDocuments } from "@/features/vetting/components/review-documents";
 
@@ -44,6 +45,9 @@ function isAwaiting(status: string): boolean {
   return status === "pending" || status === "in_review";
 }
 
+const NO_QUEUE: QueueTherapist[] = [];
+const NO_HISTORY: StatusLog[] = [];
+
 const STAGES = [
   { key: "credentials" },
   { key: "culturalReview" },
@@ -58,62 +62,44 @@ export function TherapistStatusPipeline() {
   const searchParams = useSearchParams();
   const queryId = searchParams.get("id");
 
-  const [queue, setQueue] = useState<QueueTherapist[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(queryId);
-  const [loading, setLoading] = useState(true);
-  const [history, setHistory] = useState<StatusLog[]>([]);
+  // The reviewer's pick (or the ?id= link). Until they pick, the first
+  // therapist awaiting review is shown; acting on one pins it.
+  const [chosenId, setSelectedId] = useState<string | null>(queryId);
   const [note, setNote] = useState("");
   const [updating, setUpdating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchQueue = useCallback(async () => {
-    setLoading(true);
+  const loadQueue = useCallback(async (): Promise<QueueTherapist[]> => {
     try {
       const res = await apiFetch<{ ok: boolean; therapists: QueueTherapist[] }>("/api/v1/admin/therapists/queue");
-      if (res.ok && Array.isArray(res.therapists)) {
-        setQueue(res.therapists);
-        if (!selectedId && res.therapists.length > 0) {
-          const first = res.therapists.find((th) => isAwaiting(th.vettingStatus)) ?? res.therapists[0];
-          setSelectedId(first.id);
-        }
-      } else {
-        setQueue([]);
-      }
+      if (res.ok && Array.isArray(res.therapists)) return res.therapists;
     } catch (err) {
       console.error("fetch queue error:", err);
-      setQueue([]);
-    } finally {
-      setLoading(false);
     }
-  }, [selectedId]);
-
-  const fetchHistory = useCallback(async (id: string) => {
-    try {
-      const res = await apiFetch<{ ok: boolean; history: StatusLog[] }>(`/api/v1/admin/therapists/${id}/status-history`);
-      if (res.ok && Array.isArray(res.history)) {
-        setHistory(res.history);
-      } else {
-        setHistory([]);
-      }
-    } catch {
-      setHistory([]);
-    }
+    return NO_QUEUE;
   }, []);
+  const { data: queue, loading, reload: fetchQueue } = useLoader(loadQueue, NO_QUEUE);
+  const selectedId = chosenId ?? (queue.find((th) => isAwaiting(th.vettingStatus)) ?? queue[0])?.id ?? null;
 
-  useEffect(() => {
-    fetchQueue();
-  }, [fetchQueue]);
-
-  useEffect(() => {
-    if (selectedId) {
-      fetchHistory(selectedId);
+  const loadHistory = useCallback(async (): Promise<StatusLog[]> => {
+    if (!selectedId) return NO_HISTORY;
+    try {
+      const res = await apiFetch<{ ok: boolean; history: StatusLog[] }>(
+        `/api/v1/admin/therapists/${selectedId}/status-history`
+      );
+      if (res.ok && Array.isArray(res.history)) return res.history;
+    } catch {
+      // An unreadable history shows as empty.
     }
-  }, [selectedId, fetchHistory]);
+    return NO_HISTORY;
+  }, [selectedId]);
+  const { data: history, reload: fetchHistory } = useLoader(loadHistory, NO_HISTORY);
 
   const selectedTherapist = (queue || []).find((tItem) => tItem.id === selectedId) || null;
 
   const handleSetStep = async (step: string, outcome: string) => {
     if (!selectedId) return;
+    setSelectedId(selectedId);
     setUpdating(true);
     setActionError(null);
     try {
@@ -123,7 +109,7 @@ export function TherapistStatusPipeline() {
       });
       if (res.ok) {
         fetchQueue();
-        fetchHistory(selectedId);
+        fetchHistory();
       } else {
         setActionError(tTherapists(STEP_ERRORS[res.error] ?? "errorAction"));
       }
@@ -134,6 +120,7 @@ export function TherapistStatusPipeline() {
 
   const handleAddNote = async () => {
     if (!selectedId || !note.trim()) return;
+    setSelectedId(selectedId);
     setUpdating(true);
     setActionError(null);
     try {
@@ -143,7 +130,7 @@ export function TherapistStatusPipeline() {
       });
       if (res.ok) {
         setNote("");
-        fetchHistory(selectedId);
+        fetchHistory();
       } else {
         setActionError(tTherapists("errorAction"));
       }

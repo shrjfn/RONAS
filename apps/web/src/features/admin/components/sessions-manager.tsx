@@ -1,11 +1,12 @@
 "use client";
 
 import { dateFormatter } from "@/lib/dates";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
-import { IconCalendar, IconCard, IconClose } from "@/components/icons";
+import { EMPTY_PAGE, useLoader, type Page } from "@/lib/use-loader";
+import { IconCard, IconClose } from "@/components/icons";
 
 export type SessionItem = {
   id: string;
@@ -40,9 +41,6 @@ export function SessionsManager() {
   const locale = useLocale();
   const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" });
 
-  const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("");
@@ -63,8 +61,7 @@ export function SessionsManager() {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchSessions = useCallback(async () => {
-    setLoading(true);
+  const loadSessions = useCallback(async (): Promise<Page<SessionItem>> => {
     try {
       const q = new URLSearchParams();
       q.set("page", page.toString());
@@ -78,24 +75,18 @@ export function SessionsManager() {
         `/api/v1/admin/sessions?${q.toString()}`
       );
       if (res.ok && Array.isArray(res.sessions)) {
-        setSessions(res.sessions);
-        setTotal(res.total ?? 0);
-      } else {
-        setSessions([]);
-        setTotal(0);
+        return { items: res.sessions, total: res.total ?? 0 };
       }
     } catch (err) {
       console.error("fetch sessions error:", err);
-      setSessions([]);
-      setTotal(0);
-    } finally {
-      setLoading(false);
     }
+    return EMPTY_PAGE;
   }, [page, query, statusFilter, paymentStatusFilter, providerFilter]);
-
-  useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+  const {
+    data: { items: sessions, total },
+    loading,
+    reload: fetchSessions,
+  } = useLoader(loadSessions, EMPTY_PAGE);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();

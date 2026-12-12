@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
+import { useLoader } from "@/lib/use-loader";
 import { IconGift, IconCard, IconClose } from "@/components/icons";
+
+type VouchersData = { contracts: ContractItem[]; vouchers: VoucherItem[] };
+const EMPTY_VOUCHERS: VouchersData = { contracts: [], vouchers: [] };
 
 export type ContractItem = {
   id: string;
@@ -44,9 +48,6 @@ export function VouchersManager() {
   const locale = useLocale();
 
   const [activeTab, setActiveTab] = useState<"contracts" | "vouchers">("contracts");
-  const [contracts, setContracts] = useState<ContractItem[]>([]);
-  const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Modals
   const [showContractModal, setShowContractModal] = useState(false);
@@ -72,29 +73,26 @@ export function VouchersManager() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (): Promise<VouchersData> => {
     try {
       const [cRes, vRes] = await Promise.all([
         apiFetch<{ ok: boolean; contracts: ContractItem[] }>("/api/v1/admin/voucher-contracts"),
         apiFetch<{ ok: boolean; vouchers: VoucherItem[] }>("/api/v1/admin/vouchers"),
       ]);
-      if (cRes.ok && Array.isArray(cRes.contracts)) setContracts(cRes.contracts);
-      else setContracts([]);
-      if (vRes.ok && Array.isArray(vRes.vouchers)) setVouchers(vRes.vouchers);
-      else setVouchers([]);
+      return {
+        contracts: cRes.ok && Array.isArray(cRes.contracts) ? cRes.contracts : [],
+        vouchers: vRes.ok && Array.isArray(vRes.vouchers) ? vRes.vouchers : [],
+      };
     } catch (err) {
       console.error("fetch voucher data error:", err);
-      setContracts([]);
-      setVouchers([]);
-    } finally {
-      setLoading(false);
+      return EMPTY_VOUCHERS;
     }
   }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data: { contracts, vouchers },
+    loading,
+    reload: fetchData,
+  } = useLoader(loadData, EMPTY_VOUCHERS);
 
   const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
