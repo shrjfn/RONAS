@@ -315,7 +315,7 @@ func (h *Handler) getSettings(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"ok": true, "settings": view.Settings, "secretSet": view.SecretSet,
-		"secretSource": view.SecretSource, "owed": view.Owed,
+		"secretSource": view.SecretSource, "owed": view.Owed, "testMode": view.TestMode,
 	})
 }
 

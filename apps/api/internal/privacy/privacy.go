@@ -108,6 +108,17 @@ func (s *Service) Export(ctx context.Context, userID uuid.UUID) (map[string]any,
 	}
 	out["consents"] = consents
 
+	// Which calendars are linked, never the tokens.
+	var links []model.CalendarConnection
+	if err := db.Where("user_id = ?", userID).Order("created_at").Find(&links).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	calendars := make([]map[string]any, len(links))
+	for i, l := range links {
+		calendars[i] = map[string]any{"provider": l.Provider, "connectedAt": rfc(l.CreatedAt)}
+	}
+	out["calendarConnections"] = calendars
+
 	var client model.ClientProfile
 	err = db.Where("user_id = ?", userID).Take(&client).Error
 	switch {
@@ -129,7 +140,12 @@ func (s *Service) Export(ctx context.Context, userID uuid.UUID) (map[string]any,
 		if err := db.Where("therapist_id = ?", therapist.ID).Order("starts_at").Find(&bookings).Error; err != nil {
 			return nil, s.fail(err)
 		}
-		out["therapist"] = map[string]any{"profile": therapist, "sessions": bookingRows(bookings)}
+		section, err := s.therapistExport(db, therapist)
+		if err != nil {
+			return nil, err
+		}
+		section["sessions"] = bookingRows(bookings)
+		out["therapist"] = section
 	case !errors.Is(err, gorm.ErrRecordNotFound):
 		return nil, s.fail(err)
 	}
@@ -219,7 +235,106 @@ func (s *Service) clientExport(db *gorm.DB, p model.ClientProfile) (map[string]a
 		safety[i] = map[string]any{"source": f.Source, "status": f.Status, "outcome": f.Outcome, "openedAt": rfc(f.CreatedAt)}
 	}
 	section["safetyFollowUps"] = safety
+
+	var memberships []struct {
+		model.GroupMembership
+		Title string
+	}
+	if err := db.Table("group_memberships m").Select("m.*, g.title").
+		Joins("JOIN therapy_groups g ON g.id = m.group_id").
+		Where("m.client_id = ?", p.ID).Order("m.joined_at").Scan(&memberships).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	groups := make([]map[string]any, len(memberships))
+	for i, m := range memberships {
+		groups[i] = map[string]any{"group": m.Title, "status": m.Status, "paymentProvider": m.PaymentProvider, "joinedAt": rfc(m.JoinedAt)}
+	}
+	section["groups"] = groups
+
+	var packageRows []model.SessionPackage
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&packageRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	packages := make([]map[string]any, len(packageRows))
+	for i, k := range packageRows {
+		packages[i] = map[string]any{
+			"sessionsTotal": k.SessionsTotal, "priceCents": k.PriceCents, "currency": k.Currency, "status": k.Status,
+			"autoRenew": k.AutoRenew, "expiresAt": rfc(k.ExpiresAt), "createdAt": rfc(k.CreatedAt),
+		}
+	}
+	section["packages"] = packages
+
+	var subRows []model.Subscription
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&subRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	subs := make([]map[string]any, len(subRows))
+	for i, sub := range subRows {
+		subs[i] = map[string]any{
+			"plan": sub.Plan, "provider": sub.Provider, "status": sub.Status, "sessionsPerPeriod": sub.SessionsPerPeriod,
+			"priceCents": sub.PriceCents, "currency": sub.Currency,
+			"currentPeriodStart": rfc(sub.CurrentPeriodStart), "currentPeriodEnd": rfc(sub.CurrentPeriodEnd), "createdAt": rfc(sub.CreatedAt),
+		}
+	}
+	section["subscriptions"] = subs
+
+	// Gift credit used, without the code itself.
+	var giftRows []model.GiftRedemption
+	if err := db.Where("client_id = ?", p.ID).Order("created_at").Find(&giftRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	gifts := make([]map[string]any, len(giftRows))
+	for i, g := range giftRows {
+		gifts[i] = map[string]any{"bookingId": g.BookingID, "amountCents": g.AmountCents, "status": g.Status, "at": rfc(g.CreatedAt)}
+	}
+	section["giftCredit"] = gifts
+
+	var voucherRows []model.VoucherRedemption
+	if err := db.Where("client_id = ?", p.ID).Order("redeemed_at").Find(&voucherRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	vouchers := make([]map[string]any, len(voucherRows))
+	for i, v := range voucherRows {
+		vouchers[i] = map[string]any{
+			"bookingId": v.BookingID, "subscriptionId": v.SubscriptionID, "packageId": v.PackageID,
+			"discountCents": v.DiscountAppliedCents, "at": rfc(v.RedeemedAt),
+		}
+	}
+	section["vouchers"] = vouchers
 	return section, nil
+}
+
+// therapistExport is the therapist's own profile, schedule, and the list of
+// documents on file (names and dates; the files come from the admin on request).
+func (s *Service) therapistExport(db *gorm.DB, t model.TherapistProfile) (map[string]any, error) {
+	var hours []model.Availability
+	if err := db.Where("therapist_id = ?", t.ID).Order("weekday, start_minute").Find(&hours).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	availability := make([]map[string]any, len(hours))
+	for i, h := range hours {
+		availability[i] = map[string]any{"weekday": h.Weekday, "startMinute": h.StartMinute, "endMinute": h.EndMinute}
+	}
+
+	var offRows []model.TimeOff
+	if err := db.Where("therapist_id = ?", t.ID).Order("start_date").Find(&offRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	timeOff := make([]map[string]any, len(offRows))
+	for i, o := range offRows {
+		timeOff[i] = map[string]any{"startDate": o.StartDate.Format(time.DateOnly), "endDate": o.EndDate.Format(time.DateOnly), "note": o.Note}
+	}
+
+	var docRows []model.TherapistDocument
+	if err := db.Select("kind", "file_name", "content_type", "size_bytes", "created_at").
+		Where("therapist_id = ?", t.ID).Order("created_at").Find(&docRows).Error; err != nil {
+		return nil, s.fail(err)
+	}
+	documents := make([]map[string]any, len(docRows))
+	for i, d := range docRows {
+		documents[i] = map[string]any{"kind": d.Kind, "fileName": d.FileName, "contentType": d.ContentType, "sizeBytes": d.SizeBytes, "uploadedAt": rfc(d.CreatedAt)}
+	}
+	return map[string]any{"profile": t, "availability": availability, "timeOff": timeOff, "documents": documents}, nil
 }
 
 // Erase deletes the caller's own client account after checking the current

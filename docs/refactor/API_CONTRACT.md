@@ -1016,3 +1016,12 @@ Behaviour added by the source review; the per-route sections above still describ
 - **`PUT /api/v1/progress/sharing`** and **`PATCH /api/v1/me/preferences`** turning sharing on need health-data consent (403 `consent_required`); turning it off does not. **`GET /api/v1/therapist/clients/:clientId/progress`** is `not_found` unless the therapist is approved and the client's latest health-data consent is a grant. `GET /api/v1/matches` skips the model reorder without that consent.
 - **`POST /api/v1/bookings/:id/reschedule`** inside the therapist's cancellation window: 409 `too_late`.
 - **Webhooks:** see the Payments bullet in `CLAUDE.md` (Stripe `payment_status`, `async_payment_succeeded`, PayPal order binding, refund of a payment for a cancelled booking).
+
+## Security review follow-ups (phase 11)
+
+- **`PATCH /api/v1/me/profile`**: when `concerns` differ from the stored set (order ignored, a duplicate counts as a change) the request needs health-data consent, else 403 `consent_required`. A name, phone, dialect, or tier edit with the same concerns does not.
+- **`POST /api/v1/progress/goals/:id/toggle`** needs health-data consent (403 `consent_required`).
+- **`GET /api/v1/me/export`** adds `calendarConnections` (`provider`, `connectedAt`; never a token); under `client`: `groups`, `packages`, `subscriptions`, `giftCredit` (no code), `vouchers`; under `therapist`: `availability`, `timeOff`, `documents` (kind, file name, type, size, date; never the file).
+- **`POST /api/v1/admin/sessions/:id/refund`**: when the gateway refunded but the booking could not be updated, 500 `refund_unrecorded`; the audit log still records the call. Staff must not retry it.
+- **`GET /api/v1/admin/settings`** adds `testMode`: enabled gateways on test credentials (`stripe` with an `sk_test_`/`rk_test_` key, `paypal` on `sandbox`).
+- **Manual payment references** are `RNS-<kind>-` plus the first 10 hex characters of the record id (was 6); an old reference is the start of the new one.

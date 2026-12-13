@@ -32,6 +32,9 @@ var (
 	ErrInvalid = errors.New("invalid")
 	// ErrSelfReview refuses a reviewer acting on their own therapist profile.
 	ErrSelfReview = errors.New("self_review")
+	// ErrRefundUnrecorded: the gateway refunded but the booking row was not
+	// updated, so it still reads paid.
+	ErrRefundUnrecorded = errors.New("refund_unrecorded")
 	// ErrStepLocked means an earlier step has not passed.
 	ErrStepLocked = errors.New("step_locked")
 	// ErrUpcoming means the account still has a session ahead.

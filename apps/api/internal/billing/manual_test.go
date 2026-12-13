@@ -12,11 +12,11 @@ import (
 func TestPaymentReference(t *testing.T) {
 	id := "9f3c1b2a-4d5e-6f70-8192-a3b4c5d6e7f8"
 	for kind, want := range map[billing.ManualKind]string{
-		billing.ManualSession: "RNS-S-9F3C1B",
+		billing.ManualSession: "RNS-S-9F3C1B2A4D",
 		// A package is its own kind: it is paid once, for four sessions.
-		billing.ManualPackage: "RNS-PK-9F3C1B",
-		billing.ManualPlan:    "RNS-P-9F3C1B",
-		billing.ManualGeneral: "RNS-G-9F3C1B",
+		billing.ManualPackage: "RNS-PK-9F3C1B2A4D",
+		billing.ManualPlan:    "RNS-P-9F3C1B2A4D",
+		billing.ManualGeneral: "RNS-G-9F3C1B2A4D",
 	} {
 		if got := billing.PaymentReference(kind, id); got != want {
 			t.Errorf("%s: %s, want %s", kind, got, want)
@@ -25,10 +25,10 @@ func TestPaymentReference(t *testing.T) {
 	if billing.PaymentReference(billing.ManualSession, id) != billing.PaymentReference(billing.ManualSession, id) {
 		t.Error("a reference must be stable")
 	}
-	if got := billing.PaymentReference(billing.ManualPlan, "ab-1"); got != "RNS-P-AB1000" {
+	if got := billing.PaymentReference(billing.ManualPlan, "ab-1"); got != "RNS-P-AB10000000" {
 		t.Errorf("punctuated id: %s", got)
 	}
-	if got := billing.PaymentReference(billing.ManualPlan, ""); got != "RNS-P-000000" {
+	if got := billing.PaymentReference(billing.ManualPlan, ""); got != "RNS-P-0000000000" {
 		t.Errorf("empty id: %s", got)
 	}
 }

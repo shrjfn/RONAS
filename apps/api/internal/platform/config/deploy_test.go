@@ -78,6 +78,8 @@ func TestNginxSendsSecurityHeadersAndRelativeRedirects(t *testing.T) {
 		`add_header Referrer-Policy "strict-origin-when-cross-origin" always;`,
 		"add_header Permissions-Policy ",
 		"add_header Content-Security-Policy \"frame-ancestors 'none';",
+		"script-src 'self' 'unsafe-inline';",
+		"form-action 'self'",
 	} {
 		if !strings.Contains(conf, want) {
 			t.Errorf("nginx.conf is missing %s", want)

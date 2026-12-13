@@ -257,6 +257,7 @@ func (s *Service) RefundSession(ctx context.Context, id uuid.UUID, reason string
 	now := s.now()
 
 	// Execute Stripe / Gateway refund if registry is present
+	moved := false
 	if s.registry != nil {
 		ref := billing.PaymentRef(b.PaymentProvider, b.StripePaymentIntentID, b.PayPalCaptureID)
 		charged := b.PaymentStatus == "paid" && (ref != "" || b.PaymentProvider == billing.GatewayManual || b.PaymentProvider == billing.GatewayDev)
@@ -280,6 +281,7 @@ func (s *Service) RefundSession(ctx context.Context, id uuid.UUID, reason string
 			if err := gw.Refund(ctx, req); err != nil {
 				return fmt.Errorf("gateway refund failed: %w", err)
 			}
+			moved = true
 		}
 	}
 
@@ -296,7 +298,13 @@ func (s *Service) RefundSession(ctx context.Context, id uuid.UUID, reason string
 		"updated_at":     now,
 	})
 	if res.Error != nil {
-		s.log.Error("admin_refund_session_error", slog.String("booking_id", id.String()), slog.String("error", res.Error.Error()))
+		if moved {
+			// The money went back but the booking still reads paid: a retry
+			// would refund again, so staff must reconcile by hand.
+			s.log.Error("admin_refund_unrecorded", slog.String("booking_id", id.String()))
+			return ErrRefundUnrecorded
+		}
+		s.log.Error("admin_refund_session_error", slog.String("booking_id", id.String()))
 		return fmt.Errorf("refund session failed: %w", res.Error)
 	}
 	return nil

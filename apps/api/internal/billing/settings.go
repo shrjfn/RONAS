@@ -82,6 +82,9 @@ type SettingsView struct {
 	SecretSet    map[string]bool   `json:"secretSet"`
 	SecretSource map[string]string `json:"secretSource"`
 	Owed         []OwedTotal       `json:"owed"`
+	// TestMode lists enabled gateways whose credentials are test or sandbox
+	// ones: they take no real money, which is wrong on the live site.
+	TestMode []string `json:"testMode"`
 }
 
 // AdminSettings reads and writes system_settings for the admin screen.
@@ -105,6 +108,7 @@ func NewAdminSettings(db *gorm.DB, store *Store, cipher *crypto.Cipher, now func
 func (a *AdminSettings) Get(ctx context.Context) (SettingsView, error) {
 	view := SettingsView{
 		Settings: map[string]any{}, SecretSet: map[string]bool{}, SecretSource: map[string]string{}, Owed: []OwedTotal{},
+		TestMode: []string{},
 	}
 	for key, spec := range specs {
 		switch spec.kind {
@@ -134,6 +138,18 @@ func (a *AdminSettings) Get(ctx context.Context) (SettingsView, error) {
 			view.SecretSet[key] = value != ""
 			view.SecretSource[key] = string(source)
 		}
+	}
+	if view.Settings[KeyStripeEnabled] == true {
+		key, _, err := a.store.Secret(ctx, KeyStripeSecretKey)
+		if err != nil {
+			return SettingsView{}, ErrSettingsStore
+		}
+		if strings.HasPrefix(key, "sk_test_") || strings.HasPrefix(key, "rk_test_") {
+			view.TestMode = append(view.TestMode, GatewayStripe)
+		}
+	}
+	if view.Settings[KeyPayPalEnabled] == true && view.Settings[KeyPayPalEnv] != "live" {
+		view.TestMode = append(view.TestMode, GatewayPayPal)
 	}
 	if err := a.db.WithContext(ctx).Raw(
 		`SELECT currency, COALESCE(SUM(therapist_payout_cents), 0)::bigint AS cents

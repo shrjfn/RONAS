@@ -155,6 +155,12 @@ export function AdminSettingsForm({ initial }: { initial: AdminSettingsView }) {
     <section>
       <h1 className="display text-3xl font-semibold">{t("heading")}</h1>
       <p className="mt-3 max-w-prose text-sm text-mist">{t("note")}</p>
+      {initial.testMode.length > 0 && (
+        <div role="alert" className="mt-4 max-w-prose space-y-1 rounded-card border border-line bg-surface p-4 text-sm font-medium text-warning-ink">
+          {initial.testMode.includes("stripe") && <p>{t("testModeStripe")}</p>}
+          {initial.testMode.includes("paypal") && <p>{t("testModePaypal")}</p>}
+        </div>
+      )}
 
       <div className={card}>
         <h2 className="text-lg font-semibold">{t("gatewaysHeading")}</h2>

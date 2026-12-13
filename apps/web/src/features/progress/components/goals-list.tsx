@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
+import { ConsentNeeded } from "@/features/legal/components/consent-needed";
 import type { Goal } from "../types";
 
 export function GoalsList({ goals }: { goals: Goal[] }) {
@@ -11,6 +12,8 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<"consent" | "other" | null>(null);
+  const failed = (code: string | undefined) => setError(code === "consent_required" ? "consent" : "other");
 
   function submit() {
     const value = title.trim();
@@ -18,8 +21,11 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
     startTransition(async () => {
       const res = await apiFetch("/api/v1/progress/goals", { method: "POST", json: { title: value } });
       if (res.ok) {
+        setError(null);
         setTitle("");
         router.refresh();
+      } else {
+        failed(res.error);
       }
     });
   }
@@ -49,6 +55,11 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
           {t("addGoal")}
         </button>
       </form>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {error === "consent" ? <ConsentNeeded /> : t("goalError")}
+        </p>
+      )}
       {goals.length === 0 ? (
         <p className="mt-4 text-sm text-mist">{t("noGoals")}</p>
       ) : (
@@ -63,10 +74,15 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
                 disabled={pending}
                 onClick={() =>
                   startTransition(async () => {
-                    await apiFetch(`/api/v1/progress/goals/${encodeURIComponent(g.id)}/toggle`, {
+                    const res = await apiFetch(`/api/v1/progress/goals/${encodeURIComponent(g.id)}/toggle`, {
                       method: "POST",
                     });
-                    router.refresh();
+                    if (res.ok) {
+                      setError(null);
+                      router.refresh();
+                    } else {
+                      failed(res.error);
+                    }
                   })
                 }
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${

@@ -88,6 +88,25 @@ export function SessionsManager() {
     reload: fetchSessions,
   } = useLoader(loadSessions, EMPTY_PAGE);
 
+  const errorText = (code: string | undefined) => {
+    switch (code) {
+      case "not_found":
+        return t("errorNotFound");
+      case "cancel_failed":
+        return t("errorCancelFailed");
+      case "gateway_unavailable":
+        return t("errorGatewayUnavailable");
+      case "refund_failed":
+        return t("errorRefundRejected");
+      case "refund_unrecorded":
+        return t("errorRefundUnrecorded");
+      case "invalid":
+        return t("errorInvalid");
+      default:
+        return t("errorGeneric");
+    }
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editSession) return;
@@ -108,10 +127,10 @@ export function SessionsManager() {
         setEditSession(null);
         fetchSessions();
       } else {
-        setActionError(res.error || "Update failed");
+        setActionError(errorText(res.error));
       }
     } catch {
-      setActionError("Network error");
+      setActionError(t("errorNetwork"));
     } finally {
       setSaving(false);
     }
@@ -135,15 +154,10 @@ export function SessionsManager() {
         setActionError(null);
         fetchSessions();
       } else {
-        let msg = "Failed to cancel session.";
-        if (res.error === "not_found") msg = "Session not found.";
-        else if (res.error === "cancel_failed") msg = "Failed to cancel session. The session may already be cancelled or finalized.";
-        else if (res.error && res.error !== "unknown") msg = res.error;
-        else if (res.status === 500) msg = "Server error (500). Please check database constraints or server logs.";
-        setActionError(msg);
+        setActionError(errorText(res.error));
       }
     } catch {
-      setActionError("Network error during session cancellation");
+      setActionError(t("errorNetwork"));
     } finally {
       setSaving(false);
     }
@@ -167,16 +181,10 @@ export function SessionsManager() {
         setActionError(null);
         fetchSessions();
       } else {
-        let msg = "Failed to execute refund.";
-        if (res.error === "not_found") msg = "Session not found.";
-        else if (res.error === "gateway_unavailable") msg = "Payment gateway is unavailable or credentials are not configured.";
-        else if (res.error === "refund_failed") msg = "Gateway rejected refund. Please check payment provider status.";
-        else if (res.error && res.error !== "unknown") msg = res.error;
-        else if (res.status === 500) msg = "Server error (500). Please check database constraints or server logs.";
-        setActionError(msg);
+        setActionError(errorText(res.error));
       }
     } catch {
-      setActionError("Network error during refund execution");
+      setActionError(t("errorNetwork"));
     } finally {
       setSaving(false);
     }

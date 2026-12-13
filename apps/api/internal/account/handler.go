@@ -54,6 +54,18 @@ func (h *Handler) updateProfile(c *gin.Context) {
 	if !httpserver.BindJSON(c, &req) {
 		return
 	}
+	// Concerns are health data: changing them needs current consent, while a
+	// name or phone edit does not (the form always resends the concerns).
+	changed, err := h.svc.ConcernsChanged(c.Request.Context(), p.UserID, req.Concerns)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	if changed {
+		if h.consent(c); c.IsAborted() {
+			return
+		}
+	}
 	if err := h.svc.UpdateProfile(c.Request.Context(), p.UserID, req); err != nil {
 		fail(c, err)
 		return

@@ -13,6 +13,7 @@ import {
   type Dialect,
 } from "@/features/onboarding/constants";
 import { apiFetch } from "@/lib/api";
+import { ConsentNeeded } from "@/features/legal/components/consent-needed";
 import type { PublicPricing } from "@/features/admin/types";
 
 export type ProfileFormValues = {
@@ -52,7 +53,7 @@ export function ProfileForm({
   );
   const [tier, setTier] = useState<BudgetTier>(initial.budgetTier);
   const [pricing, setPricing] = useState<PublicPricing | null>(initialPricing ?? null);
-  const [state, setState] = useState<"idle" | "saved" | "error" | "invalid_phone">("idle");
+  const [state, setState] = useState<"idle" | "saved" | "error" | "invalid_phone" | "consent">("idle");
 
   useEffect(() => {
     if (!initialPricing) {
@@ -90,8 +91,11 @@ export function ProfileForm({
             setState("saved");
             router.refresh();
           } else {
-            // The only field a client can realistically get wrong is the phone.
-            setState(res.error === "invalid" ? "invalid_phone" : "error");
+            // The only field a client can realistically get wrong is the phone;
+            // changing concerns needs current health-data consent.
+            setState(
+              res.error === "invalid" ? "invalid_phone" : res.error === "consent_required" ? "consent" : "error",
+            );
           }
         });
       }}
@@ -213,9 +217,9 @@ export function ProfileForm({
             {t("saved")}
           </p>
         )}
-        {(state === "error" || state === "invalid_phone") && (
+        {(state === "error" || state === "invalid_phone" || state === "consent") && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {state === "invalid_phone" ? t("invalidPhone") : t("saveError")}
+            {state === "consent" ? <ConsentNeeded /> : state === "invalid_phone" ? t("invalidPhone") : t("saveError")}
           </p>
         )}
       </div>

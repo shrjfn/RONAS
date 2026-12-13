@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"github.com/ronas/api/internal/acl"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +10,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/ronas/api/internal/acl"
+	"github.com/ronas/api/internal/audit"
 	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/domain/roles"
 	"github.com/ronas/api/internal/domain/vetting"
@@ -584,6 +585,12 @@ func (h *Handler) refundSession(c *gin.Context) {
 		}
 		if errors.Is(err, billing.ErrGatewayUnavailable) {
 			httpserver.WriteError(c, http.StatusBadGateway, "gateway_unavailable")
+			return
+		}
+		if errors.Is(err, ErrRefundUnrecorded) {
+			// Money moved: the audit log must still name who did it.
+			audit.Always(c)
+			httpserver.WriteError(c, http.StatusInternalServerError, "refund_unrecorded")
 			return
 		}
 		httpserver.WriteError(c, http.StatusBadRequest, "refund_failed")

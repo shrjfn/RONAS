@@ -27,6 +27,8 @@ export type AdminSettingsView = {
   secretSource: Record<SecretKey, SecretSource>;
   /** PayPal-collected money the platform holds for therapists, per currency */
   owed: { currency: string; cents: number }[];
+  /** Enabled gateways running on test or sandbox credentials (no real money) */
+  testMode: GatewayId[];
 };
 
 /** `GET /api/v1/admin/overview` ? counts only, nothing personal or clinical. */

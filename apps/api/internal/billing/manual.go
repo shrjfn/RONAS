@@ -35,7 +35,11 @@ var manualPrefix = map[ManualKind]string{
 	ManualGeneral: "G",
 }
 
-const referenceLength = 6
+// referenceLength is 10 hex characters of the record id (about 10^12
+// values), so references do not collide at any realistic volume. It was 6,
+// which collides after a few thousand bookings; an old 6-character reference
+// is still the start of the new one, so staff can match either.
+const referenceLength = 10
 
 var manualEmail = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 

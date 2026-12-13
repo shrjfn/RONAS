@@ -46,7 +46,7 @@ func (h *Handler) Mount(r *gin.Engine) {
 	v1.GET("/progress", client, h.progress)
 	v1.POST("/progress/mood", client, h.consent, h.mood)
 	v1.POST("/progress/goals", client, h.consent, h.addGoal)
-	v1.POST("/progress/goals/:id/toggle", client, h.toggleGoal)
+	v1.POST("/progress/goals/:id/toggle", client, h.consent, h.toggleGoal)
 	v1.PUT("/progress/sharing", client, h.sharing)
 
 	v1.GET("/reports", client, h.reports)

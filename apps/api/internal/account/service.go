@@ -228,6 +228,37 @@ func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, req Profi
 	})
 }
 
+// ConcernsChanged reports whether concerns differ, as a set, from the stored
+// ones. A missing profile is ErrNoProfile.
+func (s *Service) ConcernsChanged(ctx context.Context, userID uuid.UUID, concerns []string) (bool, error) {
+	var profile model.ClientProfile
+	if err := s.db.WithContext(ctx).Select("concerns").Where("user_id = ?", userID).Take(&profile).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, ErrNoProfile
+		}
+		return false, s.store("profile_lookup", err)
+	}
+	var stored []string
+	if len(profile.Concerns) > 0 {
+		if err := json.Unmarshal(profile.Concerns, &stored); err != nil {
+			return true, nil
+		}
+	}
+	if len(stored) != len(concerns) || hasDuplicate(concerns) {
+		return true, nil
+	}
+	have := make(map[string]bool, len(stored))
+	for _, c := range stored {
+		have[c] = true
+	}
+	for _, c := range concerns {
+		if !have[c] {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // UpdatePreferences changes timezone, locale, and the progress-sharing flag.
 // A timezone change never moves a booking: only presentation follows the client.
 func (s *Service) UpdatePreferences(ctx context.Context, userID uuid.UUID, req PreferencesRequest) error {
