@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/pricing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/billing"
@@ -25,6 +27,9 @@ type ManualQuote struct {
 	Email       string  `json:"email"`
 	Details     *string `json:"details"`
 	Mailto      string  `json:"mailto"`
+	// PayBy is when a session's transfer must arrive (RFC3339 UTC); an unpaid
+	// session is released then. Only a booking quote carries it.
+	PayBy *string `json:"payBy,omitempty"`
 }
 
 func (s *Service) manualQuote(ctx context.Context, kind billing.ManualKind, id uuid.UUID, amount *int64, currency, item string) (ManualQuote, error) {
@@ -103,9 +108,20 @@ func (s *Service) BookingManualQuote(ctx context.Context, userID uuid.UUID, rawI
 		}
 		if err == nil && pkg.Status == "pending" {
 			total := int64(pkg.PriceCents)
-			return s.manualQuote(ctx, billing.ManualPackage, pkg.ID, &total, pkg.Currency, "itemPackage")
+			q, err := s.manualQuote(ctx, billing.ManualPackage, pkg.ID, &total, pkg.Currency, "itemPackage")
+			return withPayBy(q, b), err
 		}
 	}
 	price := int64(b.PriceCents)
-	return s.manualQuote(ctx, billing.ManualSession, b.ID, &price, b.Currency, "itemSession")
+	q, err := s.manualQuote(ctx, billing.ManualSession, b.ID, &price, b.Currency, "itemSession")
+	return withPayBy(q, b), err
+}
+
+// withPayBy adds the transfer deadline for a session booked by bank transfer.
+func withPayBy(q ManualQuote, b model.Booking) ManualQuote {
+	if b.PaymentProvider == billing.GatewayManual {
+		by := bookings.TransferPayBy(b.StartsAt).UTC().Format(time.RFC3339)
+		q.PayBy = &by
+	}
+	return q
 }

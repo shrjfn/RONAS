@@ -65,6 +65,8 @@ func (s *Service) HandleEvent(ctx context.Context, ev billing.Event) error {
 			effects, err = s.applySubscriptionState(tx, ev.Subscription)
 		case billing.EventAccount:
 			effects, err = s.applyAccount(tx, ev)
+		case billing.EventReversed:
+			err = s.applyReversed(tx, ev)
 		}
 		return err
 	})
@@ -307,6 +309,109 @@ func (s *Service) paidAfterCancel(tx *gorm.DB, b model.Booking, ev billing.Event
 			_ = s.store("paid_after_cancel_mark", err)
 		}
 	}}, nil
+}
+
+// applyReversed records money the provider moved back outside the app's own
+// refund flow: a refund made in the provider's dashboard, or a chargeback. It
+// changes only the money state, never the session: a refunded or disputed
+// session cannot be joined (care.SessionToken) and the admin overview counts it
+// for staff, who decide whether it still runs. No money moves here.
+//
+// Our own refunds (cancellation, admin refund, paid_after_cancel) also send a
+// refund event; the booking already reads refunded by then, or is about to, so
+// the update below is a no-op or the same write.
+func (s *Service) applyReversed(tx *gorm.DB, ev billing.Event) error {
+	col := ""
+	switch ev.Provider {
+	case billing.GatewayStripe:
+		col = "stripe_payment_intent_id"
+	case billing.GatewayPayPal:
+		col = "paypal_capture_id"
+	}
+	if col == "" || ev.PaymentRef == "" {
+		return nil
+	}
+	var bookings []model.Booking
+	if err := tx.Clauses(forUpdate).Where(col+" = ?", ev.PaymentRef).Find(&bookings).Error; err != nil {
+		return err
+	}
+	var pkg *model.SessionPackage
+	var rows []model.SessionPackage
+	if err := tx.Clauses(forUpdate).Where(col+" = ?", ev.PaymentRef).Limit(1).Find(&rows).Error; err != nil {
+		return err
+	}
+	if len(rows) == 1 {
+		pkg = &rows[0]
+	}
+	if len(bookings) == 0 && pkg == nil {
+		s.log.Warn("payments", slog.String("code", "reversal_unmatched"))
+		return nil
+	}
+
+	// What the charge was: the package price, else the booking's cash part.
+	charged := int64(0)
+	if pkg != nil {
+		charged = int64(pkg.PriceCents)
+	} else {
+		charged = int64(bookings[0].PriceCents) - int64(bookings[0].GiftCreditCents)
+	}
+	reversal := ev.Reversal
+	if reversal == billing.ReversalRefund && !ev.RefundedInFull && ev.AmountCents < charged {
+		s.log.Warn("payments", slog.String("code", "provider_partial_refund"))
+		return nil
+	}
+
+	now := s.now()
+	for _, b := range bookings {
+		updates := map[string]any{"updated_at": now}
+		switch reversal {
+		case billing.ReversalRefund, billing.ReversalDisputeLost:
+			if b.PaymentStatus == "refunded" || b.PaymentStatus == "unpaid" {
+				continue
+			}
+			updates["payment_status"] = "refunded"
+			if b.PayoutState == "owed" || b.PayoutState == "held" {
+				updates["payout_state"] = "none"
+			}
+		case billing.ReversalDispute:
+			if b.PaymentStatus != "paid" && b.PaymentStatus != "covered" {
+				continue
+			}
+			updates["payment_status"] = "disputed"
+			if b.PayoutState == "owed" {
+				updates["payout_state"] = "held"
+			}
+		case billing.ReversalDisputeWon:
+			if b.PaymentStatus != "disputed" {
+				continue
+			}
+			updates["payment_status"] = "paid"
+			if pkg != nil {
+				updates["payment_status"] = "covered"
+			}
+			if b.PayoutState == "held" {
+				updates["payout_state"] = "owed"
+			}
+		default:
+			continue
+		}
+		if reversal != billing.ReversalDisputeWon && (b.PayoutState == "paid" || b.StripeTransferID != nil) {
+			// The therapist's share already left: staff recover it by hand.
+			s.log.Error("payments", slog.String("code", "reversal_after_payout"))
+		}
+		if err := tx.Model(&model.Booking{}).Where("id = ?", b.ID).Updates(updates).Error; err != nil {
+			return err
+		}
+	}
+	if pkg != nil && (reversal == billing.ReversalRefund || reversal == billing.ReversalDisputeLost) && pkg.Status == "active" {
+		// The credits were bought with money that went back: none are left to spend.
+		if err := tx.Model(&model.SessionPackage{}).Where("id = ?", pkg.ID).
+			Updates(map[string]any{"status": "refunded", "updated_at": now}).Error; err != nil {
+			return err
+		}
+	}
+	s.log.Info("payments", slog.String("code", "provider_"+string(reversal)))
+	return nil
 }
 
 // provisionRoom gives a booking a room. A provider failure never fails a

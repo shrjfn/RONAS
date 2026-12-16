@@ -126,6 +126,25 @@ const (
 	EventAccount EventKind = "account"
 	// EventApproved is a PayPal order the buyer approved. The API captures it.
 	EventApproved EventKind = "approved"
+	// EventReversed is money the provider moved back outside the app's own
+	// refund flow: a dashboard refund or a chargeback. PaymentRef names the
+	// payment intent or capture; Reversal says which.
+	EventReversed EventKind = "reversed"
+)
+
+// Reversal is what an EventReversed reports.
+type Reversal string
+
+const (
+	// ReversalRefund is a refund; AmountCents is the total refunded so far
+	// when the provider reports it (Stripe), else this refund (PayPal).
+	ReversalRefund Reversal = "refund"
+	// ReversalDispute is a chargeback the buyer opened.
+	ReversalDispute Reversal = "dispute"
+	// ReversalDisputeWon is a chargeback closed in the seller's favour.
+	ReversalDisputeWon Reversal = "dispute_won"
+	// ReversalDisputeLost is a chargeback closed in the buyer's favour.
+	ReversalDisputeLost Reversal = "dispute_lost"
 )
 
 // Recurring is the weekly series a client picked before paying for the plan.
@@ -176,6 +195,10 @@ type Event struct {
 	// Account events.
 	AccountID      string
 	PayoutsEnabled bool
+
+	// Reversed events. RefundedInFull is set when the provider says so.
+	Reversal       Reversal
+	RefundedInFull bool
 }
 
 // SubscriptionCheckout starts the Care plan. PriceCents is the integer

@@ -47,6 +47,8 @@ export default async function AdminHomePage() {
     { key: "inbox", count: care.awaitingReply, href: "/admin/inbox" },
     { key: "payouts", count: therapists.payoutsNotSet, href: "/admin/vetting?view=approved" },
     { key: "owed", count: billing.payoutsOwed, href: "/admin/settings" },
+    { key: "paymentIssues", count: billing.paymentIssues, href: "/admin/sessions" },
+    { key: "transfers", count: billing.awaitingTransfer, href: "/admin/sessions" },
   ].filter((item) => item.count > 0);
   const num = new Intl.NumberFormat(locale);
 
@@ -141,6 +143,8 @@ export default async function AdminHomePage() {
             <FigureRow label={t("billing.subscriptions")} value={billing.activeSubscriptions} />
             <FigureRow label={t("billing.gifts")} value={billing.activeGiftCodes} />
             <FigureRow label={t("billing.owed")} value={billing.payoutsOwed} tone="attention" />
+            <FigureRow label={t("billing.paymentIssues")} value={billing.paymentIssues} tone="attention" />
+            <FigureRow label={t("billing.transfers")} value={billing.awaitingTransfer} />
           </dl>
           <div className="mt-4">
             <ArrowLink href="/admin/gift-codes">{t("billing.openGifts")}</ArrowLink>

@@ -38,6 +38,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     return null;
   }
   const inWindow = !(!tokenRes.ok && tokenRes.error === "outside_window");
+  // Confirmed but not paid (a bank transfer on its way, or money that went back).
+  const needsPayment = !tokenRes.ok && tokenRes.error === "payment_required";
   const token = tokenRes.ok ? tokenRes.token : null;
   const roomUrl = (tokenRes.ok ? tokenRes.roomUrl : null) ?? booking.videoRoomUrl;
 
@@ -53,6 +55,20 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         <div className="mt-6">
           {!inWindow ? (
             <p className="max-w-prose text-mist">{t("notYet")}</p>
+          ) : needsPayment ? (
+            <div className="max-w-prose">
+              <p role="alert" className="text-mist">
+                {t("paymentRequired")}
+              </p>
+              {user.role === "client" && (
+                <Link
+                  href={{ pathname: "/pay", query: { booking: booking.id } }}
+                  className="mt-3 inline-block text-sm font-medium text-brand hover:underline"
+                >
+                  {t("paymentDetails")}
+                </Link>
+              )}
+            </div>
           ) : roomUrl && token ? (
             <VideoCall roomUrl={roomUrl} token={token} />
           ) : (

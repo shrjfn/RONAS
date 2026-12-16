@@ -3,7 +3,9 @@ package payments
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/bookings"
 	"github.com/ronas/api/internal/pricing"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -162,6 +164,54 @@ func (s *Service) SweepAutoSubscriptions(ctx context.Context, now time.Time) (Sw
 }
 
 // abandonedGrace is how long past the checkout hold a PayPal order is left alone.
+// SweepUnpaidTransfers releases sessions confirmed by bank transfer whose
+// money has not arrived bookings.TransferReleaseBefore their start: the slot
+// goes back to the therapist, any gift credit held for it returns, and a
+// package still waiting for the same transfer is cancelled. Staff who received
+// a transfer late mark the session paid before this runs, or rebook it. It
+// returns how many sessions were released.
+func (s *Service) SweepUnpaidTransfers(ctx context.Context) (int, error) {
+	now := s.now()
+	var rows []model.Booking
+	if err := s.db.WithContext(ctx).Select("id", "package_id").
+		Where("payment_provider = ? AND payment_status = ? AND status = ? AND starts_at <= ?",
+			billing.GatewayManual, "unpaid", "confirmed", now.Add(bookings.TransferReleaseBefore)).
+		Find(&rows).Error; err != nil {
+		return 0, s.store("unpaid_transfer_list", err)
+	}
+	released := 0
+	for _, b := range rows {
+		done := false
+		err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			res := tx.Model(&model.Booking{}).
+				Where("id = ? AND status = ? AND payment_status = ?", b.ID, "confirmed", "unpaid").
+				Updates(map[string]any{"status": "cancelled_by_admin", "gift_credit_cents": 0, "updated_at": now})
+			if res.Error != nil || res.RowsAffected == 0 {
+				return res.Error
+			}
+			done = true
+			if b.PackageID != nil {
+				if err := tx.Model(&model.SessionPackage{}).Where("id = ? AND status = ?", *b.PackageID, "pending").
+					Updates(map[string]any{"status": "cancelled", "updated_at": now}).Error; err != nil {
+					return err
+				}
+			}
+			return s.ledger.ReleaseIn(tx, b.ID)
+		})
+		if err != nil {
+			return released, s.store("unpaid_transfer_release", err)
+		}
+		if done {
+			released++
+			s.calendar.Remove(ctx, b.ID)
+		}
+	}
+	if released > 0 {
+		s.log.Info("payments", slog.String("code", "unpaid_transfers_released"), slog.Int("count", released))
+	}
+	return released, nil
+}
+
 // PayPal sends no checkout-expired event, so unpaid holds are released by sweep.
 const abandonedGrace = 5 * time.Minute
 

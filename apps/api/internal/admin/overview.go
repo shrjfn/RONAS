@@ -61,6 +61,12 @@ type BillingCounts struct {
 	ActiveGiftCodes     int64 `json:"activeGiftCodes"`
 	ActiveSubscriptions int64 `json:"activeSubscriptions"`
 	PayoutsOwed         int64 `json:"payoutsOwed"`
+	// PaymentIssues are sessions whose money went back or is contested (a
+	// provider refund or chargeback) while the session still stands, or whose
+	// payout is held for a dispute.
+	PaymentIssues int64 `json:"paymentIssues"`
+	// AwaitingTransfer are upcoming sessions waiting for a bank transfer.
+	AwaitingTransfer int64 `json:"awaitingTransfer"`
 }
 
 // Overview counts the platform. One round trip per group; each is a plain
@@ -155,18 +161,23 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 	}
 
 	var billing struct {
-		Gifts, Subscriptions, Owed int64
+		Gifts, Subscriptions, Owed, Issues, Transfers int64
 	}
 	err = db.Raw(`
 		SELECT
 			(SELECT COUNT(*) FROM gift_codes WHERE status = 'active')                 AS gifts,
 			(SELECT COUNT(*) FROM subscriptions WHERE status = 'active')              AS subscriptions,
-			(SELECT COUNT(*) FROM bookings WHERE payout_state = 'owed')               AS owed`).Scan(&billing).Error
+			(SELECT COUNT(*) FROM bookings WHERE payout_state = 'owed')               AS owed,
+			(SELECT COUNT(*) FROM bookings WHERE payment_status = 'disputed' OR payout_state = 'held'
+				OR (payment_status = 'refunded' AND status = 'confirmed'))           AS issues,
+			(SELECT COUNT(*) FROM bookings WHERE payment_provider = 'manual' AND payment_status = 'unpaid'
+				AND status = 'confirmed' AND starts_at > ?)                          AS transfers`, s.now()).Scan(&billing).Error
 	if err != nil {
 		return Overview{}, s.store("overview_billing", err)
 	}
 	out.Billing = BillingCounts{
 		ActiveGiftCodes: billing.Gifts, ActiveSubscriptions: billing.Subscriptions, PayoutsOwed: billing.Owed,
+		PaymentIssues: billing.Issues, AwaitingTransfer: billing.Transfers,
 	}
 	return out, nil
 }

@@ -39,6 +39,9 @@ var (
 	// ErrOutsideWindow means the room is not open: before 15 minutes ahead of
 	// the start, or after 15 minutes past the end.
 	ErrOutsideWindow = errors.New("outside_window")
+	// ErrPaymentRequired means the session is confirmed but its money has not
+	// arrived (a bank transfer) or went back (a refund or chargeback).
+	ErrPaymentRequired = errors.New("payment_required")
 	// ErrTooMany means the daily report cap is reached.
 	ErrTooMany = errors.New("too_many")
 	// ErrStore is a database or cipher failure. It carries no cause.

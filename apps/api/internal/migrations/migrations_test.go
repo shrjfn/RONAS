@@ -180,7 +180,9 @@ func testRepairsDrift(t *testing.T, db *gorm.DB) {
 	if equal(want, schema(t, db)) {
 		t.Fatal("Up re-ran a migration that schema_migrations lists")
 	}
-	if err := db.Exec(`DELETE FROM schema_migrations WHERE version = ?`, migrations.Versions()[0].Version).Error; err != nil {
+	// 00015 owns the current bookings payment and payout CHECKs (dropping
+	// payout_state took its CHECK too), so it is forgotten with the baseline.
+	if err := db.Exec(`DELETE FROM schema_migrations WHERE version IN ?`, []string{migrations.Versions()[0].Version, "00015"}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := migrations.Up(ctx, db); err != nil {

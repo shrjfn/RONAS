@@ -1,3 +1,4 @@
+import { dateFormatter } from "@/lib/dates";
 import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch, withQuery } from "@/lib/api";
 import { getAccountContext } from "@/lib/session";
@@ -75,6 +76,16 @@ export default async function PayPage({
   // The email draft comes from the API with the reference and amount only,
   // never the therapist or the session time.
   const channels = quoteRes;
+  const payBy = quoteRes.payBy
+    ? dateFormatter(locale, {
+        timeZone: client.timezone,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(quoteRes.payBy))
+    : null;
 
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -106,6 +117,7 @@ export default async function PayPage({
             <>
               <p className="mt-2 text-4xl font-bold">{amount}</p>
               <p className="mt-1 text-sm text-mist">{item}</p>
+              {payBy && <p className="mt-2 text-sm font-medium text-warning-ink">{t("payBy", { date: payBy })}</p>}
               {kind === "plan" && client.budgetTier !== "standard" && (
                 <p className="mt-1 text-sm text-mist">{t("slidingScaleApplied")}</p>
               )}

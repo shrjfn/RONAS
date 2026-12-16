@@ -67,6 +67,10 @@ export type AdminOverview = {
     activeGiftCodes: number;
     activeSubscriptions: number;
     payoutsOwed: number;
+    /** refunded or disputed with the provider while the session stands, or a payout held */
+    paymentIssues: number;
+    /** upcoming sessions waiting for a bank transfer */
+    awaitingTransfer: number;
   };
 };
 

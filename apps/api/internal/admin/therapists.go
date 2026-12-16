@@ -35,6 +35,8 @@ var (
 	// ErrRefundUnrecorded: the gateway refunded but the booking row was not
 	// updated, so it still reads paid.
 	ErrRefundUnrecorded = errors.New("refund_unrecorded")
+	// ErrInvalidTransition is a session change staff may not make by hand.
+	ErrInvalidTransition = errors.New("invalid_transition")
 	// ErrStepLocked means an earlier step has not passed.
 	ErrStepLocked = errors.New("step_locked")
 	// ErrUpcoming means the account still has a session ahead.

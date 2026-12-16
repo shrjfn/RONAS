@@ -79,6 +79,16 @@ export default async function BookingConfirmedPage({
       })
     : null;
   const quote = quoteRes?.ok ? quoteRes : null;
+  const payBy = quote?.payBy
+    ? dateFormatter(locale, {
+        timeZone: client.timezone,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(quote.payBy))
+    : null;
   const reference = quote?.reference ?? "";
   const amountCents = quote?.amountCents ?? 0;
   const amount = new Intl.NumberFormat(locale, {
@@ -128,6 +138,7 @@ export default async function BookingConfirmedPage({
               {tManual("amountLabel")}
             </h3>
             <p className="mt-2 text-3xl font-bold">{amount}</p>
+            {payBy && <p className="mt-2 text-sm font-medium text-warning-ink">{tManual("payBy", { date: payBy })}</p>}
 
             <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-mist">
               {tManual("referenceLabel")}

@@ -74,6 +74,8 @@ func fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusNotFound, "not_found")
 	case errors.Is(err, ErrOutsideWindow):
 		httpserver.WriteError(c, http.StatusForbidden, "outside_window")
+	case errors.Is(err, ErrPaymentRequired):
+		httpserver.WriteError(c, http.StatusForbidden, "payment_required")
 	case errors.Is(err, ErrTooMany):
 		httpserver.WriteError(c, http.StatusConflict, "too_many")
 	default:

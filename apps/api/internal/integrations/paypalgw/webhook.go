@@ -142,6 +142,60 @@ func (g *Gateway) ParseWebhook(ctx context.Context, headers http.Header, raw []b
 			}
 			out.Kind, out.Subscription = billing.EventSubscription, state
 		}
+	case "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED":
+		// The resource is the refund; its "up" link names the capture.
+		var r struct {
+			Amount amount `json:"amount"`
+			Links  []struct {
+				Href string `json:"href"`
+				Rel  string `json:"rel"`
+			} `json:"links"`
+		}
+		if json.Unmarshal(env.Resource, &r) != nil {
+			return out, nil
+		}
+		capture := ""
+		for _, l := range r.Links {
+			if l.Rel == "up" && strings.Contains(l.Href, "/captures/") {
+				capture = l.Href[strings.LastIndex(l.Href, "/")+1:]
+			}
+		}
+		if capture == "" {
+			return out, nil
+		}
+		cents, err := FromDecimal(r.Amount.Value)
+		if err != nil {
+			return out, ErrBadAmount
+		}
+		out.Kind, out.Reversal, out.PaymentRef = billing.EventReversed, billing.ReversalRefund, capture
+		out.AmountCents, out.Currency = cents, strings.ToUpper(r.Amount.CurrencyCode)
+	case "CUSTOMER.DISPUTE.CREATED", "CUSTOMER.DISPUTE.RESOLVED":
+		var r struct {
+			Transactions []struct {
+				SellerTransactionID string `json:"seller_transaction_id"`
+			} `json:"disputed_transactions"`
+			Amount  amount `json:"dispute_amount"`
+			Outcome struct {
+				Code string `json:"outcome_code"`
+			} `json:"dispute_outcome"`
+		}
+		if json.Unmarshal(env.Resource, &r) != nil || len(r.Transactions) == 0 || r.Transactions[0].SellerTransactionID == "" {
+			return out, nil
+		}
+		out.Kind, out.PaymentRef = billing.EventReversed, r.Transactions[0].SellerTransactionID
+		if cents, err := FromDecimal(r.Amount.Value); err == nil {
+			out.AmountCents, out.Currency = cents, strings.ToUpper(r.Amount.CurrencyCode)
+		}
+		switch {
+		case env.EventType == "CUSTOMER.DISPUTE.CREATED":
+			out.Reversal = billing.ReversalDispute
+		case r.Outcome.Code == "RESOLVED_BUYER_FAVOUR" || r.Outcome.Code == "RESOLVED_WITH_PAYOUT" || r.Outcome.Code == "ACCEPTED":
+			out.Reversal = billing.ReversalDisputeLost
+		case r.Outcome.Code != "":
+			out.Reversal = billing.ReversalDisputeWon
+		default:
+			out.Kind = billing.EventIgnored
+		}
 	case "PAYMENT.SALE.COMPLETED":
 		// A renewal charge. The sale names its subscription but not the new
 		// period, so the subscription is read back.

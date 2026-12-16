@@ -80,6 +80,30 @@ func (g *Gateway) ParseWebhook(ctx context.Context, headers http.Header, raw []b
 		if state := subscriptionState(&sub); state != nil {
 			out.Kind, out.Subscription = billing.EventSubscription, state
 		}
+	case stripe.EventTypeChargeRefunded:
+		var ch stripe.Charge
+		if err := json.Unmarshal(ev.Data.Raw, &ch); err != nil || ch.PaymentIntent == nil {
+			return out, nil
+		}
+		out.Kind, out.Reversal, out.PaymentRef = billing.EventReversed, billing.ReversalRefund, ch.PaymentIntent.ID
+		out.AmountCents, out.Currency, out.RefundedInFull = ch.AmountRefunded, strings.ToUpper(string(ch.Currency)), ch.Refunded
+	case stripe.EventTypeChargeDisputeCreated, stripe.EventTypeChargeDisputeClosed:
+		var d stripe.Dispute
+		if err := json.Unmarshal(ev.Data.Raw, &d); err != nil || d.PaymentIntent == nil {
+			return out, nil
+		}
+		out.Kind, out.PaymentRef = billing.EventReversed, d.PaymentIntent.ID
+		out.AmountCents, out.Currency = d.Amount, strings.ToUpper(string(d.Currency))
+		switch {
+		case ev.Type == stripe.EventTypeChargeDisputeCreated:
+			out.Reversal = billing.ReversalDispute
+		case d.Status == stripe.DisputeStatusWon:
+			out.Reversal = billing.ReversalDisputeWon
+		case d.Status == stripe.DisputeStatusLost:
+			out.Reversal = billing.ReversalDisputeLost
+		default:
+			out.Kind = billing.EventIgnored
+		}
 	case stripe.EventTypeAccountUpdated:
 		var a stripe.Account
 		if err := json.Unmarshal(ev.Data.Raw, &a); err != nil {

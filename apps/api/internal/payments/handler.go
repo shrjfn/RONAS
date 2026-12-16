@@ -3,6 +3,7 @@ package payments
 import (
 	"encoding/json"
 	"errors"
+	"github.com/ronas/api/internal/bookings"
 	"io"
 	"net/http"
 	"time"
@@ -106,6 +107,10 @@ func fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusConflict, "slot_taken")
 	case errors.Is(err, ErrNoCredits):
 		httpserver.WriteError(c, http.StatusConflict, "no_credits")
+	case errors.Is(err, bookings.ErrUnpaidLimit):
+		httpserver.WriteError(c, http.StatusConflict, "unpaid_limit")
+	case errors.Is(err, bookings.ErrTransferTooSoon):
+		httpserver.WriteError(c, http.StatusConflict, "transfer_too_soon")
 	case errors.Is(err, ErrAlreadySubscribed):
 		httpserver.WriteError(c, http.StatusConflict, "already_subscribed")
 	case errors.Is(err, ErrAlreadyCovered):
@@ -148,10 +153,14 @@ func (h *Handler) gateways(c *gin.Context) {
 }
 
 func quoteBody(q ManualQuote) gin.H {
-	return gin.H{
+	body := gin.H{
 		"ok": true, "kind": q.Kind, "reference": q.Reference, "amountCents": q.AmountCents, "currency": q.Currency,
 		"itemKey": q.ItemKey, "email": q.Email, "details": q.Details, "mailto": q.Mailto,
 	}
+	if q.PayBy != nil {
+		body["payBy"] = *q.PayBy
+	}
+	return body
 }
 
 func (h *Handler) planQuote(c *gin.Context) {

@@ -55,6 +55,12 @@ var (
 	ErrRefundFailed = errors.New("refund_failed")
 	// ErrStore is a database or settings failure. It carries no cause.
 	ErrStore = errors.New("bookings store")
+	// ErrUnpaidLimit means the client already holds MaxUnpaidTransfers
+	// sessions waiting for a bank transfer.
+	ErrUnpaidLimit = errors.New("unpaid_limit")
+	// ErrTransferTooSoon means a bank transfer cannot arrive before the
+	// session's pay-by time: it starts sooner than TransferLeadTime.
+	ErrTransferTooSoon = errors.New("transfer_too_soon")
 )
 
 // GiftRejectedError is a gift code the ledger refused. Reason is one of

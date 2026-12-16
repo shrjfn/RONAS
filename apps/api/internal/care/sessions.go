@@ -56,6 +56,11 @@ func (s *Service) SessionToken(ctx context.Context, userID uuid.UUID, role, book
 	if !video.InJoinWindow(b.StartsAt, int(b.DurationMin), s.now()) {
 		return JoinResult{}, ErrOutsideWindow
 	}
+	// Only a session whose money is in may start: an unpaid bank transfer, a
+	// refund, or an open chargeback keeps the room closed for both sides.
+	if b.PaymentStatus != "paid" && b.PaymentStatus != "covered" {
+		return JoinResult{}, ErrPaymentRequired
+	}
 	name, err := s.userName(ctx, userID)
 	if err != nil {
 		return JoinResult{}, err

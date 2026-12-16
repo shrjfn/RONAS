@@ -291,7 +291,8 @@ func runSchedule(ctx context.Context, log *slog.Logger, svc *reminders.Service) 
 	}
 }
 
-// sweepHolds releases abandoned PayPal checkouts every few minutes until shutdown.
+// sweepHolds releases abandoned PayPal checkouts and unpaid bank transfers past
+// their pay-by time every few minutes until shutdown.
 func sweepHolds(ctx context.Context, log *slog.Logger, pay *payments.Service) {
 	tick := time.NewTicker(5 * time.Minute)
 	defer tick.Stop()
@@ -302,6 +303,9 @@ func sweepHolds(ctx context.Context, log *slog.Logger, pay *payments.Service) {
 		case <-tick.C:
 			if _, err := pay.SweepAbandonedHolds(ctx, bookings.CheckoutHoldTTL); err != nil {
 				log.Warn("payments", slog.String("code", "hold_sweep_failed"))
+			}
+			if _, err := pay.SweepUnpaidTransfers(ctx); err != nil {
+				log.Warn("payments", slog.String("code", "transfer_sweep_failed"))
 			}
 		}
 	}

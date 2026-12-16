@@ -541,6 +541,14 @@ func (h *Handler) updateSession(c *gin.Context) {
 			httpserver.WriteError(c, http.StatusNotFound, "not_found")
 			return
 		}
+		if errors.Is(err, ErrInvalid) {
+			httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+			return
+		}
+		if errors.Is(err, ErrInvalidTransition) {
+			httpserver.WriteError(c, http.StatusConflict, "invalid_transition")
+			return
+		}
 		httpserver.Internal(c, "admin_failed")
 		return
 	}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ronas/api/internal/platform/validate"
+	"gorm.io/gorm/clause"
 	"log/slog"
 	"strings"
 	"time"
@@ -188,28 +190,87 @@ type UpdateSessionInput struct {
 	Format        *string    `json:"format"`
 }
 
-// UpdateSession updates session attributes.
+// UpdateSession applies the few changes staff may make by hand (D-02). A field
+// equal to its current value is no change. Everything else has its own route:
+// cancel and refund, or the client's reschedule, which checks availability.
+//
+//   - status confirmed -> completed, once the session has ended;
+//   - payment unpaid -> paid for a bank transfer that arrived: the therapist's
+//     share is then owed (money sits with the platform, as with PayPal), held
+//     gift credit is spent, and a package waiting for the same transfer
+//     activates, the session then counting as covered by it;
+//   - format, for a session that has not started.
+//
+// Any other change is ErrInvalidTransition; an unknown value is ErrInvalid.
 func (s *Service) UpdateSession(ctx context.Context, id uuid.UUID, in UpdateSessionInput) error {
-	updates := map[string]any{"updated_at": s.now()}
-	if in.StartsAt != nil {
-		updates["starts_at"] = *in.StartsAt
-	}
-	if in.Status != nil {
-		updates["status"] = *in.Status
-	}
-	if in.PaymentStatus != nil {
-		updates["payment_status"] = *in.PaymentStatus
-	}
-	if in.Format != nil {
-		updates["format"] = *in.Format
-	}
+	now := s.now()
+	settleGift := false
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var b model.Booking
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).Take(&b).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrNotFound
+			}
+			return s.store("session_lookup", err)
+		}
+		updates := map[string]any{}
+		ended := !b.StartsAt.Add(time.Duration(b.DurationMin) * time.Minute).After(now)
 
-	res := s.db.WithContext(ctx).Model(&model.Booking{}).Where("id = ?", id).Updates(updates)
-	if res.Error != nil {
-		return s.store("update_session", res.Error)
+		if in.StartsAt != nil && !in.StartsAt.Equal(b.StartsAt) {
+			return ErrInvalidTransition
+		}
+		if in.Status != nil && *in.Status != b.Status {
+			if *in.Status != "completed" || b.Status != "confirmed" || !ended {
+				return ErrInvalidTransition
+			}
+			updates["status"] = "completed"
+		}
+		if in.Format != nil && *in.Format != b.Format {
+			if !validate.OneOf(*in.Format, []string{"video", "audio", "chat"}) {
+				return ErrInvalid
+			}
+			if !b.StartsAt.After(now) || (b.Status != "pending" && b.Status != "confirmed") {
+				return ErrInvalidTransition
+			}
+			updates["format"] = *in.Format
+		}
+		if in.PaymentStatus != nil && *in.PaymentStatus != b.PaymentStatus {
+			if *in.PaymentStatus != "paid" || b.PaymentStatus != "unpaid" || b.PaymentProvider != billing.GatewayManual ||
+				(b.Status != "confirmed" && b.Status != "completed") {
+				return ErrInvalidTransition
+			}
+			updates["payment_status"] = "paid"
+			if b.TherapistPayoutCents > 0 {
+				updates["payout_state"] = "owed"
+			}
+			if b.PackageID != nil {
+				res := tx.Model(&model.SessionPackage{}).Where("id = ? AND status = ?", *b.PackageID, "pending").
+					Updates(map[string]any{"status": "active", "updated_at": now})
+				if res.Error != nil {
+					return s.store("session_package", res.Error)
+				}
+				if res.RowsAffected == 1 {
+					updates["payment_status"] = "covered"
+				}
+			}
+			settleGift = b.GiftCreditCents > 0
+		}
+		if len(updates) == 0 {
+			return nil
+		}
+		updates["updated_at"] = now
+		if err := tx.Model(&model.Booking{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+			return s.store("update_session", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
-	if res.RowsAffected == 0 {
-		return ErrNotFound
+	if settleGift && s.ledger != nil {
+		if err := s.ledger.Settle(ctx, id); err != nil {
+			s.log.Error("admin", slog.String("code", "manual_paid_gift_settle_failed"))
+		}
 	}
 	return nil
 }

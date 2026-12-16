@@ -313,10 +313,10 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 	if s.series == nil {
 		return MonthlyPlanResult{}, s.store("series_unbound", errors.New("no series"))
 	}
-	reserve := func(sub *uuid.UUID, limit int) (MonthlyPlanResult, error) {
+	reserve := func(sub *uuid.UUID, limit int, gateway string) (MonthlyPlanResult, error) {
 		res, err := s.series.FulfillRecurring(ctx, bookings.FulfillRequest{
 			ClientID: client.ID, TherapistID: *client.SelectedTherapistID, FirstStartsAtMs: req.StartsAtMs,
-			Format: format, SubscriptionID: sub, Limit: limit,
+			Format: format, SubscriptionID: sub, Limit: limit, Gateway: gateway,
 		})
 		if err != nil {
 			if errors.Is(err, bookings.ErrInvalid) {
@@ -339,7 +339,7 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 			return MonthlyPlanResult{}, ErrNoCredits
 		}
 		id := credits.Subscription.ID
-		return reserve(&id, credits.Remaining)
+		return reserve(&id, credits.Remaining, "")
 	}
 
 	gw, err := s.registry.Resolve(ctx, req.Gateway)
@@ -351,7 +351,22 @@ func (s *Service) StartMonthlyPlan(ctx context.Context, userID uuid.UUID, req Mo
 	}
 	carePlan := s.ActiveCarePlan(ctx)
 	if billing.ChargesNothing(gw.ID()) {
-		return reserve(nil, int(carePlan.SessionsCount))
+		if gw.ID() == billing.GatewayManual {
+			// Every session of the series waits for the transfer, so the whole
+			// series must fit the unpaid allowance (bookings.MaxUnpaidTransfers).
+			now := s.now()
+			if time.UnixMilli(req.StartsAtMs).Before(now.Add(bookings.TransferLeadTime)) {
+				return MonthlyPlanResult{}, bookings.ErrTransferTooSoon
+			}
+			unpaid, err := bookings.UnpaidTransfers(ctx, s.db, client.ID, now)
+			if err != nil {
+				return MonthlyPlanResult{}, s.store("unpaid_transfers", err)
+			}
+			if unpaid+int(carePlan.SessionsCount) > bookings.MaxUnpaidTransfers {
+				return MonthlyPlanResult{}, bookings.ErrUnpaidLimit
+			}
+		}
+		return reserve(nil, int(carePlan.SessionsCount), gw.ID())
 	}
 	sg, ok := gw.(billing.SubscriptionGateway)
 	if !ok {

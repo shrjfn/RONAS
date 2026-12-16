@@ -3,6 +3,7 @@ package bookings
 import (
 	"context"
 	"errors"
+	"github.com/ronas/api/internal/billing"
 	"github.com/ronas/api/internal/pricing"
 	"time"
 
@@ -26,6 +27,9 @@ type FulfillRequest struct {
 	SubscriptionID *uuid.UUID
 	// Limit caps how many sessions are reserved. Zero means the whole series.
 	Limit int
+	// Gateway is the no-charge gateway an unpaid series came through (manual
+	// or dev), recorded the way a single booking records it.
+	Gateway string
 }
 
 // Fulfilment is what a series reservation did.
@@ -117,6 +121,13 @@ func (s *Service) FulfillRecurring(ctx context.Context, req FulfillRequest) (Ful
 			if req.SubscriptionID != nil {
 				id := *req.SubscriptionID
 				b.PaymentStatus, b.SubscriptionID = "covered", &id
+			} else {
+				switch req.Gateway {
+				case billing.GatewayManual:
+					b.PaymentProvider = billing.GatewayManual
+				case billing.GatewayDev:
+					b.PaymentStatus = "paid"
+				}
 			}
 			if err := tx.Create(&b).Error; err != nil {
 				return err

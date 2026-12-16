@@ -281,7 +281,7 @@ func testGatewayRouting(t *testing.T, e *env) {
 
 	// Manual confirms the booking unpaid, with a room, and calls no checkout.
 	before := e.stripe.CheckoutCount() + e.paypal.CheckoutCount()
-	res = e.book(w.client, w, next(), map[string]any{"gateway": "manual"})
+	res = e.book(w.client, w, e.slotAfter(slots, 90*time.Hour), map[string]any{"gateway": "manual"}) // a transfer needs 72 hours
 	e.expectOK(res, "manual")
 	if _, has := res.body["checkoutUrl"]; has {
 		t.Fatalf("manual returns no checkout url: %s", res.raw)
@@ -304,7 +304,7 @@ func testGatewayRouting(t *testing.T, e *env) {
 		t.Fatalf("dev returns no checkout url: %s", res.raw)
 	}
 	b = e.bookingRow(e.bookingID(res))
-	if b.Status != "confirmed" || b.PaymentStatus != "unpaid" || b.PaymentProvider != "none" || b.VideoRoomURL == nil || b.StripeCheckoutSessionID != nil {
+	if b.Status != "confirmed" || b.PaymentStatus != "paid" || b.PaymentProvider != "none" || b.VideoRoomURL == nil || b.StripeCheckoutSessionID != nil {
 		t.Fatalf("dev booking: %+v", b)
 	}
 	if e.dev.CheckoutCount() != 1 || e.rooms.Count() != 2 {
@@ -517,7 +517,7 @@ func testGiftCodes(t *testing.T, e *env) {
 
 	// On the no-charge path the gift is not looked at, so a bad code is not an error.
 	holds := len(e.ledger.Holds)
-	res = e.book(w.client, w, next(), map[string]any{"giftCode": "NOSUCHCODE22", "gateway": "manual"})
+	res = e.book(w.client, w, e.slotAfter(slots, 100*time.Hour), map[string]any{"giftCode": "NOSUCHCODE22", "gateway": "manual"})
 	e.expectOK(res, "manual ignores gifts")
 	if len(e.ledger.Holds) != holds {
 		t.Fatal("manual path touched the ledger")
@@ -592,7 +592,7 @@ func testPackageBooking(t *testing.T, e *env) {
 
 	// With no charge (manual), the booking is confirmed and unpaid; the package waits for payment.
 	manual := e.selectedClient(w.profile)
-	res = e.book(manual, w, next(), map[string]any{"payWith": "package", "autoRenew": true, "gateway": "manual"})
+	res = e.book(manual, w, e.slotAfter(slots, 90*time.Hour), map[string]any{"payWith": "package", "autoRenew": true, "gateway": "manual"})
 	e.expectOK(res, "manual package")
 	b = e.bookingRow(e.bookingID(res))
 	if b.Status != "confirmed" || b.PaymentStatus != "unpaid" || b.PackageID == nil || b.PaymentProvider != "manual" {
@@ -606,7 +606,7 @@ func testPackageBooking(t *testing.T, e *env) {
 		t.Fatal("the opt-in was not stored")
 	}
 	noConsent := e.selectedClient(w.profile)
-	e.expectOK(e.book(noConsent, w, next(), map[string]any{"payWith": "package", "gateway": "manual"}), "manual package, no consent")
+	e.expectOK(e.book(noConsent, w, e.slotAfter(slots, 120*time.Hour), map[string]any{"payWith": "package", "gateway": "manual"}), "manual package, no consent")
 	if e.clientProfile(noConsent.id).AutoRenewOptIn {
 		t.Fatal("consent is never assumed")
 	}

@@ -58,6 +58,13 @@ export function SessionsManager() {
   // Edit form states
   const [formStatus, setFormStatus] = useState("pending");
   const [formPaymentStatus, setFormPaymentStatus] = useState("unpaid");
+  // The changes staff may make by hand (the API refuses any other): a session
+  // that has ended can be marked completed, and a bank transfer that arrived
+  // can be marked paid. Worked out when the dialog opens.
+  const [editOptions, setEditOptions] = useState<{ status: string[]; payment: string[] }>({
+    status: [],
+    payment: [],
+  });
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -102,6 +109,8 @@ export function SessionsManager() {
         return t("errorRefundUnrecorded");
       case "invalid":
         return t("errorInvalid");
+      case "invalid_transition":
+        return t("errorInvalidTransition");
       default:
         return t("errorGeneric");
     }
@@ -241,6 +250,7 @@ export function SessionsManager() {
             <option value="paid">{t("paymentPaid")}</option>
             <option value="covered">{t("paymentCovered")}</option>
             <option value="refunded">{t("paymentRefunded")}</option>
+            <option value="disputed">{enumLabel(tAdmin, "paymentStatus", "disputed")}</option>
           </select>
           <select
             value={providerFilter}
@@ -334,7 +344,7 @@ export function SessionsManager() {
                           className={`font-medium ${
                             s.paymentStatus === "paid"
                               ? "text-success-ink"
-                              : s.paymentStatus === "refunded"
+                              : s.paymentStatus === "refunded" || s.paymentStatus === "disputed"
                               ? "text-danger-ink"
                               : "text-warning-ink"
                           }`}
@@ -355,9 +365,19 @@ export function SessionsManager() {
                         </button>
                         <button
                           onClick={() => {
+                            const ended = Date.parse(s.startsAt) + s.durationMin * 60_000 <= Date.now();
                             setEditSession(s);
                             setFormStatus(s.status);
                             setFormPaymentStatus(s.paymentStatus);
+                            setEditOptions({
+                              status: s.status === "confirmed" && ended ? [s.status, "completed"] : [s.status],
+                              payment:
+                                s.paymentStatus === "unpaid" &&
+                                s.paymentProvider === "manual" &&
+                                (s.status === "confirmed" || s.status === "completed")
+                                  ? [s.paymentStatus, "paid"]
+                                  : [s.paymentStatus],
+                            });
                             setActionError(null);
                           }}
                           className="text-xs font-semibold text-ink hover:underline"
@@ -514,10 +534,11 @@ export function SessionsManager() {
                   onChange={(e) => setFormStatus(e.target.value)}
                   className="input w-full text-sm font-semibold"
                 >
-                  <option value="pending">{t("statusPending")}</option>
-                  <option value="confirmed">{t("statusConfirmed")}</option>
-                  <option value="completed">{t("statusCompleted")}</option>
-                  <option value="cancelled_by_admin">{t("statusCancelledAdmin")}</option>
+                  {editOptions.status.map((v) => (
+                    <option key={v} value={v}>
+                      {enumLabel(tAdmin, "bookingStatus", v)}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -527,11 +548,15 @@ export function SessionsManager() {
                   onChange={(e) => setFormPaymentStatus(e.target.value)}
                   className="input w-full text-sm font-semibold"
                 >
-                  <option value="unpaid">{t("paymentUnpaid")}</option>
-                  <option value="paid">{t("paymentPaid")}</option>
-                  <option value="covered">{t("paymentCovered")}</option>
-                  <option value="refunded">{t("paymentRefunded")}</option>
+                  {editOptions.payment.map((v) => (
+                    <option key={v} value={v}>
+                      {enumLabel(tAdmin, "paymentStatus", v)}
+                    </option>
+                  ))}
                 </select>
+                {editOptions.status.length + editOptions.payment.length === 2 && (
+                  <p className="mt-2 text-xs text-mist">{t("editNothing")}</p>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button

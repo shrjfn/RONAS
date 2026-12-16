@@ -123,9 +123,13 @@ export function BookingFlow({
         ? t("slotTakenError")
         : code === "no_credits"
           ? t("noCreditsError")
-          : code === "payment_failed" || code === "gateway_unavailable"
-            ? t("paymentFailedError")
-            : t("actionError")
+          : code === "unpaid_limit"
+            ? t("unpaidLimitError")
+            : code === "transfer_too_soon"
+              ? t("transferTooSoonError")
+              : code === "payment_failed" || code === "gateway_unavailable"
+                ? t("paymentFailedError")
+                : t("actionError")
     );
 
   const pickSlot = (ms: number | null) => {

@@ -1116,7 +1116,7 @@ func testManualQuote(t *testing.T, e *env) {
 	admin := e.admin()
 	w := e.newWorld()
 	slots := e.slots(w.client, w.profile.ID)
-	id := e.bookingID(e.book(w.client, w, e.slotAfter(slots, 5*time.Hour), map[string]any{"gateway": "manual"}))
+	id := e.bookingID(e.book(w.client, w, e.slotAfter(slots, 80*time.Hour), map[string]any{"gateway": "manual"}))
 
 	res := e.do(http.MethodGet, "/api/v1/bookings/"+id+"/manual-payment", w.client.token, nil)
 	e.expectOK(res, "quote")
@@ -1192,7 +1192,8 @@ func testDevFallback(t *testing.T, e *env) {
 	res := e.book(w.client, w, e.slotAfter(e.slots(w.client, w.profile.ID), 5*time.Hour), nil)
 	e.expectOK(res, "book with no gateway configured")
 	b := e.bookingRow(e.bookingID(res))
-	if b.Status != "confirmed" || b.PaymentStatus != "unpaid" || b.PaymentProvider != "none" || b.VideoRoomURL == nil {
+	// The dev path counts as paid so a laptop can join its own session.
+	if b.Status != "confirmed" || b.PaymentStatus != "paid" || b.PaymentProvider != "none" || b.VideoRoomURL == nil {
 		t.Fatalf("dev booking: %+v", b)
 	}
 	if e.fstripe.count("", "/v1/") != 0 {

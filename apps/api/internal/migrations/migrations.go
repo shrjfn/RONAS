@@ -63,6 +63,7 @@ var all = []migration{
 	{"00012", "calendar token hash", hashCalendarTokens},
 	{"00013", "two-factor last step", addTOTPLastStep},
 	{"00014", "therapist approaches", addTherapistApproaches},
+	{"00015", "payment reversals", addPaymentReversals},
 }
 
 // Version identifies one migration.

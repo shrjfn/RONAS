@@ -309,7 +309,7 @@ func testAvailabilityReplace(t *testing.T, e *env) {
 
 func testAvailabilityKeepsBookings(t *testing.T, e *env) {
 	w := e.newWorld()
-	ms := e.slotAfter(e.slots(w.client, w.profile.ID), 5*time.Hour)
+	ms := e.slotAfter(e.slots(w.client, w.profile.ID), 80*time.Hour)
 	e.expectOK(e.do(http.MethodPost, "/api/v1/bookings", w.client.token, e.bookBody(w, ms, map[string]any{"gateway": "manual"})), "book")
 
 	// The therapist closes every window. The booking stays.
@@ -463,7 +463,7 @@ func testBusyBlockCaps(t *testing.T, e *env) {
 func testBusyBlockKeepsBookings(t *testing.T, e *env) {
 	w := e.newWorld()
 	slots := e.slots(w.client, w.profile.ID)
-	ms := e.slotAfter(slots, 5*time.Hour)
+	ms := e.slotAfter(slots, 80*time.Hour)
 	e.expectOK(e.do(http.MethodPost, "/api/v1/bookings", w.client.token, e.bookBody(w, ms, map[string]any{"gateway": "manual"})), "confirmed booking")
 	// A pending one on another day, inside the same block's neighbour.
 	other := e.selectedClient(w.profile)
@@ -541,7 +541,7 @@ func testTherapistTimezone(t *testing.T, e *env) {
 	e.expectError(put(nil), http.StatusBadRequest, "invalid", "null")
 
 	slots := e.slots(w.client, w.profile.ID)
-	ms := e.slotAfter(slots, 5*time.Hour)
+	ms := e.slotAfter(slots, 80*time.Hour)
 	book := e.do(http.MethodPost, "/api/v1/bookings", w.client.token, e.bookBody(w, ms, map[string]any{"gateway": "manual"}))
 	e.expectOK(book, "book")
 
@@ -684,7 +684,7 @@ func testSlotsAndRecurring(t *testing.T, e *env) {
 
 func testConcurrentBooking(t *testing.T, e *env) {
 	w := e.newWorld()
-	ms := e.slotAfter(e.slots(w.client, w.profile.ID), 5*time.Hour)
+	ms := e.slotAfter(e.slots(w.client, w.profile.ID), 80*time.Hour)
 	const racers = 6
 	clients := make([]person, racers)
 	for i := range clients {

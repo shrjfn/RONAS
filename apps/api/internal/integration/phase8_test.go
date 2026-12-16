@@ -113,6 +113,11 @@ func (e *env) careBooking(clientID, therapistID uuid.UUID, startsAt time.Time, s
 		Format: "video", Status: status, PriceCents: 3900, Currency: "USD", VideoRoomURL: roomURL,
 		PaymentStatus: "unpaid", PaymentProvider: "none", CreatedAt: now, UpdatedAt: now,
 	}
+	// A confirmed or completed session was paid for: only a paid session opens
+	// its room (care.SessionToken).
+	if status == "confirmed" || status == "completed" {
+		b.PaymentStatus = "paid"
+	}
 	if err := e.db.Create(&b).Error; err != nil {
 		e.t.Fatal(err)
 	}

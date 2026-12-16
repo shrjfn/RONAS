@@ -89,4 +89,6 @@ export type ManualQuote = {
   details: string | null;
   /** an email draft carrying the reference, for questions */
   mailto: string;
+  /** RFC3339 UTC: when a bank transfer for a session must arrive (session quotes only) */
+  payBy?: string;
 };

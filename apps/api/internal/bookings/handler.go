@@ -388,6 +388,10 @@ func fail(c *gin.Context, err error) {
 		httpserver.WriteError(c, http.StatusConflict, "intro_used")
 	case errors.Is(err, ErrTooLate):
 		httpserver.WriteError(c, http.StatusConflict, "too_late")
+	case errors.Is(err, ErrUnpaidLimit):
+		httpserver.WriteError(c, http.StatusConflict, "unpaid_limit")
+	case errors.Is(err, ErrTransferTooSoon):
+		httpserver.WriteError(c, http.StatusConflict, "transfer_too_soon")
 	case errors.Is(err, ErrTooMany):
 		httpserver.WriteError(c, http.StatusConflict, "too_many")
 	case errors.Is(err, ErrOverlap):

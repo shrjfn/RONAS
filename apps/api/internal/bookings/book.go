@@ -516,6 +516,22 @@ func (s *Service) charge(ctx context.Context, in bookInput, plan payPlan, client
 		checkout.PayoutAccountID = *therapist.StripeAccountID
 	}
 
+	if gw.ID() == billing.GatewayManual {
+		if b.StartsAt.Before(now.Add(TransferLeadTime)) {
+			s.abandon(ctx, b.ID, out.packageID)
+			return BookResult{}, ErrTransferTooSoon
+		}
+		unpaid, err := UnpaidTransfers(ctx, s.db, client.ID, now)
+		if err != nil {
+			s.abandon(ctx, b.ID, out.packageID)
+			return BookResult{}, s.store("unpaid_transfers", err)
+		}
+		if unpaid >= MaxUnpaidTransfers {
+			s.abandon(ctx, b.ID, out.packageID)
+			return BookResult{}, ErrUnpaidLimit
+		}
+	}
+
 	res, err := gw.CreateCheckout(ctx, checkout)
 	if err != nil {
 		// Release the held slot, package, and any gift credit. No details are logged.
@@ -530,7 +546,7 @@ func (s *Service) charge(ctx context.Context, in bookInput, plan payPlan, client
 	if res.Confirmed {
 		// No charge: the booking is confirmed and left unpaid, which is what
 		// the payment page quotes. A package stays pending until it is paid.
-		s.confirm(ctx, b, nil)
+		s.confirm(ctx, b, noChargeExtra(gw.ID()))
 		if in.autoRenew && wantsPackage {
 			if err := s.db.WithContext(ctx).Model(&model.ClientProfile{}).Where("id = ?", client.ID).
 				Updates(map[string]any{"auto_renew_opt_in": true, "updated_at": s.now()}).Error; err != nil {
