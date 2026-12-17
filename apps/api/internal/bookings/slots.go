@@ -87,6 +87,17 @@ func (s *Service) openSlots(ctx context.Context, db *gorm.DB, therapist model.Th
 	return slots, nil
 }
 
+// HasOpenTime reports whether a client could book this therapist now: at least
+// one open slot in the same window GET /therapists/{id}/slots lists. The
+// matches list uses it to offer therapists outside a client's match.
+func (s *Service) HasOpenTime(ctx context.Context, therapist model.TherapistProfile) (bool, error) {
+	slots, err := s.openSlots(ctx, s.db, therapist, s.now())
+	if err != nil {
+		return false, err
+	}
+	return len(slots) > 0, nil
+}
+
 func containsInstant(slots []time.Time, ms int64) (time.Time, bool) {
 	for _, slot := range slots {
 		if slot.UnixMilli() == ms {

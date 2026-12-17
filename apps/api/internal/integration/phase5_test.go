@@ -29,6 +29,7 @@ func TestPhase5(t *testing.T) {
 		{"matches need a profile", testMatchesNeedsAProfile},
 		{"match filtering", testMatchFiltering},
 		{"matches empty is a list", testMatchesEmptyIsAList},
+		{"match others", testMatchOthers},
 		{"intro mode", testIntroMode},
 		{"model reorder", testModelReorder},
 		{"selection", testSelection},

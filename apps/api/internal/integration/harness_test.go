@@ -228,6 +228,7 @@ func buildEnv(t *testing.T, real bool) *env {
 		if err != nil {
 			t.Fatal(err)
 		}
+		matcher.BindOpenTimes(scheduling)
 		queue, err := admin.NewService(db.Gorm(), log)
 		if err != nil {
 			t.Fatal(err)

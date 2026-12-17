@@ -178,6 +178,8 @@ func run() int {
 		return 1
 	}
 	pay.BindSeries(scheduling)
+	// The matches list offers non-matching therapists who have open time.
+	matcher.BindOpenTimes(scheduling)
 	careSvc, err := care.NewService(db.Gorm(), care.Options{
 		Cipher: cipher, Rooms: rooms, Notifier: notifier, BaseURL: cfg.AppBaseURL,
 		AnthropicKey: cfg.AnthropicAPIKey, ClassifierModel: cfg.ClassifierModel, Classifier: classifier(model), Log: log,

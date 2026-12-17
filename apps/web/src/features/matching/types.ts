@@ -20,6 +20,8 @@ export type MatchCandidate = {
 /** `GET /api/v1/matches`. */
 export type MatchesResponse = {
   matches: MatchCandidate[];
+  /** approved therapists outside the match who have open time; listed last */
+  others?: MatchCandidate[];
   selectedTherapistId: string | null;
   introMode: "intro" | "full";
 };

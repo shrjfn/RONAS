@@ -9,6 +9,7 @@ import (
 	"errors"
 	"github.com/ronas/api/internal/pricing"
 	"log/slog"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,12 +39,19 @@ type Options struct {
 	Log    *slog.Logger
 }
 
+// OpenTimes answers whether a therapist has a bookable slot right now. The
+// bookings service implements it; it is bound after both services exist.
+type OpenTimes interface {
+	HasOpenTime(ctx context.Context, therapist model.TherapistProfile) (bool, error)
+}
+
 // Service reads profiles and writes the selected therapist.
 type Service struct {
-	db   *gorm.DB
-	opts Options
-	log  *slog.Logger
-	now  func() time.Time
+	db        *gorm.DB
+	opts      Options
+	log       *slog.Logger
+	now       func() time.Time
+	openTimes OpenTimes
 }
 
 // NewService binds the database.
@@ -57,6 +65,10 @@ func NewService(gdb *gorm.DB, opts Options) (*Service, error) {
 	}
 	return &Service{db: gdb, opts: opts, log: log, now: func() time.Time { return time.Now().UTC() }}, nil
 }
+
+// BindOpenTimes turns on the fallback list: approved therapists outside the
+// client's match who have open time. Unbound, the fallback is empty.
+func (s *Service) BindOpenTimes(o OpenTimes) { s.openTimes = o }
 
 // Match is one candidate in the response.
 type Match struct {
@@ -77,9 +89,13 @@ type Match struct {
 	SharedConcerns    []string `json:"sharedConcerns"`
 }
 
-// Result is GET /matches.
+// Result is GET /matches. Others are the approved therapists who did not pass
+// the match filter but have open time, so a client is never left with nobody
+// to book. They come after the matches, never reach the model, and keep the
+// filter's ranking out of it: most shared concerns first, then the oldest.
 type Result struct {
 	Matches             []Match
+	Others              []Match
 	SelectedTherapistID *string
 	IntroMode           string
 }
@@ -184,6 +200,8 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		})
 	}
 
+	others := s.others(ctx, rows, therapists, approaches, candidates, needs.Concerns)
+
 	var used int64
 	err = s.db.WithContext(ctx).Model(&model.Booking{}).
 		Where("client_id = ? AND is_intro_session = ? AND status IN ?", profile.ID, true,
@@ -194,6 +212,7 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 	}
 	result := Result{
 		Matches: out,
+		Others:  others,
 		IntroMode: onboarding.IntroBookingMode(onboarding.IntroState{
 			IntroOfferAnsweredAt: profile.IntroOfferAnsweredAt,
 			IntroSessionOptIn:    profile.IntroSessionOptIn,
@@ -205,6 +224,55 @@ func (s *Service) Find(ctx context.Context, userID uuid.UUID) (Result, error) {
 		result.SelectedTherapistID = &id
 	}
 	return result, nil
+}
+
+// others lists the approved therapists outside the candidates who have open
+// time. rows and therapists are parallel; prices are already discounted. A
+// failed availability read leaves that therapist out: the fallback is a
+// convenience and never fails the matches list.
+func (s *Service) others(ctx context.Context, rows []therapistRow, therapists []matching.Therapist,
+	approaches map[string][]string, candidates []matching.Candidate, concerns []string) []Match {
+	out := []Match{}
+	if s.openTimes == nil {
+		return out
+	}
+	matched := make(map[string]bool, len(candidates))
+	for _, c := range candidates {
+		matched[c.TherapistID] = true
+	}
+	wanted := make(map[string]bool, len(concerns))
+	for _, c := range concerns {
+		wanted[c] = true
+	}
+	for i, row := range rows {
+		th := therapists[i]
+		if matched[th.ID] {
+			continue
+		}
+		open, err := s.openTimes.HasOpenTime(ctx, row.TherapistProfile)
+		if err != nil {
+			s.log.Error("matches", slog.String("code", "others_open_time"))
+			continue
+		}
+		if !open {
+			continue
+		}
+		shared := []string{}
+		for _, sp := range th.Specialties {
+			if wanted[sp] {
+				shared = append(shared, sp)
+			}
+		}
+		out = append(out, Match{
+			TherapistID: th.ID, Name: th.Name, NameFa: th.NameFa,
+			Headline: th.Headline, HeadlineFa: th.HeadlineFa, Bio: th.Bio, BioFa: th.BioFa,
+			Specialties: nonNil(th.Specialties), Dialects: nonNil(th.Dialects), Approaches: nonNil(approaches[th.ID]),
+			SessionPriceCents: th.SessionPriceCents, Currency: th.Currency, Timezone: th.Timezone,
+			SharedConcerns: shared,
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return len(out[i].SharedConcerns) > len(out[j].SharedConcerns) })
+	return out
 }
 
 // Select records the chosen therapist. The id must be an approved therapist;

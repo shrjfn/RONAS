@@ -39,6 +39,7 @@ func (h *Handler) list(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"ok":                  true,
 		"matches":             res.Matches,
+		"others":              res.Others,
 		"selectedTherapistId": res.SelectedTherapistID,
 		"introMode":           res.IntroMode,
 	})

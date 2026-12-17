@@ -479,3 +479,82 @@ func testSelectionRequiresApprovalAtTheMoment(t *testing.T, e *env) {
 		t.Fatalf("an unapproved therapist is still matched: %s", res.raw)
 	}
 }
+
+// otherIDs reads the fallback list: approved therapists outside the match.
+func otherIDs(t *testing.T, res response) []string {
+	t.Helper()
+	items, ok := res.body["others"].([]any)
+	if !ok {
+		t.Fatalf("others is not a list: %s", res.raw)
+	}
+	out := make([]string, len(items))
+	for i, item := range items {
+		out[i] = item.(map[string]any)["therapistId"].(string)
+	}
+	return out
+}
+
+// openWeekRows gives a therapist every hour of the week straight in the table,
+// so a therapist the availability route would refuse can still have open time.
+func (e *env) openWeekRows(th model.TherapistProfile) {
+	e.t.Helper()
+	for d := int32(0); d < 7; d++ {
+		row := model.Availability{ID: uuid.New(), TherapistID: th.ID, Weekday: d, StartMinute: 0, EndMinute: 1440}
+		if err := e.db.Create(&row).Error; err != nil {
+			e.t.Fatal(err)
+		}
+	}
+}
+
+// A client whose match is short or empty can still book: every approved
+// therapist outside the match who has open time is listed after the matches,
+// most shared concerns first, and can be chosen and booked.
+func testMatchOthers(t *testing.T, e *env) {
+	e.reset()
+	e.setSessionPlanPrice(5000)
+	matchP, match := e.seedTherapist(therapistSpec{})
+	dariP, dari := e.seedTherapist(therapistSpec{dialects: []string{"dari"}, specialties: []string{"grief"}})
+	dariBothP, dariBoth := e.seedTherapist(therapistSpec{dialects: []string{"dari"}, specialties: []string{"anxiety", "depression"}})
+	_, dariClosed := e.seedTherapist(therapistSpec{dialects: []string{"dari"}})
+	_, pending := e.seedTherapist(therapistSpec{dialects: []string{"dari"}, status: "pending"})
+	for _, p := range []person{matchP, dariP, dariBothP} {
+		e.openAllWeek(p)
+	}
+	e.openWeekRows(pending)
+
+	client := e.intakeClient(map[string]any{"preferredDialect": "farsi", "concerns": []string{"anxiety", "depression"}})
+	res := e.do(http.MethodGet, "/api/v1/matches", client.token, nil)
+	e.expectOK(res, "matches")
+	if got := matchIDs(t, res); !reflect.DeepEqual(got, []string{match.ID.String()}) {
+		t.Fatalf("matches %v, want only %s", got, match.ID)
+	}
+	// dariBoth shares two concerns, dari none; the closed and pending ones are absent.
+	want := []string{dariBoth.ID.String(), dari.ID.String()}
+	if got := otherIDs(t, res); !reflect.DeepEqual(got, want) {
+		t.Fatalf("others %v, want %v (closed %s, pending %s)", got, want, dariClosed.ID, pending.ID)
+	}
+	first := res.body["others"].([]any)[0].(map[string]any)
+	if first["sessionPriceCents"].(float64) != 5000 {
+		t.Fatalf("an other is priced like a match: %v", first["sessionPriceCents"])
+	}
+
+	// A client nobody matches still gets the open therapists.
+	nobody := e.intakeClient(map[string]any{"preferredDialect": "dari", "concerns": []string{"grief"}})
+	res = e.do(http.MethodGet, "/api/v1/matches", nobody.token, nil)
+	e.expectOK(res, "matches")
+	if got := otherIDs(t, res); !reflect.DeepEqual(got, []string{match.ID.String()}) {
+		t.Fatalf("dari client's others %v, want the farsi therapist only", got)
+	}
+
+	// An other can be chosen and booked like a match.
+	e.expectOK(e.do(http.MethodPost, "/api/v1/matches/selection", client.token,
+		map[string]any{"therapistId": dari.ID.String()}), "choose an other")
+	if got := e.clientProfile(client.id).SelectedTherapistID; got == nil || *got != dari.ID {
+		t.Fatalf("selection %v, want %s", got, dari.ID)
+	}
+	slots := e.do(http.MethodGet, "/api/v1/therapists/"+dari.ID.String()+"/slots", client.token, nil)
+	e.expectOK(slots, "an other's slots")
+	if list, _ := slots.body["startsAtMs"].([]any); len(list) == 0 {
+		t.Fatalf("an other with open time lists no slots: %s", slots.raw)
+	}
+}

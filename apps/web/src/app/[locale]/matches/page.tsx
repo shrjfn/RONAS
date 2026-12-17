@@ -36,9 +36,14 @@ export default async function MatchesPage() {
   // `introMode` is what the "book" action on a card should do: start the free
   // intro, or go to the ordinary booking flow.
   const res = await apiFetch<MatchesResponse>("/api/v1/matches");
-  const { matches, introMode, selectedTherapistId } = res.ok
+  const { matches, others, introMode, selectedTherapistId } = res.ok
     ? res
-    : { matches: [], introMode: "full" as const, selectedTherapistId: profile.selectedTherapistId };
+    : {
+        matches: [],
+        others: [],
+        introMode: "full" as const,
+        selectedTherapistId: profile.selectedTherapistId,
+      };
 
   const t = await getTranslations("Matching");
   const tLanding = await getTranslations("Landing");
@@ -74,6 +79,7 @@ export default async function MatchesPage() {
         <div className="mt-10">
           <MatchList
             matches={matches}
+            others={others ?? []}
             selectedTherapistId={selectedTherapistId}
             intro={introMode === "intro"}
           />
