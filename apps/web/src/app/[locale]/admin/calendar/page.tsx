@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { AdminPageHeader } from "@/features/admin/components/admin-ui";
+import { AdminPageHeader, ArrowLink } from "@/features/admin/components/admin-ui";
 import { CalendarManager } from "@/features/admin/components/calendar-manager";
 
 export default async function AdminCalendarPage() {
@@ -11,6 +11,7 @@ export default async function AdminCalendarPage() {
         eyebrow={t("eyebrow")}
         title={t("title")}
         description={t("description")}
+        actions={<ArrowLink href="/admin/calendar/assignments">{t("manageAssignments")}</ArrowLink>}
       />
       <CalendarManager />
     </div>

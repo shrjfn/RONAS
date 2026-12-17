@@ -62,6 +62,10 @@
   --success-ink: #2f6b3d;
   --warning-ink: #7a5c12;
   --info-ink: #2b5c73;
+  /* Grounds for status pills and notices; each -ink clears 4.5:1 on its wash. */
+  --success-wash: #eef6ef;
+  --warning-wash: #fbf5e4;
+  --info-wash: #eef5f8;
 
   /* --- Geometry ------------------------------------------------------- */
   --radius-btn: 10px;
@@ -100,6 +104,9 @@
     --success-ink: #9ed3a8;
     --warning-ink: #e2ce82;
     --info-ink: #9ec9dd;
+    --success-wash: #17301c;
+    --warning-wash: #2b2614;
+    --info-wash: #15262e;
   }
 }
 
@@ -133,6 +140,9 @@
   --color-success-ink: var(--success-ink);
   --color-warning-ink: var(--warning-ink);
   --color-info-ink: var(--info-ink);
+  --color-success-wash: var(--success-wash);
+  --color-warning-wash: var(--warning-wash);
+  --color-info-wash: var(--info-wash);
   --color-sand: var(--canvas);
 
   --radius-btn: var(--radius-btn);
@@ -532,5 +542,97 @@ body {
   @keyframes scroll-cue {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(8px); }
+  }
+}
+
+/*
+  Admin cockpit. Dense, quiet data surfaces built from the same tokens: a
+  table with a sticky header and a sage-wash row hover, status pills that
+  always pair colour with a label, and a static skeleton for loading rows
+  (no looping motion, see RULES R4.3).
+*/
+@layer components {
+  .admin-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+  }
+  .admin-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--canvas);
+    color: var(--mist);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .admin-table tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .admin-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .admin-table tbody tr {
+    transition: background-color 0.15s ease;
+  }
+  .admin-table tbody tr:hover {
+    background: var(--brand-wash);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .pill-dot::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+  .pill-neutral {
+    background: var(--canvas);
+    border-color: var(--line);
+    color: var(--mist);
+  }
+  .pill-brand {
+    background: var(--brand-tint);
+    color: var(--ink);
+  }
+  .pill-success {
+    background: var(--success-wash);
+    color: var(--success-ink);
+  }
+  .pill-warning {
+    background: var(--warning-wash);
+    color: var(--warning-ink);
+  }
+  .pill-danger {
+    background: var(--danger-wash);
+    color: var(--danger-ink);
+  }
+  .pill-info {
+    background: var(--info-wash);
+    color: var(--info-ink);
+  }
+
+  .skeleton {
+    border-radius: var(--radius-btn);
+    background: var(--brand-tint);
   }
 }

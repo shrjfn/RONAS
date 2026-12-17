@@ -1,11 +1,12 @@
 "use client";
 
 import { dateFormatter } from "@/lib/dates";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { EMPTY_PAGE, useLoader, type Page } from "@/lib/use-loader";
-import { IconClose } from "@/components/icons";
+import { Field, Notice, StatusPill, TableMessageRow, TableShell, Toolbar } from "./admin-ui";
+import { Dialog } from "./dialog";
 
 export type AssignmentItem = {
   clientId: string;
@@ -24,56 +25,50 @@ export type TherapistOption = {
   name: string;
 };
 
+const PAGE_SIZE = 20;
+const NO_THERAPISTS: TherapistOption[] = [];
+
 export function AssignmentsManager() {
   const t = useTranslations("Admin.assignments");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
+  const num = new Intl.NumberFormat(locale);
 
-  const [therapists, setTherapists] = useState<TherapistOption[]>([]);
   const [query, setQuery] = useState("");
   const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [page, setPage] = useState(1);
-
-  // Assign modal
   const [assignTarget, setAssignTarget] = useState<AssignmentItem | null>(null);
-  const [pickedTherapistId, setPickedTherapistId] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadTherapists() {
-      try {
-        const res = await apiFetch<{ ok: boolean; therapists: { id: string; name: string }[] }>(
-          "/api/v1/admin/therapists?limit=100"
-        );
-        if (res.ok && Array.isArray(res.therapists)) {
-          setTherapists(res.therapists);
-        } else {
-          setTherapists([]);
-        }
-      } catch (err) {
-        console.error("load therapists error:", err);
-        setTherapists([]);
-      }
+  const loadTherapists = useCallback(async (): Promise<TherapistOption[]> => {
+    try {
+      const res = await apiFetch<{ ok: boolean; therapists: { id: string; name: string }[] }>(
+        "/api/v1/admin/therapists?limit=100",
+      );
+      if (res.ok && Array.isArray(res.therapists)) return res.therapists;
+    } catch {
+      // An unreadable list leaves the picker empty.
     }
-    loadTherapists();
+    return NO_THERAPISTS;
   }, []);
+  const { data: therapists } = useLoader(loadTherapists, NO_THERAPISTS);
 
   const loadAssignments = useCallback(async (): Promise<Page<AssignmentItem>> => {
     try {
       const q = new URLSearchParams();
       q.set("page", page.toString());
-      q.set("limit", "20");
+      q.set("limit", String(PAGE_SIZE));
       if (query) q.set("query", query);
       if (unassignedOnly) q.set("unassigned", "true");
 
       const res = await apiFetch<{ ok: boolean; assignments: AssignmentItem[]; total: number }>(
-        `/api/v1/admin/assignments?${q.toString()}`
+        `/api/v1/admin/assignments?${q.toString()}`,
       );
       if (res.ok && Array.isArray(res.assignments)) {
         return { items: res.assignments, total: res.total ?? 0 };
       }
-    } catch (err) {
-      console.error("fetch assignments error:", err);
+    } catch {
+      // An unreadable page shows as empty.
     }
     return EMPTY_PAGE;
   }, [page, query, unassignedOnly]);
@@ -83,203 +78,267 @@ export function AssignmentsManager() {
     reload: fetchAssignments,
   } = useLoader(loadAssignments, EMPTY_PAGE);
 
-  const handleAssign = async () => {
-    if (!assignTarget || !pickedTherapistId) return;
-    setSaving(true);
-    try {
-      const res = await apiFetch<{ ok: boolean; error?: string }>("/api/v1/admin/assignments", {
-        method: "POST",
-        json: {
-          clientId: assignTarget.clientId,
-          therapistId: pickedTherapistId,
-        },
-      });
-      if (res.ok) {
-        setAssignTarget(null);
-        fetchAssignments();
-      } else {
-        alert(res.error || "Assignment failed");
-      }
-    } catch {
-      alert("Network error");
-    } finally {
-      setSaving(false);
-    }
-  };
-
+  const dayFmt = dateFormatter(locale, { dateStyle: "medium" });
   const formatDate = (iso?: string | null) => {
     if (!iso) return "—";
     try {
-      return dateFormatter(locale, { dateStyle: "medium" }).format(new Date(iso));
+      return dayFmt.format(new Date(iso));
     } catch {
       return iso;
     }
   };
 
+  const filtered = Boolean(query || unassignedOnly);
+
   return (
     <div className="space-y-6">
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            type="search"
-            placeholder={t("searchPlaceholder")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="input w-64 text-sm"
-          />
-          <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={unassignedOnly}
-              onChange={(e) => setUnassignedOnly(e.target.checked)}
-            />
-            {t("unassignedOnly")}
-          </label>
-          <button onClick={() => fetchAssignments()} className="btn btn-secondary text-sm">
-            {tCommon("refresh")}
-          </button>
-        </div>
-      </div>
-
-      {/* Assignments Table */}
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm">
-            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
-              <tr>
-                <th className="p-3 text-start">{t("clientColumn")}</th>
-                <th className="p-3 text-start">{t("assignedTherapistColumn")}</th>
-                <th className="p-3 text-start">{t("totalSessionsColumn")}</th>
-                <th className="p-3 text-start">{t("lastSessionColumn")}</th>
-                <th className="p-3 text-end">{t("actionsColumn")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-mist">
-                    {tCommon("loading")}
-                  </td>
-                </tr>
-              ) : !assignments || assignments.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-mist">
-                    {t("noAssignmentsFound")}
-                  </td>
-                </tr>
-              ) : (
-                (assignments || []).map((a) => (
-                  <tr key={a.clientId} className="hover:bg-brand-wash/50 transition-colors">
-                    <td className="p-3">
-                      <div className="font-semibold text-ink">{a.clientName}</div>
-                      <div className="text-xs text-mist">{a.clientEmail}</div>
-                    </td>
-                    <td className="p-3">
-                      {a.therapistName ? (
-                        <div>
-                          <div className="font-medium text-ink">{a.therapistName}</div>
-                          <div className="text-xs text-mist">{a.therapistEmail}</div>
-                        </div>
-                      ) : (
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                          {t("unassignedBadge")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3 font-semibold text-ink">{a.totalSessions}</td>
-                    <td className="p-3 text-xs text-mist">{formatDate(a.lastSessionDate)}</td>
-                    <td className="p-3 text-end">
-                      <button
-                        onClick={() => {
-                          setAssignTarget(a);
-                          setPickedTherapistId(a.selectedTherapistId || "");
-                        }}
-                        className="btn btn-secondary text-xs"
-                      >
-                        {a.selectedTherapistId ? t("reassign") : t("assign")}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Total & Pagination */}
-        <div className="flex items-center justify-between p-4 border-t border-line text-xs text-mist">
-          <span>{t("totalCount", { count: total })}</span>
-          <div className="flex gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="btn btn-secondary text-xs px-2.5 py-1"
-            >
-              {t("prevPage")}
-            </button>
-            <button
-              disabled={assignments.length < 20}
-              onClick={() => setPage((p) => p + 1)}
-              className="btn btn-secondary text-xs px-2.5 py-1"
-            >
-              {t("nextPage")}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Assign Modal */}
-      {assignTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-md p-6 bg-white relative">
-            <button
-              onClick={() => setAssignTarget(null)}
-              className="absolute top-4 end-4 text-mist hover:text-ink"
-            >
-              <IconClose size={20} />
-            </button>
-            <h2 className="display text-xl font-bold mb-2">{t("assignTherapistTitle")}</h2>
-            <p className="text-xs text-mist mb-4">
-              {t("assignTherapistHelp", { client: assignTarget.clientName })}
-            </p>
-
-            <div className="mb-4">
-              <label className="block text-xs font-semibold mb-1">{t("selectTherapist")}</label>
-              <select
-                value={pickedTherapistId}
-                onChange={(e) => setPickedTherapistId(e.target.value)}
-                className="input w-full text-sm font-medium"
-              >
-                <option value="">{t("selectTherapistPlaceholder")}</option>
-                {(therapists || []).map((tp) => (
-                  <option key={tp.id} value={tp.id}>
-                    {tp.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setAssignTarget(null)}
-                className="btn btn-secondary text-sm"
-              >
-                {tCommon("cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={saving || !pickedTherapistId}
-                onClick={handleAssign}
-                className="btn btn-primary text-sm"
-              >
-                {saving ? tCommon("saving") : t("confirmAssign")}
-              </button>
-            </div>
-          </div>
+      {flash && (
+        <div role="status">
+          <Notice tone="success">{flash}</Notice>
         </div>
       )}
+
+      <TableShell
+        caption={t("title")}
+        toolbar={
+          <Toolbar
+            end={
+              <button
+                type="button"
+                onClick={() => fetchAssignments()}
+                className="btn btn-secondary min-h-11 px-4 text-sm"
+              >
+                {tCommon("refresh")}
+              </button>
+            }
+          >
+            <label className="block w-full sm:w-72">
+              <span className="sr-only">{t("searchPlaceholder")}</span>
+              <input
+                type="search"
+                placeholder={t("searchPlaceholder")}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                className="input h-11"
+              />
+            </label>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={unassignedOnly}
+                onChange={(e) => {
+                  setUnassignedOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="size-4 accent-brand"
+              />
+              {t("unassignedOnly")}
+            </label>
+          </Toolbar>
+        }
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-mist">
+            <span>{t("totalCount", { count: total })}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="btn btn-secondary min-h-11 px-4 text-sm disabled:opacity-50"
+              >
+                {t("prevPage")}
+              </button>
+              <button
+                type="button"
+                disabled={assignments.length < PAGE_SIZE}
+                onClick={() => setPage((p) => p + 1)}
+                className="btn btn-secondary min-h-11 px-4 text-sm disabled:opacity-50"
+              >
+                {t("nextPage")}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <thead>
+          <tr>
+            <th scope="col">{t("clientColumn")}</th>
+            <th scope="col">{t("assignedTherapistColumn")}</th>
+            <th scope="col">{t("totalSessionsColumn")}</th>
+            <th scope="col">{t("lastSessionColumn")}</th>
+            <th scope="col" className="text-end">
+              {t("actionsColumn")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading && assignments.length === 0 ? (
+            <TableMessageRow colSpan={5} loading title={tCommon("loading")} />
+          ) : assignments.length === 0 ? (
+            <TableMessageRow
+              colSpan={5}
+              title={t("noAssignmentsFound")}
+              body={filtered ? t("noAssignmentsFiltered") : undefined}
+            />
+          ) : (
+            assignments.map((a) => (
+              <tr key={a.clientId}>
+                <td>
+                  <p className="font-medium text-ink">{a.clientName}</p>
+                  <p className="text-xs text-mist" dir="ltr">
+                    {a.clientEmail}
+                  </p>
+                </td>
+                <td>
+                  {a.therapistName ? (
+                    <>
+                      <p className="font-medium text-ink">{a.therapistName}</p>
+                      {a.therapistEmail && (
+                        <p className="text-xs text-mist" dir="ltr">
+                          {a.therapistEmail}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <StatusPill tone="warning">{t("unassignedBadge")}</StatusPill>
+                  )}
+                </td>
+                <td className="font-semibold tabular-nums text-ink">{num.format(a.totalSessions)}</td>
+                <td className="whitespace-nowrap text-mist">{formatDate(a.lastSessionDate)}</td>
+                <td className="text-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlash(null);
+                      setAssignTarget(a);
+                    }}
+                    className="btn btn-secondary min-h-11 px-4 text-sm"
+                  >
+                    {a.selectedTherapistId ? t("reassign") : t("assign")}
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </TableShell>
+
+      {assignTarget && (
+        <AssignDialog
+          target={assignTarget}
+          therapists={therapists}
+          onClose={() => setAssignTarget(null)}
+          onDone={() => {
+            setAssignTarget(null);
+            setFlash(t("assignedNotice", { client: assignTarget.clientName }));
+            fetchAssignments();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function AssignDialog({
+  target,
+  therapists,
+  onClose,
+  onDone,
+}: {
+  target: AssignmentItem;
+  therapists: TherapistOption[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations("Admin.assignments");
+  const tCommon = useTranslations("Common");
+  const [pickedTherapistId, setPickedTherapistId] = useState(target.selectedTherapistId || "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const errorText = (code: string | undefined) => {
+    switch (code) {
+      case "not_found":
+        return t("errorNotFound");
+      case "forbidden":
+        return t("errorForbidden");
+      case "invalid":
+        return t("errorInvalid");
+      default:
+        return t("errorGeneric");
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!pickedTherapistId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ ok: boolean; error?: string }>("/api/v1/admin/assignments", {
+        method: "POST",
+        json: {
+          clientId: target.clientId,
+          therapistId: pickedTherapistId,
+        },
+      });
+      if (res.ok) onDone();
+      else setError(errorText(res.error));
+    } catch {
+      setError(t("errorNetwork"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      title={t("assignTherapistTitle")}
+      description={t("assignTherapistHelp", { client: target.clientName })}
+      size="sm"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-secondary min-h-11 px-4 text-sm">
+            {tCommon("cancel")}
+          </button>
+          <button
+            type="submit"
+            form="assign-therapist"
+            disabled={saving || !pickedTherapistId}
+            className="btn btn-primary min-h-11 px-4 text-sm disabled:opacity-50"
+          >
+            {saving ? tCommon("saving") : t("confirmAssign")}
+          </button>
+        </>
+      }
+    >
+      <form id="assign-therapist" onSubmit={submit} className="space-y-4">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+        <Field id="assign-therapist-select" label={t("selectTherapist")} help={t("assignApprovedOnly")}>
+          <select
+            id="assign-therapist-select"
+            value={pickedTherapistId}
+            onChange={(e) => setPickedTherapistId(e.target.value)}
+            aria-describedby="assign-therapist-select-help"
+            className="input h-11"
+          >
+            <option value="">{t("selectTherapistPlaceholder")}</option>
+            {therapists.map((tp) => (
+              <option key={tp.id} value={tp.id}>
+                {tp.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </form>
+    </Dialog>
   );
 }

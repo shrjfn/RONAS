@@ -13,6 +13,7 @@ export const ADMIN_ENUMS = {
     "cancelled_by_admin",
   ],
   paymentStatus: ["unpaid", "paid", "covered", "refunded", "disputed"],
+  payoutState: ["none", "owed", "paid", "held"],
   paymentProvider: ["stripe", "paypal", "manual", "none"],
   format: ["video", "audio", "chat"],
   role: ["client", "therapist", "admin", "super_admin"],

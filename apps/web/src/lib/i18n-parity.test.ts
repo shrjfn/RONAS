@@ -262,7 +262,14 @@ describe("safety-critical strings", () => {
 describe("fa is actually translated", () => {
   // Leaf values legitimately containing no Arabic-script characters: locale
   // names shown in their own script, and a Latin-format gift-code hint.
-  const ALLOWED_LATIN_ONLY = new Set(["LocaleSwitcher.en", "Account.localeEn", "GiftCode.placeholder"]);
+  const ALLOWED_LATIN_ONLY = new Set([
+    "LocaleSwitcher.en",
+    "Account.localeEn",
+    "GiftCode.placeholder",
+    // A keyboard shortcut and an example role key are typed in Latin.
+    "Admin.shell.jumpShortcut",
+    "Admin.acl.namePlaceholder",
+  ]);
 
   it("every other fa message contains Arabic-script characters", () => {
     // Catches the "English pasted into fa.json" regression class, which key

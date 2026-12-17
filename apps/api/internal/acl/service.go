@@ -68,7 +68,9 @@ func (s *Service) UserPermissions(ctx context.Context, userID uuid.UUID, tokenRo
 		if err := s.db.WithContext(ctx).Model(&model.AdminPermission{}).Pluck("key", &all).Error; err != nil {
 			return nil, err
 		}
-		return all, nil
+		// The override grant is the super admin's alone; it is no table row,
+		// so no role can be given it.
+		return append(all, roles.OverridePermission), nil
 	}
 	if !roles.IsStaff(role) {
 		return []string{}, nil
@@ -98,11 +100,25 @@ func (s *Service) UserPermissions(ctx context.Context, userID uuid.UUID, tokenRo
 	return perms, err
 }
 
-// ListPermissions returns all registered permissions grouped by module.
-func (s *Service) ListPermissions(ctx context.Context) ([]model.AdminPermission, error) {
+// PermissionView is one permission as the admin API returns it.
+type PermissionView struct {
+	Key         string  `json:"key"`
+	Name        string  `json:"name"`
+	Module      string  `json:"module"`
+	Description *string `json:"description"`
+}
+
+// ListPermissions returns all registered permissions, ordered by module.
+func (s *Service) ListPermissions(ctx context.Context) ([]PermissionView, error) {
 	var list []model.AdminPermission
-	err := s.db.WithContext(ctx).Order("module ASC, key ASC").Find(&list).Error
-	return list, err
+	if err := s.db.WithContext(ctx).Order("module ASC, key ASC").Find(&list).Error; err != nil {
+		return nil, err
+	}
+	views := make([]PermissionView, len(list))
+	for i, p := range list {
+		views[i] = PermissionView{Key: p.Key, Name: p.Name, Module: p.Module, Description: p.Description}
+	}
+	return views, nil
 }
 
 // RoleView represents an admin role with its assigned permissions.
@@ -112,6 +128,8 @@ type RoleView struct {
 	Description *string   `json:"description"`
 	IsSystem    bool      `json:"isSystem"`
 	Permissions []string  `json:"permissions"`
+	// Members is how many staff accounts hold the role by assignment.
+	Members int64 `json:"members"`
 }
 
 // ListRoles returns all admin roles with their assigned permissions.
@@ -123,15 +141,22 @@ func (s *Service) ListRoles(ctx context.Context) ([]RoleView, error) {
 
 	views := make([]RoleView, len(roles))
 	for i, r := range roles {
-		var perms []string
-		_ = s.db.WithContext(ctx).Model(&model.AdminRolePermission{}).
-			Where("role_id = ?", r.ID).Pluck("permission_key", &perms).Error
+		perms := []string{}
+		if err := s.db.WithContext(ctx).Model(&model.AdminRolePermission{}).
+			Where("role_id = ?", r.ID).Order("permission_key ASC").Pluck("permission_key", &perms).Error; err != nil {
+			return nil, err
+		}
+		var members int64
+		if err := s.db.WithContext(ctx).Table("admin_user_roles").Where("role_id = ?", r.ID).Count(&members).Error; err != nil {
+			return nil, err
+		}
 		views[i] = RoleView{
 			ID:          r.ID,
 			Name:        r.Name,
 			Description: r.Description,
 			IsSystem:    r.IsSystem,
 			Permissions: perms,
+			Members:     members,
 		}
 	}
 	return views, nil
@@ -208,10 +233,11 @@ func (s *Service) DefaultAdminPermissions(ctx context.Context) ([]string, error)
 	return perms, err
 }
 
-// UpdateRole updates an existing custom role. A built-in role cannot be
-// changed. Its permissions are replaced only when perms is not nil, so an
-// edit of the description alone keeps them.
-func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description *string, perms []string) error {
+// UpdateRole updates an existing custom role. A built-in role can be changed
+// only with allowSystem (the super admin's override). Its permissions are
+// replaced only when perms is not nil, so an edit of the description alone
+// keeps them.
+func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description *string, perms []string, allowSystem bool) error {
 	var role model.AdminRole
 	if err := s.db.WithContext(ctx).Where("id = ?", roleID).Take(&role).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -219,7 +245,7 @@ func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description 
 		}
 		return err
 	}
-	if role.IsSystem {
+	if role.IsSystem && !allowSystem {
 		return ErrSystemRole
 	}
 
@@ -246,6 +272,37 @@ func (s *Service) UpdateRole(ctx context.Context, roleID uuid.UUID, description 
 			}
 		}
 		return nil
+	})
+}
+
+// ErrRoleInUse refuses to delete a role that staff still hold: they would fall
+// back to the default admin role, which may grant more than this one.
+var ErrRoleInUse = errors.New("acl: role in use")
+
+// DeleteRole removes a custom role that no account holds.
+func (s *Service) DeleteRole(ctx context.Context, roleID uuid.UUID) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var role model.AdminRole
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", roleID).Take(&role).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrNotFound
+			}
+			return err
+		}
+		if role.IsSystem {
+			return ErrSystemRole
+		}
+		var members int64
+		if err := tx.Table("admin_user_roles").Where("role_id = ?", roleID).Count(&members).Error; err != nil {
+			return err
+		}
+		if members > 0 {
+			return ErrRoleInUse
+		}
+		if err := tx.Where("role_id = ?", roleID).Delete(&model.AdminRolePermission{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&model.AdminRole{}, "id = ?", roleID).Error
 	})
 }
 

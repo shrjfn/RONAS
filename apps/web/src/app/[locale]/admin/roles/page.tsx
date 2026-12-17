@@ -3,15 +3,11 @@ import { AdminPageHeader } from "@/features/admin/components/admin-ui";
 import { RolesManager } from "@/features/admin/components/roles-manager";
 
 export default async function AdminRolesPage() {
-  const t = await getTranslations("Admin.roles");
+  const t = await getTranslations("Admin.acl");
 
   return (
     <div className="space-y-8">
-      <AdminPageHeader
-        eyebrow={t("eyebrow")}
-        title={t("title")}
-        description={t("description")}
-      />
+      <AdminPageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("intro")} />
       <RolesManager />
     </div>
   );

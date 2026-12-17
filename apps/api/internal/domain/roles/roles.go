@@ -31,3 +31,10 @@ func IsStaff(role string) bool {
 func IsProtected(role string) bool {
 	return role == SuperAdmin
 }
+
+// OverridePermission is the grant that lets an account skip the platform's
+// workflow rules (vetting order, the licence document, the second reviewer,
+// session transitions, the document cap). It is not a row in admin_permissions,
+// so no role can hold it: only the super admin, read from the database, has it.
+// Every use writes an admin.override audit row with the reason.
+const OverridePermission = "override"

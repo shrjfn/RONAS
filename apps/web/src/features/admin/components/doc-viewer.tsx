@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { AdminPageHeader } from "./admin-ui";
 import { DocFrame } from "./doc-frame";
 
 /**
@@ -13,29 +14,45 @@ export async function DocViewer({
   src,
   section,
   fill,
+  eyebrow,
+  description,
+  back,
 }: {
   title: string;
   src: string;
   section?: string;
   /** Set for documents that are an app in their own right — see DocFrame. */
   fill?: boolean;
+  eyebrow?: string;
+  description?: string;
+  /** A way back to where the document was opened from, shown beside the title. */
+  back?: React.ReactNode;
 }) {
   const t = await getTranslations("Admin");
 
   return (
-    <section>
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="display text-3xl font-semibold">{title}</h1>
-        <a
-          href={src}
-          target="_blank"
-          rel="noopener"
-          className="text-sm font-medium text-brand hover:underline"
-        >
-          {t("openInNewTab")}
-        </a>
+    <div className="space-y-6">
+      <AdminPageHeader
+        eyebrow={eyebrow}
+        title={title}
+        description={description}
+        actions={
+          <>
+            {back}
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener"
+              className="btn btn-secondary inline-flex min-h-11 items-center px-4 text-sm"
+            >
+              {t("openInNewTab")}
+            </a>
+          </>
+        }
+      />
+      <div className="card overflow-hidden">
+        <DocFrame src={src} title={title} section={section} fill={fill} />
       </div>
-      <DocFrame src={src} title={title} section={section} fill={fill} />
-    </section>
+    </div>
   );
 }

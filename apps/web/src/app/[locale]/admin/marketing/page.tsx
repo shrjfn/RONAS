@@ -11,5 +11,13 @@ export default async function AdminMarketingPage({
   const section = s && /^[a-z][a-z-]*$/.test(s) ? s : undefined;
 
   const t = await getTranslations("Admin.marketing");
-  return <DocViewer title={t("heading")} src="/docs/social/post-templates.html" section={section} />;
+  return (
+    <DocViewer
+      eyebrow={t("eyebrow")}
+      title={t("heading")}
+      description={t("description")}
+      src="/docs/social/post-templates.html"
+      section={section}
+    />
+  );
 }

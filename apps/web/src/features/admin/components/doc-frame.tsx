@@ -123,7 +123,7 @@ export function DocFrame({
       src={src}
       title={title}
       scrolling={fill ? undefined : "no"}
-      className="mt-5 block w-full border-0"
+      className="block w-full border-0 bg-surface"
       style={{ height: "70dvh" }}
     />
   );

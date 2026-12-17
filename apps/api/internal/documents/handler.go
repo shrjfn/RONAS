@@ -8,8 +8,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/ronas/api/internal/audit"
+	"github.com/ronas/api/internal/domain/roles"
+	"github.com/ronas/api/internal/model"
 	"github.com/ronas/api/internal/platform/authz"
 	"github.com/ronas/api/internal/platform/httpserver"
+	"gorm.io/gorm"
 )
 
 // PermVet is the permission that reads vetting documents.
@@ -44,6 +48,73 @@ func (h *Handler) Mount(r *gin.Engine) {
 	adm := r.Group("/api/v1/admin/therapists/:id/documents", httpserver.NoStore, vet)
 	adm.GET("", h.list)
 	adm.GET("/:docId", h.download)
+	adm.POST("", authz.RequirePermission(h.parse, h.perms, roles.OverridePermission), h.uploadFor)
+}
+
+// readFile reads the multipart "file" within MaxBytes, answering the error
+// itself when it cannot.
+func readFile(c *gin.Context) (string, []byte, bool) {
+	// The envelope may be a little larger than the file itself.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxBytes+64<<10)
+	fh, err := c.FormFile("file")
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			httpserver.WriteError(c, http.StatusRequestEntityTooLarge, "too_large")
+			return "", nil, false
+		}
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return "", nil, false
+	}
+	if fh.Size > MaxBytes {
+		httpserver.WriteError(c, http.StatusRequestEntityTooLarge, "too_large")
+		return "", nil, false
+	}
+	f, err := fh.Open()
+	if err != nil {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return "", nil, false
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, MaxBytes+1))
+	if err != nil {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return "", nil, false
+	}
+	return fh.Filename, data, true
+}
+
+// uploadFor: POST /api/v1/admin/therapists/:id/documents, the super admin
+// filing a document for a therapist past the per-therapist cap. Multipart:
+// kind, file, reason. The override audit row commits with the file.
+func (h *Handler) uploadFor(c *gin.Context) {
+	p, _ := authz.Current(c)
+	therapistID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return
+	}
+	name, data, ok := readFile(c)
+	if !ok {
+		return
+	}
+	reason, ok := audit.OverrideReason(c.PostForm("reason"))
+	if !ok {
+		httpserver.WriteError(c, http.StatusBadRequest, "reason_required")
+		return
+	}
+	kind := c.PostForm("kind")
+	doc, err := h.svc.UploadFor(c.Request.Context(), p.UserID, therapistID, kind, name, data,
+		func(tx *gorm.DB, row model.TherapistDocument) error {
+			detail := "document upload kind=" + row.Kind + "; reason: " + reason
+			return audit.AdminDetail(tx, p.UserID, audit.Override, therapistID, detail, h.svc.now().UTC())
+		})
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	audit.Recorded(c)
+	c.JSON(http.StatusCreated, gin.H{"ok": true, "document": doc})
 }
 
 func (h *Handler) mine(c *gin.Context) {
@@ -58,34 +129,11 @@ func (h *Handler) mine(c *gin.Context) {
 
 func (h *Handler) upload(c *gin.Context) {
 	p, _ := authz.Current(c)
-	// The envelope may be a little larger than the file itself.
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxBytes+64<<10)
-	fh, err := c.FormFile("file")
-	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			httpserver.WriteError(c, http.StatusRequestEntityTooLarge, "too_large")
-			return
-		}
-		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+	name, data, ok := readFile(c)
+	if !ok {
 		return
 	}
-	if fh.Size > MaxBytes {
-		httpserver.WriteError(c, http.StatusRequestEntityTooLarge, "too_large")
-		return
-	}
-	f, err := fh.Open()
-	if err != nil {
-		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
-		return
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, MaxBytes+1))
-	if err != nil {
-		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
-		return
-	}
-	doc, err := h.svc.Upload(c.Request.Context(), p.UserID, c.PostForm("kind"), fh.Filename, data)
+	doc, err := h.svc.Upload(c.Request.Context(), p.UserID, c.PostForm("kind"), name, data)
 	if err != nil {
 		h.fail(c, err)
 		return

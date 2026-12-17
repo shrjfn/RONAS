@@ -111,8 +111,20 @@ func (h *Handler) Mount(r *gin.Engine) {
 	adm.GET("/roles", need(permRolesManage), h.listRoles)
 	adm.POST("/roles", need(permRolesManage), h.createRole)
 	adm.PUT("/roles/:id", need(permRolesManage), h.updateRole)
+	adm.DELETE("/roles/:id", need(permRolesManage), h.deleteRole)
 	adm.POST("/users/:id/role", need(permRolesManage), h.assignUserRole)
 	adm.GET("/me/permissions", staff, h.myPermissions)
+
+	// Super admin override: skips the workflow rules, never the audit row.
+	override := need(roles.OverridePermission)
+	adm.POST("/therapists/:id/override", override, h.overrideVetting)
+	adm.POST("/sessions/:id/override", override, h.overrideSession)
+}
+
+// canOverride reports whether the caller is the super admin, read from the
+// database through the same checker the gates use.
+func (h *Handler) canOverride(c *gin.Context) bool {
+	return authz.Permitted(c, h.perms, roles.OverridePermission)
 }
 
 // canManageStaff reports whether the caller may create, change, or delete a
@@ -878,18 +890,62 @@ func (h *Handler) updateRole(c *gin.Context) {
 	case err != nil:
 		httpserver.Internal(c, "admin_failed")
 		return
-	case system:
+	case system && !h.canOverride(c):
 		httpserver.WriteError(c, http.StatusForbidden, "system_role")
 		return
 	}
 	if !h.withinGrant(c, current) || !h.withinGrant(c, in.Permissions) {
 		return
 	}
-	if err := h.svc.acl.UpdateRole(c.Request.Context(), id, in.Description, in.Permissions); err != nil {
+	if err := h.svc.acl.UpdateRole(c.Request.Context(), id, in.Description, in.Permissions, system); err != nil {
 		if errors.Is(err, acl.ErrSystemRole) {
 			httpserver.WriteError(c, http.StatusForbidden, "system_role")
 			return
 		}
+		httpserver.Internal(c, "admin_failed")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// deleteRole removes a custom role nobody holds. As with an edit, the caller
+// may remove only a role within their own grant.
+func (h *Handler) deleteRole(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+		return
+	}
+	if h.svc.acl == nil {
+		httpserver.WriteError(c, http.StatusBadRequest, "acl_not_configured")
+		return
+	}
+	system, current, err := h.svc.acl.RoleGrant(c.Request.Context(), id)
+	switch {
+	case errors.Is(err, acl.ErrNotFound):
+		httpserver.WriteError(c, http.StatusNotFound, "not_found")
+		return
+	case err != nil:
+		httpserver.Internal(c, "admin_failed")
+		return
+	case system:
+		httpserver.WriteError(c, http.StatusForbidden, "system_role")
+		return
+	}
+	if !h.withinGrant(c, current) {
+		return
+	}
+	switch err := h.svc.acl.DeleteRole(c.Request.Context(), id); {
+	case errors.Is(err, acl.ErrRoleInUse):
+		httpserver.WriteError(c, http.StatusConflict, "role_in_use")
+		return
+	case errors.Is(err, acl.ErrSystemRole):
+		httpserver.WriteError(c, http.StatusForbidden, "system_role")
+		return
+	case errors.Is(err, acl.ErrNotFound):
+		httpserver.WriteError(c, http.StatusNotFound, "not_found")
+		return
+	case err != nil:
 		httpserver.Internal(c, "admin_failed")
 		return
 	}

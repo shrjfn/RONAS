@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { AdminPageHeader } from "@/features/admin/components/admin-ui";
+import { AdminPageHeader, ArrowLink } from "@/features/admin/components/admin-ui";
 import { TherapistStatusPipeline } from "@/features/admin/components/therapist-status-pipeline";
 
 export default async function TherapistStatusPage() {
@@ -11,6 +11,11 @@ export default async function TherapistStatusPage() {
         eyebrow={t("statusEyebrow")}
         title={t("statusTitle")}
         description={t("statusDescription")}
+        actions={
+          <ArrowLink href="/admin/therapists" back>
+            {t("statusBackToRoster")}
+          </ArrowLink>
+        }
       />
       <TherapistStatusPipeline />
     </div>

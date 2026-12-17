@@ -3,10 +3,14 @@
 import { dateFormatter } from "@/lib/dates";
 import { useState, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { enumLabel } from "@/features/admin/enum-labels";
+import { ADMIN_ENUMS, enumLabel } from "@/features/admin/enum-labels";
 import { apiFetch } from "@/lib/api";
 import { EMPTY_PAGE, useLoader, type Page } from "@/lib/use-loader";
-import { IconCard, IconClose } from "@/components/icons";
+import { IconKey } from "@/components/icons";
+import { Notice, StatusPill, TableMessageRow, TableShell, Toolbar, type Tone } from "./admin-ui";
+import { Dialog } from "./dialog";
+import { OverrideReason, overrideError, reasonValid } from "./override-reason";
+import { useAdminGrant } from "../use-admin-grant";
 
 export type SessionItem = {
   id: string;
@@ -34,68 +38,385 @@ export type SessionItem = {
   videoRoomUrl?: string | null;
 };
 
+const PAGE_SIZE = 20;
+
+export function bookingTone(status: string): Tone {
+  if (status === "confirmed") return "success";
+  if (status === "completed") return "brand";
+  if (status.startsWith("cancelled")) return "danger";
+  return "warning";
+}
+
+export function paymentTone(status: string): Tone {
+  if (status === "paid" || status === "covered") return "success";
+  if (status === "refunded" || status === "disputed") return "danger";
+  return "warning";
+}
+
+type Mode = { kind: "view" | "edit" | "override" | "refund" | "cancel"; session: SessionItem };
+
 export function SessionsManager() {
   const t = useTranslations("Admin.sessions");
   const tAdmin = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const locale = useLocale();
-  const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" });
+  const { canOverride } = useAdminGrant();
+  const num = new Intl.NumberFormat(locale);
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
   const [page, setPage] = useState(1);
-
-  // Modal states
-  const [viewSession, setViewSession] = useState<SessionItem | null>(null);
-  const [editSession, setEditSession] = useState<SessionItem | null>(null);
-  const [refundTarget, setRefundTarget] = useState<SessionItem | null>(null);
-  const [refundReason, setRefundReason] = useState("");
-  const [cancelTarget, setCancelTarget] = useState<SessionItem | null>(null);
-  const [cancelReason, setCancelReason] = useState("");
-
-  // Edit form states
-  const [formStatus, setFormStatus] = useState("pending");
-  const [formPaymentStatus, setFormPaymentStatus] = useState("unpaid");
-  // The changes staff may make by hand (the API refuses any other): a session
-  // that has ended can be marked completed, and a bank transfer that arrived
-  // can be marked paid. Worked out when the dialog opens.
-  const [editOptions, setEditOptions] = useState<{ status: string[]; payment: string[] }>({
-    status: [],
-    payment: [],
-  });
-  const [saving, setSaving] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
 
   const loadSessions = useCallback(async (): Promise<Page<SessionItem>> => {
     try {
       const q = new URLSearchParams();
       q.set("page", page.toString());
-      q.set("limit", "20");
+      q.set("limit", String(PAGE_SIZE));
       if (query) q.set("query", query);
       if (statusFilter) q.set("status", statusFilter);
       if (paymentStatusFilter) q.set("paymentStatus", paymentStatusFilter);
       if (providerFilter) q.set("paymentProvider", providerFilter);
-
-      const res = await apiFetch<{ ok: boolean; sessions: SessionItem[]; total: number }>(
-        `/api/v1/admin/sessions?${q.toString()}`
-      );
-      if (res.ok && Array.isArray(res.sessions)) {
-        return { items: res.sessions, total: res.total ?? 0 };
-      }
-    } catch (err) {
-      console.error("fetch sessions error:", err);
+      const res = await apiFetch<{ sessions: SessionItem[]; total: number }>(`/api/v1/admin/sessions?${q.toString()}`);
+      if (res.ok && Array.isArray(res.sessions)) return { items: res.sessions, total: res.total ?? 0 };
+    } catch {
+      // An unreadable page shows as empty.
     }
     return EMPTY_PAGE;
   }, [page, query, statusFilter, paymentStatusFilter, providerFilter]);
   const {
     data: { items: sessions, total },
     loading,
-    reload: fetchSessions,
+    reload,
   } = useLoader(loadSessions, EMPTY_PAGE);
 
-  const errorText = (code: string | undefined) => {
+  const formatPrice = (cents: number, cur: string) => {
+    try {
+      return new Intl.NumberFormat(locale, { style: "currency", currency: cur }).format(cents / 100);
+    } catch {
+      return `${cents / 100} ${cur}`;
+    }
+  };
+  const formatDateTime = (iso: string) => {
+    try {
+      return dateFormatter(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  };
+
+  const done = (message: string) => {
+    setMode(null);
+    setFlash(message);
+    reload();
+  };
+
+  const filtered = Boolean(query || statusFilter || paymentStatusFilter || providerFilter);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="space-y-6">
+      {flash && (
+        <div role="status">
+          <Notice tone="success">{flash}</Notice>
+        </div>
+      )}
+
+      <TableShell
+        caption={t("title")}
+        toolbar={
+          <Toolbar
+            end={
+              filtered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setStatusFilter("");
+                    setPaymentStatusFilter("");
+                    setProviderFilter("");
+                    setPage(1);
+                  }}
+                  className="btn btn-secondary px-3 py-2 text-sm"
+                >
+                  {t("clearFilters")}
+                </button>
+              )
+            }
+          >
+            <label className="block w-full sm:w-64">
+              <span className="sr-only">{t("searchPlaceholder")}</span>
+              <input
+                type="search"
+                placeholder={t("searchPlaceholder")}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                className="input h-11"
+              />
+            </label>
+            <label className="block">
+              <span className="sr-only">{t("statusColumn")}</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="input h-11 w-auto"
+              >
+                <option value="">{t("allStatuses")}</option>
+                {ADMIN_ENUMS.bookingStatus.map((v) => (
+                  <option key={v} value={v}>
+                    {enumLabel(tAdmin, "bookingStatus", v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="sr-only">{t("paymentStatusLabel")}</span>
+              <select
+                value={paymentStatusFilter}
+                onChange={(e) => {
+                  setPaymentStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="input h-11 w-auto"
+              >
+                <option value="">{t("allPaymentStatuses")}</option>
+                {ADMIN_ENUMS.paymentStatus.map((v) => (
+                  <option key={v} value={v}>
+                    {enumLabel(tAdmin, "paymentStatus", v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="sr-only">{t("gatewayLabel")}</span>
+              <select
+                value={providerFilter}
+                onChange={(e) => {
+                  setProviderFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="input h-11 w-auto"
+              >
+                <option value="">{t("allGateways")}</option>
+                {(["stripe", "paypal", "manual"] as const).map((v) => (
+                  <option key={v} value={v}>
+                    {enumLabel(tAdmin, "paymentProvider", v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Toolbar>
+        }
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-mist">
+            <span>{t("totalCount", { count: total })}</span>
+            <div className="flex items-center gap-2">
+              <span>{t("pageOf", { page: num.format(page), pages: num.format(pages) })}</span>
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="btn btn-secondary px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {t("prevPage")}
+              </button>
+              <button
+                type="button"
+                disabled={page >= pages}
+                onClick={() => setPage((p) => p + 1)}
+                className="btn btn-secondary px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {t("nextPage")}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <thead>
+          <tr>
+            <th scope="col">{t("timeColumn")}</th>
+            <th scope="col">{t("clientColumn")}</th>
+            <th scope="col">{t("therapistColumn")}</th>
+            <th scope="col">{t("statusColumn")}</th>
+            <th scope="col">{t("paymentColumn")}</th>
+            <th scope="col" className="text-end">
+              {t("actionsColumn")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading && sessions.length === 0 ? (
+            <TableMessageRow colSpan={6} loading title={tCommon("loading")} />
+          ) : sessions.length === 0 ? (
+            <TableMessageRow colSpan={6} title={t("noSessionsFound")} body={filtered ? t("noSessionsFiltered") : undefined} />
+          ) : (
+            sessions.map((s) => (
+              <tr key={s.id}>
+                <td>
+                  <p className="font-medium text-ink">{formatDateTime(s.startsAt)}</p>
+                  <p className="text-xs text-mist">
+                    {t("durationFormat", { minutes: num.format(s.durationMin), format: enumLabel(tAdmin, "format", s.format) })}
+                  </p>
+                </td>
+                <td>
+                  <p className="font-medium text-ink">{s.clientName}</p>
+                  <p className="text-xs text-mist" dir="ltr">
+                    {s.clientEmail}
+                  </p>
+                </td>
+                <td>
+                  <p className="font-medium text-ink">{s.therapistName}</p>
+                  <p className="text-xs text-mist" dir="ltr">
+                    {s.therapistEmail}
+                  </p>
+                </td>
+                <td>
+                  <StatusPill tone={bookingTone(s.status)}>{enumLabel(tAdmin, "bookingStatus", s.status)}</StatusPill>
+                </td>
+                <td>
+                  <p className="font-semibold tabular-nums text-ink">{formatPrice(s.priceCents, s.currency)}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <StatusPill tone={paymentTone(s.paymentStatus)} dot={false}>
+                      {enumLabel(tAdmin, "paymentStatus", s.paymentStatus)}
+                    </StatusPill>
+                    <span className="text-xs text-mist">{enumLabel(tAdmin, "paymentProvider", s.paymentProvider)}</span>
+                  </p>
+                </td>
+                <td className="text-end">
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                    <RowAction onClick={() => setMode({ kind: "view", session: s })}>{t("view")}</RowAction>
+                    <RowAction onClick={() => setMode({ kind: "edit", session: s })}>{t("edit")}</RowAction>
+                    {s.paymentStatus === "paid" && (
+                      <RowAction tone="danger" onClick={() => setMode({ kind: "refund", session: s })}>
+                        {t("refundAction")}
+                      </RowAction>
+                    )}
+                    {!s.status.startsWith("cancelled") && (
+                      <RowAction onClick={() => setMode({ kind: "cancel", session: s })}>{t("cancelAction")}</RowAction>
+                    )}
+                    {canOverride && (
+                      <RowAction tone="override" onClick={() => setMode({ kind: "override", session: s })}>
+                        <IconKey size={14} />
+                        <span className="sr-only sm:not-sr-only">{t("override")}</span>
+                      </RowAction>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </TableShell>
+
+      {mode?.kind === "view" && (
+        <Dialog title={t("sessionDetails")} onClose={() => setMode(null)} size="lg"
+          footer={
+            <button type="button" onClick={() => setMode(null)} className="btn btn-secondary px-4 py-2 text-sm">
+              {tCommon("close")}
+            </button>
+          }
+        >
+          <dl className="divide-y divide-line text-sm">
+            {[
+              [t("orderColumn"), <span key="id" className="font-mono text-xs" dir="ltr">{mode.session.id}</span>],
+              [t("clientColumn"), `${mode.session.clientName} · ${mode.session.clientEmail}`],
+              [t("therapistColumn"), `${mode.session.therapistName} · ${mode.session.therapistEmail}`],
+              [t("timeColumn"), formatDateTime(mode.session.startsAt)],
+              [t("statusColumn"), enumLabel(tAdmin, "bookingStatus", mode.session.status)],
+              [t("priceLabel"), formatPrice(mode.session.priceCents, mode.session.currency)],
+              [t("platformFee"), formatPrice(mode.session.platformFeeCents, mode.session.currency)],
+              [t("therapistShare"), formatPrice(mode.session.therapistPayoutCents, mode.session.currency)],
+              [t("paymentStatusLabel"), enumLabel(tAdmin, "paymentStatus", mode.session.paymentStatus)],
+              [t("payoutLabel"), enumLabel(tAdmin, "payoutState", mode.session.payoutState)],
+              [t("gatewayLabel"), enumLabel(tAdmin, "paymentProvider", mode.session.paymentProvider)],
+              ...(mode.session.stripePaymentIntentId
+                ? [[t("paymentReference"), <span key="pi" className="font-mono text-xs" dir="ltr">{mode.session.stripePaymentIntentId}</span>]]
+                : []),
+            ].map(([label, value], i) => (
+              <div key={i} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2.5">
+                <dt className="text-mist">{label}</dt>
+                <dd className="font-medium text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
+      )}
+
+      {mode?.kind === "edit" && (
+        <EditDialog session={mode.session} onClose={() => setMode(null)} onDone={() => done(t("savedNotice"))} />
+      )}
+      {mode?.kind === "override" && (
+        <OverrideDialog session={mode.session} onClose={() => setMode(null)} onDone={() => done(t("overrideNotice"))} />
+      )}
+      {mode?.kind === "refund" && (
+        <ReasonActionDialog
+          session={mode.session}
+          path="refund"
+          title={t("refundStripeTitle")}
+          body={t("refundStripeWarning", {
+            amount: formatPrice(mode.session.priceCents, mode.session.currency),
+            client: mode.session.clientName,
+          })}
+          label={t("refundReason")}
+          placeholder={t("refundReasonPlaceholder")}
+          confirm={t("confirmRefundAction")}
+          busyLabel={t("processingRefund")}
+          danger
+          onClose={() => setMode(null)}
+          onDone={() => done(t("refundNotice"))}
+        />
+      )}
+      {mode?.kind === "cancel" && (
+        <ReasonActionDialog
+          session={mode.session}
+          path="cancel"
+          title={t("cancelSessionTitle")}
+          body={t("cancelSessionBody")}
+          label={t("cancelReason")}
+          placeholder={t("cancelReasonPlaceholder")}
+          confirm={t("confirmCancelAction")}
+          busyLabel={tCommon("saving")}
+          onClose={() => setMode(null)}
+          onDone={() => done(t("cancelNotice"))}
+        />
+      )}
+    </div>
+  );
+}
+
+function RowAction({
+  onClick,
+  tone = "default",
+  children,
+}: {
+  onClick: () => void;
+  tone?: "default" | "danger" | "override";
+  children: React.ReactNode;
+}) {
+  const color = { default: "text-ink", danger: "text-danger-ink", override: "text-brand-deep" }[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex min-h-11 items-center gap-1 rounded-btn px-2.5 text-xs font-semibold transition-colors hover:bg-canvas ${color}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function useErrorText() {
+  const t = useTranslations("Admin.sessions");
+  return (code: string | undefined) => {
     switch (code) {
       case "not_found":
         return t("errorNotFound");
@@ -115,586 +436,295 @@ export function SessionsManager() {
         return t("errorGeneric");
     }
   };
+}
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editSession) return;
-    setSaving(true);
-    setActionError(null);
+/** The changes any staff member may make by hand (D-02), worked out when it opens. */
+function EditDialog({ session, onClose, onDone }: { session: SessionItem; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("Admin.sessions");
+  const tAdmin = useTranslations("Admin");
+  const tCommon = useTranslations("Common");
+  const errorText = useErrorText();
+  const [now] = useState(() => Date.now());
+  const ended = Date.parse(session.startsAt) + session.durationMin * 60_000 <= now;
+  const upcoming = Date.parse(session.startsAt) > now && (session.status === "pending" || session.status === "confirmed");
+  const options = {
+    status: session.status === "confirmed" && ended ? [session.status, "completed"] : [session.status],
+    payment:
+      session.paymentStatus === "unpaid" &&
+      session.paymentProvider === "manual" &&
+      (session.status === "confirmed" || session.status === "completed")
+        ? [session.paymentStatus, "paid"]
+        : [session.paymentStatus],
+    format: upcoming ? [...ADMIN_ENUMS.format] : [session.format],
+  };
+  const nothing = options.status.length + options.payment.length + options.format.length === 3;
+  const [status, setStatus] = useState(session.status);
+  const [payment, setPayment] = useState(session.paymentStatus);
+  const [format, setFormat] = useState(session.format);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
     try {
-      const res = await apiFetch<{ ok: boolean; error?: string }>(
-        `/api/v1/admin/sessions/${editSession.id}`,
-        {
-          method: "PATCH",
-          json: {
-            status: formStatus,
-            paymentStatus: formPaymentStatus,
-          },
-        }
-      );
-      if (res.ok) {
-        setEditSession(null);
-        fetchSessions();
-      } else {
-        setActionError(errorText(res.error));
-      }
+      const res = await apiFetch(`/api/v1/admin/sessions/${session.id}`, {
+        method: "PATCH",
+        json: { status, paymentStatus: payment, format },
+      });
+      if (res.ok) onDone();
+      else setError(errorText(res.error));
     } catch {
-      setActionError(t("errorNetwork"));
+      setError(t("errorNetwork"));
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
 
-  const handleCancel = async () => {
-    if (!cancelTarget) return;
-    setSaving(true);
-    setActionError(null);
-    try {
-      const res = await apiFetch<{ ok: boolean; error?: string }>(
-        `/api/v1/admin/sessions/${cancelTarget.id}/cancel`,
-        {
-          method: "POST",
-          json: { reason: cancelReason },
-        }
-      );
-      if (res.ok) {
-        setCancelTarget(null);
-        setCancelReason("");
-        setActionError(null);
-        fetchSessions();
-      } else {
-        setActionError(errorText(res.error));
+  const select = (id: string, label: string, value: string, set: (v: string) => void, values: string[], group: "bookingStatus" | "paymentStatus" | "format") => (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-ink">
+        {label}
+      </label>
+      <select id={id} value={value} disabled={values.length < 2} onChange={(e) => set(e.target.value)} className="input mt-1.5">
+        {values.map((v) => (
+          <option key={v} value={v}>
+            {enumLabel(tAdmin, group, v)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  return (
+    <Dialog
+      title={t("editSession")}
+      description={t("editIntro")}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-secondary px-4 py-2 text-sm">
+            {tCommon("cancel")}
+          </button>
+          <button type="submit" form="edit-session" disabled={busy || nothing} className="btn btn-primary px-4 py-2 text-sm disabled:opacity-50">
+            {busy ? tCommon("saving") : t("save")}
+          </button>
+        </>
       }
+    >
+      <form id="edit-session" onSubmit={submit} className="space-y-4">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+        {select("edit-status", t("statusColumn"), status, setStatus, options.status, "bookingStatus")}
+        {select("edit-payment", t("paymentStatusLabel"), payment, setPayment, options.payment, "paymentStatus")}
+        {select("edit-format", t("formatLabel"), format, setFormat, options.format, "format")}
+        {nothing && <Notice tone="info">{t("editNothing")}</Notice>}
+      </form>
+    </Dialog>
+  );
+}
+
+/** The super admin's override: any stored state, with a reason, logged. */
+function OverrideDialog({ session, onClose, onDone }: { session: SessionItem; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("Admin.sessions");
+  const tOverride = useTranslations("Admin.override");
+  const tAdmin = useTranslations("Admin");
+  const tCommon = useTranslations("Common");
+  const [values, setValues] = useState({
+    status: session.status,
+    paymentStatus: session.paymentStatus,
+    payoutState: session.payoutState,
+    format: session.format,
+  });
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const changed =
+    values.status !== session.status ||
+    values.paymentStatus !== session.paymentStatus ||
+    values.payoutState !== session.payoutState ||
+    values.format !== session.format;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!reasonValid(reason)) {
+      setError(tOverride("errors.reason"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/v1/admin/sessions/${session.id}/override`, {
+        method: "POST",
+        json: { ...values, reason: reason.trim() },
+      });
+      if (res.ok) onDone();
+      else setError(tOverride(`errors.${overrideError(res.error)}`));
     } catch {
-      setActionError(t("errorNetwork"));
+      setError(tOverride("errors.generic"));
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
 
-  const handleRefund = async () => {
-    if (!refundTarget) return;
-    setSaving(true);
-    setActionError(null);
-    try {
-      const res = await apiFetch<{ ok: boolean; error?: string }>(
-        `/api/v1/admin/sessions/${refundTarget.id}/refund`,
-        {
-          method: "POST",
-          json: { reason: refundReason },
-        }
-      );
-      if (res.ok) {
-        setRefundTarget(null);
-        setRefundReason("");
-        setActionError(null);
-        fetchSessions();
-      } else {
-        setActionError(errorText(res.error));
+  const fields = [
+    { key: "status", label: t("statusColumn"), group: "bookingStatus" },
+    { key: "paymentStatus", label: t("paymentStatusLabel"), group: "paymentStatus" },
+    { key: "payoutState", label: t("payoutLabel"), group: "payoutState" },
+    { key: "format", label: t("formatLabel"), group: "format" },
+  ] as const;
+
+  return (
+    <Dialog
+      title={tOverride("sessionTitle")}
+      description={tOverride("sessionIntro")}
+      size="lg"
+      tone="danger"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-secondary px-4 py-2 text-sm">
+            {tCommon("cancel")}
+          </button>
+          <button
+            type="submit"
+            form="session-override"
+            disabled={busy || !changed || !reasonValid(reason)}
+            className="btn btn-primary px-4 py-2 text-sm disabled:opacity-50"
+          >
+            {busy ? tCommon("saving") : tOverride("apply")}
+          </button>
+        </>
       }
+    >
+      <form id="session-override" onSubmit={submit} className="space-y-5">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((f) => (
+            <div key={f.key}>
+              <label htmlFor={`ov-${f.key}`} className="block text-sm font-semibold text-ink">
+                {f.label}
+              </label>
+              <select
+                id={`ov-${f.key}`}
+                value={values[f.key]}
+                onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                className="input mt-1.5"
+              >
+                {ADMIN_ENUMS[f.group].map((v) => (
+                  <option key={v} value={v}>
+                    {enumLabel(tAdmin, f.group, v)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+        <Notice tone="info">{tOverride("sessionSideEffects")}</Notice>
+        <OverrideReason id="session-override-reason" value={reason} onChange={setReason} />
+      </form>
+    </Dialog>
+  );
+}
+
+/** Refund or cancel: one optional reason, one confirmation. */
+function ReasonActionDialog({
+  session,
+  path,
+  title,
+  body,
+  label,
+  placeholder,
+  confirm,
+  busyLabel,
+  danger = false,
+  onClose,
+  onDone,
+}: {
+  session: SessionItem;
+  path: "refund" | "cancel";
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  confirm: string;
+  busyLabel: string;
+  danger?: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations("Admin.sessions");
+  const tCommon = useTranslations("Common");
+  const errorText = useErrorText();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/v1/admin/sessions/${session.id}/${path}`, { method: "POST", json: { reason } });
+      if (res.ok) onDone();
+      else setError(errorText(res.error));
     } catch {
-      setActionError(t("errorNetwork"));
+      setError(t("errorNetwork"));
     } finally {
-      setSaving(false);
-    }
-  };
-
-  const formatPrice = (cents: number, cur: string) => {
-    try {
-      return new Intl.NumberFormat(locale, { style: "currency", currency: cur }).format(cents / 100);
-    } catch {
-      return `${cents / 100} ${cur}`;
-    }
-  };
-
-  const formatDateTime = (iso: string) => {
-    try {
-      return dateFormatter(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
-    } catch {
-      return iso;
+      setBusy(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            type="search"
-            placeholder={t("searchPlaceholder")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="input w-64 text-sm"
-          />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input w-36 text-sm"
-          >
-            <option value="">{t("allStatuses")}</option>
-            <option value="pending">{t("statusPending")}</option>
-            <option value="confirmed">{t("statusConfirmed")}</option>
-            <option value="completed">{t("statusCompleted")}</option>
-            <option value="cancelled_by_client">{t("statusCancelledClient")}</option>
-            <option value="cancelled_by_therapist">{t("statusCancelledTherapist")}</option>
-            <option value="cancelled_by_admin">{t("statusCancelledAdmin")}</option>
-          </select>
-          <select
-            value={paymentStatusFilter}
-            onChange={(e) => setPaymentStatusFilter(e.target.value)}
-            className="input w-36 text-sm"
-          >
-            <option value="">{t("allPaymentStatuses")}</option>
-            <option value="unpaid">{t("paymentUnpaid")}</option>
-            <option value="paid">{t("paymentPaid")}</option>
-            <option value="covered">{t("paymentCovered")}</option>
-            <option value="refunded">{t("paymentRefunded")}</option>
-            <option value="disputed">{enumLabel(tAdmin, "paymentStatus", "disputed")}</option>
-          </select>
-          <select
-            value={providerFilter}
-            onChange={(e) => setProviderFilter(e.target.value)}
-            className="input w-32 text-sm"
-          >
-            <option value="">{t("allGateways")}</option>
-            <option value="stripe">{enumLabel(tAdmin, "paymentProvider", "stripe")}</option>
-            <option value="paypal">{enumLabel(tAdmin, "paymentProvider", "paypal")}</option>
-            <option value="manual">{enumLabel(tAdmin, "paymentProvider", "manual")}</option>
-          </select>
-          <button
-            onClick={() => fetchSessions()}
-            className="btn btn-secondary text-sm"
-          >
-            {tCommon("refresh")}
+    <Dialog
+      title={title}
+      description={body}
+      tone={danger ? "danger" : "default"}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn btn-secondary px-4 py-2 text-sm">
+            {tCommon("cancel")}
           </button>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy}
+            className={`btn px-4 py-2 text-sm disabled:opacity-50 ${danger ? "btn-danger" : "btn-primary"}`}
+          >
+            {busy ? busyLabel : confirm}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+        <div>
+          <label htmlFor={`${path}-reason`} className="block text-sm font-semibold text-ink">
+            {label}
+          </label>
+          <input
+            id={`${path}-reason`}
+            type="text"
+            placeholder={placeholder}
+            value={reason}
+            maxLength={500}
+            onChange={(e) => setReason(e.target.value)}
+            className="input mt-1.5"
+          />
         </div>
       </div>
-
-      {/* Orders & Sessions Table */}
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm">
-            <thead className="bg-canvas border-b border-line text-mist font-medium text-xs">
-              <tr>
-                <th className="p-3 text-start">{t("orderColumn")}</th>
-                <th className="p-3 text-start">{t("clientColumn")}</th>
-                <th className="p-3 text-start">{t("therapistColumn")}</th>
-                <th className="p-3 text-start">{t("timeColumn")}</th>
-                <th className="p-3 text-start">{t("statusColumn")}</th>
-                <th className="p-3 text-start">{t("paymentColumn")}</th>
-                <th className="p-3 text-end">{t("actionsColumn")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-mist">
-                    {tCommon("loading")}
-                  </td>
-                </tr>
-              ) : !sessions || sessions.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-mist">
-                    {t("noSessionsFound")}
-                  </td>
-                </tr>
-              ) : (
-                (sessions || []).map((s) => (
-                  <tr key={s.id} className="hover:bg-brand-wash/50 transition-colors">
-                    <td className="p-3">
-                      <div className="font-mono text-xs text-ink">{s.id.slice(0, 8)}...</div>
-                      <div className="text-xs text-mist">{formatDateTime(s.createdAt)}</div>
-                    </td>
-                    <td className="p-3">
-                      <div className="font-medium text-ink">{s.clientName}</div>
-                      <div className="text-xs text-mist">{s.clientEmail}</div>
-                    </td>
-                    <td className="p-3">
-                      <div className="font-medium text-ink">{s.therapistName}</div>
-                      <div className="text-xs text-mist">{s.therapistEmail}</div>
-                    </td>
-                    <td className="p-3">
-                      <div className="font-medium text-ink">{formatDateTime(s.startsAt)}</div>
-                      <div className="text-xs text-mist">
-                        {minutes.format(s.durationMin)} ({enumLabel(tAdmin, "format", s.format)})
-                      </div>
-                    </td>
-                    <td className="p-3">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${
-                          s.status === "confirmed"
-                            ? "bg-brand-wash text-success-ink border-line"
-                            : s.status === "completed"
-                            ? "bg-brand-tint text-ink border-line"
-                            : s.status.startsWith("cancelled")
-                            ? "bg-danger-wash text-danger-ink border-line"
-                            : "bg-canvas text-warning-ink border-line"
-                        }`}
-                      >
-                        {enumLabel(tAdmin, "bookingStatus", s.status)}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <div className="font-semibold text-ink">
-                        {formatPrice(s.priceCents, s.currency)}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-mist">
-                        <span
-                          className={`font-medium ${
-                            s.paymentStatus === "paid"
-                              ? "text-success-ink"
-                              : s.paymentStatus === "refunded" || s.paymentStatus === "disputed"
-                              ? "text-danger-ink"
-                              : "text-warning-ink"
-                          }`}
-                        >
-                          {enumLabel(tAdmin, "paymentStatus", s.paymentStatus)}
-                        </span>
-                        <span>•</span>
-                        <span>{enumLabel(tAdmin, "paymentProvider", s.paymentProvider)}</span>
-                      </div>
-                    </td>
-                    <td className="p-3 text-end">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          onClick={() => setViewSession(s)}
-                          className="text-xs font-semibold text-brand-deep hover:underline"
-                        >
-                          {t("view")}
-                        </button>
-                        <button
-                          onClick={() => {
-                            const ended = Date.parse(s.startsAt) + s.durationMin * 60_000 <= Date.now();
-                            setEditSession(s);
-                            setFormStatus(s.status);
-                            setFormPaymentStatus(s.paymentStatus);
-                            setEditOptions({
-                              status: s.status === "confirmed" && ended ? [s.status, "completed"] : [s.status],
-                              payment:
-                                s.paymentStatus === "unpaid" &&
-                                s.paymentProvider === "manual" &&
-                                (s.status === "confirmed" || s.status === "completed")
-                                  ? [s.paymentStatus, "paid"]
-                                  : [s.paymentStatus],
-                            });
-                            setActionError(null);
-                          }}
-                          className="text-xs font-semibold text-ink hover:underline"
-                        >
-                          {t("edit")}
-                        </button>
-                        {s.paymentStatus === "paid" && (
-                          <button
-                            onClick={() => {
-                              setRefundTarget(s);
-                              setRefundReason("");
-                              setActionError(null);
-                            }}
-                            className="text-xs font-bold text-danger-ink hover:underline flex items-center gap-1"
-                          >
-                            <IconCard size={12} />
-                            {t("refundAction")}
-                          </button>
-                        )}
-                        {!s.status.startsWith("cancelled") && (
-                          <button
-                            onClick={() => {
-                              setCancelTarget(s);
-                              setCancelReason("");
-                              setActionError(null);
-                            }}
-                            className="text-xs font-semibold text-mist hover:text-ink hover:underline"
-                          >
-                            {t("cancelAction")}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Total & Pagination */}
-        <div className="flex items-center justify-between p-4 border-t border-line text-xs text-mist">
-          <span>{t("totalCount", { count: total })}</span>
-          <div className="flex gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="btn btn-secondary text-xs px-2.5 py-1"
-            >
-              {t("prevPage")}
-            </button>
-            <button
-              disabled={sessions.length < 20}
-              onClick={() => setPage((p) => p + 1)}
-              className="btn btn-secondary text-xs px-2.5 py-1"
-            >
-              {t("nextPage")}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* View Detail Modal */}
-      {viewSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-lg p-6 bg-white relative">
-            <button
-              onClick={() => setViewSession(null)}
-              className="absolute top-4 end-4 text-mist hover:text-ink"
-            >
-              <IconClose size={20} />
-            </button>
-            <h2 className="display text-xl font-bold mb-4">{t("sessionDetails")}</h2>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("orderColumn")}:</span>
-                <span className="font-mono text-xs">{viewSession.id}</span>
-              </div>
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("clientColumn")}:</span>
-                <span className="font-medium">{viewSession.clientName} ({viewSession.clientEmail})</span>
-              </div>
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("therapistColumn")}:</span>
-                <span className="font-medium">{viewSession.therapistName} ({viewSession.therapistEmail})</span>
-              </div>
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("timeColumn")}:</span>
-                <span>{formatDateTime(viewSession.startsAt)} ({minutes.format(viewSession.durationMin)})</span>
-              </div>
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("priceLabel")}:</span>
-                <span className="font-semibold">{formatPrice(viewSession.priceCents, viewSession.currency)}</span>
-              </div>
-              <div className="flex justify-between border-b border-line pb-2">
-                <span className="text-mist">{t("feeBreakdown")}:</span>
-                <span className="text-xs">
-                  Platform: {formatPrice(viewSession.platformFeeCents, viewSession.currency)} | Payout: {formatPrice(viewSession.therapistPayoutCents, viewSession.currency)}
-                </span>
-              </div>
-              {viewSession.stripePaymentIntentId && (
-                <div className="flex justify-between border-b border-line pb-2">
-                  <span className="text-mist">Stripe Intent:</span>
-                  <span className="font-mono text-xs">{viewSession.stripePaymentIntentId}</span>
-                </div>
-              )}
-              {viewSession.videoRoomUrl && (
-                <div className="flex justify-between border-b border-line pb-2">
-                  <span className="text-mist">Video Room:</span>
-                  <a
-                    href={viewSession.videoRoomUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-brand-deep hover:underline"
-                  >
-                    Open Daily Room
-                  </a>
-                </div>
-              )}
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={() => setViewSession(null)}
-                className="btn btn-secondary text-sm"
-              >
-                {tCommon("close")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Modal */}
-      {editSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-md p-6 bg-white relative">
-            <button
-              onClick={() => setEditSession(null)}
-              className="absolute top-4 end-4 text-mist hover:text-ink"
-            >
-              <IconClose size={20} />
-            </button>
-            <h2 className="display text-xl font-bold mb-4">{t("editSession")}</h2>
-            {actionError && (
-              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
-                {actionError}
-              </div>
-            )}
-            <form onSubmit={handleUpdate} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1">{t("statusColumn")}</label>
-                <select
-                  value={formStatus}
-                  onChange={(e) => setFormStatus(e.target.value)}
-                  className="input w-full text-sm font-semibold"
-                >
-                  {editOptions.status.map((v) => (
-                    <option key={v} value={v}>
-                      {enumLabel(tAdmin, "bookingStatus", v)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">{t("paymentStatusLabel")}</label>
-                <select
-                  value={formPaymentStatus}
-                  onChange={(e) => setFormPaymentStatus(e.target.value)}
-                  className="input w-full text-sm font-semibold"
-                >
-                  {editOptions.payment.map((v) => (
-                    <option key={v} value={v}>
-                      {enumLabel(tAdmin, "paymentStatus", v)}
-                    </option>
-                  ))}
-                </select>
-                {editOptions.status.length + editOptions.payment.length === 2 && (
-                  <p className="mt-2 text-xs text-mist">{t("editNothing")}</p>
-                )}
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditSession(null)}
-                  className="btn btn-secondary text-sm"
-                >
-                  {tCommon("cancel")}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="btn btn-primary text-sm"
-                >
-                  {saving ? tCommon("saving") : t("save")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Stripe Return / Refund Confirmation Modal */}
-      {refundTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-md p-6 bg-white relative">
-            <button
-              onClick={() => {
-                setRefundTarget(null);
-                setActionError(null);
-              }}
-              className="absolute top-4 end-4 text-mist hover:text-ink"
-            >
-              <IconClose size={20} />
-            </button>
-            <h2 className="display text-xl font-bold text-danger-ink mb-2">
-              {t("refundStripeTitle")}
-            </h2>
-            {actionError && (
-              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs">
-                {actionError}
-              </div>
-            )}
-            <p className="text-xs text-ink/80 mb-4">
-              {t("refundStripeWarning", {
-                amount: formatPrice(refundTarget.priceCents, refundTarget.currency),
-                client: refundTarget.clientName,
-              })}
-            </p>
-            <div className="p-3 mb-4 rounded border border-line bg-canvas text-xs font-mono text-mist">
-              PaymentIntent: {refundTarget.stripePaymentIntentId || "—"}
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs font-semibold mb-1">{t("refundReason")}</label>
-              <input
-                type="text"
-                placeholder={t("refundReasonPlaceholder")}
-                value={refundReason}
-                onChange={(e) => setRefundReason(e.target.value)}
-                className="input w-full text-sm"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setRefundTarget(null);
-                  setActionError(null);
-                }}
-                className="btn btn-secondary text-sm"
-              >
-                {tCommon("cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleRefund}
-                className="btn btn-danger text-sm"
-              >
-                {saving ? t("processingRefund") : t("confirmRefundAction")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Cancel Confirmation Modal */}
-      {cancelTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-sm p-6 bg-white text-center relative">
-            <button
-              onClick={() => {
-                setCancelTarget(null);
-                setActionError(null);
-              }}
-              className="absolute top-4 end-4 text-mist hover:text-ink"
-            >
-              <IconClose size={20} />
-            </button>
-            <h3 className="display text-lg font-bold text-ink mb-2">
-              {t("cancelSessionTitle")}
-            </h3>
-            {actionError && (
-              <div className="p-3 mb-4 rounded border border-danger bg-danger-wash text-danger-ink text-xs text-start">
-                {actionError}
-              </div>
-            )}
-            <p className="text-xs text-mist mb-4">
-              {t("cancelSessionBody")}
-            </p>
-            <input
-              type="text"
-              placeholder={t("cancelReasonPlaceholder")}
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              className="input w-full text-sm mb-4"
-            />
-            <div className="flex justify-center gap-3">
-              <button
-                onClick={() => {
-                  setCancelTarget(null);
-                  setActionError(null);
-                }}
-                className="btn btn-secondary text-sm"
-              >
-                {tCommon("cancel")}
-              </button>
-              <button
-                onClick={handleCancel}
-                disabled={saving}
-                className="btn btn-primary text-sm"
-              >
-                {saving ? tCommon("saving") : t("confirmCancelAction")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    </Dialog>
   );
 }

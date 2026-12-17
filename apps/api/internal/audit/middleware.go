@@ -16,7 +16,15 @@ import (
 // adminPrefix is the route space whose changes are recorded.
 const adminPrefix = "/api/v1/admin/"
 
-const alwaysKey = "audit.always"
+const (
+	alwaysKey   = "audit.always"
+	recordedKey = "audit.recorded"
+)
+
+// Recorded marks a request whose handler wrote its own, more specific audit
+// row in the same transaction as the change (an override), so the generic
+// mutation row is not written twice.
+func Recorded(c *gin.Context) { c.Set(recordedKey, true) }
 
 // Always marks the request for an audit row even though it answers an error:
 // a handler calls it when a side effect (money moved) happened before the
@@ -40,7 +48,8 @@ func Mutations(db *gorm.DB, log *slog.Logger, now func() time.Time) gin.HandlerF
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
 			return
 		}
-		if !strings.HasPrefix(route, adminPrefix) || (c.Writer.Status() >= http.StatusBadRequest && !c.GetBool(alwaysKey)) {
+		if !strings.HasPrefix(route, adminPrefix) || c.GetBool(recordedKey) ||
+			(c.Writer.Status() >= http.StatusBadRequest && !c.GetBool(alwaysKey)) {
 			return
 		}
 		p, ok := authz.Current(c)

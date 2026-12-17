@@ -49,7 +49,8 @@ type Entry struct {
 
 // list returns the newest rows of both logs first: reads of client records
 // (audit_logs) and staff actions (admin_actions). ?before=<RFC3339> pages
-// back, ?actor=<id> and ?subject=<id> narrow the list.
+// back, ?actor=<id>, ?subject=<id> and ?action=<one of the actions> narrow
+// the list.
 func (h *Handler) list(c *gin.Context) {
 	where := []string{"TRUE"}
 	args := []any{}
@@ -79,6 +80,16 @@ func (h *Handler) list(c *gin.Context) {
 		}
 		where = append(where, "(a.subject_id = ? OR a.subject_client_id = ?)")
 		args = append(args, id, id)
+	}
+	if v := c.Query("action"); v != "" {
+		switch v {
+		case Override, Mutation, DocumentRead, MessagesRead, ProgressView:
+		default:
+			httpserver.WriteError(c, http.StatusBadRequest, "invalid")
+			return
+		}
+		where = append(where, "a.action = ?")
+		args = append(args, v)
 	}
 	args = append(args, PageSize)
 	entries := []Entry{}

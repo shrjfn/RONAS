@@ -868,7 +868,13 @@
         "void": "Void"
       },
       "void": "Void",
-      "empty": "No gift codes issued yet."
+      "empty": "No gift codes issued yet.",
+      "issueHeading": "Issue a gift code",
+      "codeColumn": "Code",
+      "balanceColumn": "Balance",
+      "recipientColumn": "For",
+      "statusColumn": "Status",
+      "actionsColumn": "Actions"
     },
     "docs": {
       "heading": "Docs & previews",
@@ -883,10 +889,55 @@
       "tabArchitecture": "Architecture & Refactor",
       "tabProduct": "Product & Business",
       "tabRules": "Design & Safety Rules",
-      "tabInteractive": "Living Specs & Tools"
+      "tabInteractive": "Living Specs & Tools",
+      "backToHub": "All documents",
+      "tabsLabel": "Document categories",
+      "embedsLabel": "Choose a document",
+      "locationLabel": "Location",
+      "sourceLabel": "Source",
+      "cards": {
+        "apiContract": {
+          "title": "API contract",
+          "body": "Every endpoint of the Go API: request limits, response shapes, permission gates, and error codes."
+        },
+        "roadmap": {
+          "title": "Refactor roadmap",
+          "body": "Architecture decisions and the parity rules followed in the move to Go and PostgreSQL."
+        },
+        "progress": {
+          "title": "Progress and smoke tests",
+          "body": "What each phase changed, and the result of every recorded smoke test."
+        },
+        "migrations": {
+          "title": "Database migrations",
+          "body": "Versioned schema changes, applied in order in one transaction. A shipped migration is never edited."
+        },
+        "prd": {
+          "title": "Product requirements (PRD)",
+          "body": "Who the platform is for, therapist matching, time-zone-native scheduling, encrypted video sessions, and pricing."
+        },
+        "businessPlan": {
+          "title": "Business plan",
+          "body": "The business model, the therapist's share and the platform fee, and the subscription plans."
+        },
+        "designReport": {
+          "title": "Product design report",
+          "body": "A narrative summary of the product and its privacy choices. Its colour section is out of date; the design system lives in globals.css."
+        },
+        "rules": {
+          "title": "Design rules",
+          "body": "The hard UI rules and the checks that enforce them: tokens, right-to-left layout, accessibility, and safety."
+        },
+        "skills": {
+          "title": "Building a screen",
+          "body": "How a screen is built here: server and client components, message catalogs, and design tokens."
+        }
+      }
     },
     "marketing": {
-      "heading": "Marketing templates"
+      "heading": "Marketing templates",
+      "eyebrow": "Marketing",
+      "description": "Social post templates, ready to adapt and share."
     },
     "users": {
       "eyebrow": "Accounts",
@@ -933,7 +984,29 @@
       "no": "No",
       "confirmDeleteTitle": "Deactivate Account?",
       "confirmDeleteBody": "Are you sure you want to deactivate this account? This action cannot be undone.",
-      "confirmDeleteAction": "Confirm Deletion"
+      "confirmDeleteAction": "Confirm Deletion",
+      "clearFilters": "Clear filters",
+      "pageOf": "Page {page} of {pages}",
+      "noUsersFiltered": "Try clearing a filter or searching for something else.",
+      "createdNotice": "Account created.",
+      "savedNotice": "Account updated.",
+      "deletedNotice": "Account erased. Bookings, payments, and the audit log are kept.",
+      "createIntro": "A new account can sign in straight away with the password you set here.",
+      "editIntro": "Changing the email or the verified mark signs this account out everywhere.",
+      "eraseTitle": "Erase this account?",
+      "eraseBody": "Their name, email, phone, and personal records are removed for good. Bookings, payments, and the audit log stay. This cannot be undone.",
+      "eraseAction": "Erase account",
+      "errors": {
+        "emailTaken": "Another account already uses this email.",
+        "invalid": "Some details are not valid. Check the fields and try again.",
+        "notFound": "This account no longer exists. Refresh the list.",
+        "protected": "The super admin account cannot be changed here.",
+        "upcoming": "This account has upcoming sessions. Cancel them first, then erase it.",
+        "forbidden": "You don't have permission to make this change.",
+        "beyondGrant": "This role gives access you don't hold yourself, so you can't assign it.",
+        "network": "We couldn't reach the server. Check your connection and try again.",
+        "generic": "That didn't work. Nothing was changed; try again."
+      }
     },
     "therapists": {
       "eyebrow": "Clinical Directory",
@@ -1009,7 +1082,32 @@
       "historyLicenceChanged": "Licence changed — vetting restarted",
       "decidedHeading": "Approved or rejected",
       "chooseCountry": "Choose a country",
-      "licenseSchedulingHeading": "Licence & scheduling"
+      "licenseSchedulingHeading": "Licence & scheduling",
+      "clearFilters": "Clear filters",
+      "pageOf": "Page {page} of {pages}",
+      "noTherapistsFiltered": "Try clearing a filter or searching for something else.",
+      "createdNotice": "Therapist added. Their vetting starts as pending.",
+      "savedNotice": "Therapist profile updated.",
+      "createIntro": "Creates the therapist's account and profile. They start as pending and appear to clients only after vetting.",
+      "editIntro": "Changes to the public profile, licence, schedule, and rate.",
+      "sectionAccount": "Account",
+      "sectionProfile": "Public profile",
+      "sectionProfileHelp": "What clients read. Fill in both languages where you can.",
+      "sectionFocus": "Specialties and languages",
+      "sectionRate": "Rate and payouts",
+      "licenceResetNotice": "Changing the licence country, region, or number restarts vetting from the first step.",
+      "licenseRegionPlaceholder": "For example CA or Berlin",
+      "timezoneHelp": "An IANA zone name, for example Europe/London or America/Los_Angeles.",
+      "rateHelp": "Clients pay the RONAS session price. This rate is used only when no plan price applies.",
+      "errors": {
+        "emailTaken": "Another account already uses this email.",
+        "invalid": "Some details are not valid. Check the fields and try again.",
+        "notFound": "This therapist no longer exists. Refresh the list.",
+        "forbidden": "You don't have permission to make this change.",
+        "network": "We couldn't reach the server. Check your connection and try again.",
+        "generic": "That didn't work. Nothing was changed; try again."
+      },
+      "statusBackToRoster": "Therapist roster"
     },
     "sessions": {
       "eyebrow": "Platform Orders",
@@ -1069,7 +1167,24 @@
       "cancelSessionTitle": "Cancel Session",
       "cancelSessionBody": "Are you sure you want to cancel this session? The slot will be released.",
       "cancelReasonPlaceholder": "Cancellation reason...",
-      "confirmCancelAction": "Confirm Cancellation"
+      "confirmCancelAction": "Confirm Cancellation",
+      "clearFilters": "Clear filters",
+      "gatewayLabel": "Payment method",
+      "pageOf": "Page {page} of {pages}",
+      "noSessionsFiltered": "Try clearing a filter or searching for something else.",
+      "durationFormat": "{minutes} min · {format}",
+      "platformFee": "Platform fee",
+      "therapistShare": "Therapist's share",
+      "payoutLabel": "Therapist payout",
+      "paymentReference": "Payment reference",
+      "override": "Override",
+      "savedNotice": "Session updated.",
+      "overrideNotice": "Override applied and written to the audit log.",
+      "refundNotice": "Refund sent.",
+      "cancelNotice": "Session cancelled.",
+      "cancelReason": "Reason (optional)",
+      "formatLabel": "Format",
+      "editIntro": "Only changes that fit the session's state are offered: completed after it ends, a bank transfer marked paid, or the format of an upcoming session."
     },
     "calendar": {
       "eyebrow": "Scheduling & Operations",
@@ -1096,7 +1211,25 @@
         "active": "Active and completed",
         "cancelled": "Cancelled",
         "all": "All bookings"
-      }
+      },
+      "therapistLabel": "Therapist",
+      "timesInZone": "Times are shown in your time zone ({zone}).",
+      "eventCount": "{count, plural, =0 {No events} one {# event} other {# events}}",
+      "noEventsBody": "Try a different period, therapist, or booking filter.",
+      "savedNotice": "Working hours saved.",
+      "workingHoursFor": "Weekly working hours for {name}.",
+      "workingHoursZone": "Hours are in the therapist's own time zone.",
+      "workingHoursReplace": "Saving replaces all of this therapist's current weekly hours with the list below.",
+      "noWindows": "No working hours in the list",
+      "noWindowsBody": "If you save now, this therapist will have no open times for booking.",
+      "weekdayLabel": "Day",
+      "startLabel": "From",
+      "endLabel": "Until",
+      "until": "to",
+      "removeWindow": "Remove the {day} hours",
+      "errorWindowOrder": "The end time must be after the start time.",
+      "errorSave": "The hours could not be saved, and nothing was changed. Try again.",
+      "errorNetwork": "We couldn't reach the server. Check your connection and try again."
     },
     "assignments": {
       "eyebrow": "Care Coordination",
@@ -1120,7 +1253,16 @@
       "assignTherapistHelp": "Choose the primary therapist for {client}.",
       "selectTherapist": "Therapist",
       "selectTherapistPlaceholder": "Select a therapist...",
-      "confirmAssign": "Confirm Assignment"
+      "confirmAssign": "Confirm Assignment",
+      "backToCalendar": "Back to calendar",
+      "noAssignmentsFiltered": "Try a different search, or clear the filter.",
+      "assignedNotice": "{client} now has a therapist assigned.",
+      "assignApprovedOnly": "Only approved therapists can be assigned. Choosing a different therapist turns off the client's progress sharing with the previous one.",
+      "errorNotFound": "That therapist isn't approved yet, or the client could not be found.",
+      "errorForbidden": "Your role can't change assignments.",
+      "errorInvalid": "Something in the request wasn't valid. Close this window and try again.",
+      "errorGeneric": "That didn't work. Try again.",
+      "errorNetwork": "We couldn't reach the server. Check your connection and try again."
     },
     "vouchers": {
       "eyebrow": "Promotions & Discounts",
@@ -1167,37 +1309,36 @@
       "maxPerClient": "Max Uses Per Client",
       "selectContract": "Under Contract",
       "voucherCode": "Voucher Code",
-      "recipientEmailOptional": "Restricted Email (Optional)"
-    },
-    "roles": {
-      "eyebrow": "Access Control",
-      "title": "Roles & ACL Permissions",
-      "description": "Manage administrative roles and fine-grained permissions.",
-      "aclIntro": "Configure staff permissions across modules. Super Admin accounts possess implicit wildcard access to all operational capabilities.",
-      "createRole": "Create Role",
-      "roleNameColumn": "Role Name",
-      "descriptionColumn": "Description",
-      "systemColumn": "Type",
-      "permissionsCountColumn": "Granted Permissions",
-      "actionsColumn": "Actions",
-      "noRolesFound": "No roles defined.",
-      "systemRole": "System",
-      "customRole": "Custom",
-      "configurePermissions": "Configure",
-      "roleName": "Role Key",
-      "createRoleIntro": "Define custom administrative roles to grant specialized access permissions to platform staff members.",
-      "roleKeyHelp": "Unique system identifier using lowercase letters and underscores (e.g. clinical_reviewer, billing_lead).",
-      "roleKeyPlaceholder": "e.g. care_coordinator",
-      "roleDescription": "Description",
-      "roleDescriptionHelp": "Describe the responsibilities and scope of this role for other administrators.",
-      "roleDescriptionPlaceholder": "e.g. Review intake notes, assign therapists, and manage schedule disputes",
-      "permissionMatrix": "Permission Matrix",
-      "permissionMatrixHelp": "Select the granular capabilities granted to accounts assigned this role. Permissions are grouped by module.",
-      "selectAll": "Select all",
-      "deselectAll": "Clear all",
-      "permissionsCount": "{count} selected",
-      "noPermissionsAvailable": "No permissions available to configure.",
-      "save": "Save Permissions"
+      "recipientEmailOptional": "Restricted Email (Optional)",
+      "viewLabel": "Show",
+      "errorInvalid": "Some values were not accepted. Check the title and the discount, and that the contract is still active.",
+      "errorNotFound": "That contract no longer exists. Refresh the page and try again.",
+      "errorGeneric": "This could not be saved. Please try again.",
+      "errorNetwork": "We could not reach the server. Check your connection and try again.",
+      "errorVoid": "The code could not be voided. Please try again.",
+      "errorDiscountValue": "Enter a value above zero with at most two decimal places. A percentage can be at most 100.",
+      "contractCreated": "Contract created.",
+      "voucherMinted": "Voucher code issued.",
+      "voucherVoided": "Voucher code voided.",
+      "noContractsHint": "Create a contract first. Voucher codes are always issued under one.",
+      "noVouchersHint": "Issue a code under an active contract to share it with clients.",
+      "capsTotal": "{count} uses in total",
+      "capsUnlimited": "Unlimited",
+      "capsPerClient": "Up to {count} per client",
+      "usageOf": "{used} of {total}",
+      "voidCodeLabel": "Void code {code}",
+      "createContractIntro": "A contract sets the discount, where it applies, and how often it can be used. Voucher codes are issued under it.",
+      "contractTitlePlaceholder": "For example, Nowruz 30% offer",
+      "discountAmount": "Discount amount ({currency})",
+      "discountAmountHelp": "In whole currency units, for example 25 for 25 dollars.",
+      "maxTotalHelp": "Leave empty for no limit.",
+      "mintVoucherIntro": "Clients enter this code at checkout and get the discount of the contract it belongs to.",
+      "mintNeedsContract": "Create a contract before issuing a code.",
+      "voucherCodePlaceholder": "e.g. NOROUZ30",
+      "recipientEmailHelp": "Leave empty for a public code anyone can use.",
+      "voidTitle": "Void this code?",
+      "voidBody": "Clients will no longer be able to use it. Uses already made stay as they are. This cannot be undone.",
+      "voidConfirm": "Void code"
     },
     "pricing": {
       "heading": "Pricing & packages",
@@ -1227,7 +1368,8 @@
         "details": "Details",
         "stripeStatus": "Stripe sync",
         "status": "Status",
-        "actions": "Actions"
+        "actions": "Actions",
+        "product": "Product"
       },
       "status": {
         "active": "Active",
@@ -1241,7 +1383,9 @@
         "syncing": "Syncing…",
         "save": "Save changes",
         "saving": "Saving…",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "editItem": "Edit {name}",
+        "syncItem": "Sync {name} with Stripe"
       },
       "editModal": {
         "title": "Edit pricing item",
@@ -1266,6 +1410,19 @@
         "save": "Save pricing rules",
         "saving": "Saving…",
         "platformFeeFixed": "Fixed for every payout. Changing it is a contract decision, made in code."
+      },
+      "invalidNumber": "Enter a number with at most two decimal places.",
+      "invalidPercent": "Enter a percentage from 0 to 100, with at most two decimal places.",
+      "empty": {
+        "plans": "No subscription plans yet.",
+        "packages": "No prepaid packages yet."
+      },
+      "interval": {
+        "month": "/ month"
+      },
+      "details": {
+        "plan": "{count, plural, one {# session a month} other {# sessions a month}}",
+        "package": "{count, plural, one {# session} other {# sessions}} · {discount} off · valid {days, plural, one {# day} other {# days}}"
       }
     },
     "settings": {
@@ -1275,7 +1432,7 @@
       "testModePaypal": "PayPal is set to sandbox: payments take no real money. Switch it to live before taking real bookings.",
       "gatewaysHeading": "Payment methods",
       "gatewaysNote": "A method that is off is not offered at checkout. The default must be switched on.",
-      "enabled": "{gateway} is on",
+      "enabled": "Offer {gateway} at checkout",
       "defaultLabel": "Default method",
       "field": {
         "stripeSecretKey": "Stripe secret key",
@@ -1305,7 +1462,17 @@
       "saving": "Saving…",
       "saved": "Settings saved.",
       "invalid": "These settings were not accepted. Check the values; the default method must be switched on.",
-      "failed": "Something went wrong. Please try again."
+      "failed": "Something went wrong. Please try again.",
+      "testModeTitle": "Test mode is on",
+      "stateOn": "On",
+      "stateOff": "Off",
+      "stripeNote": "Card payments through Stripe. Leave a field empty to keep its current value.",
+      "paypalNote": "Use sandbox while testing and live for real payments. Leave a secret empty to keep its current value.",
+      "manualNote": "Clients who choose bank transfer see these details with their booking reference.",
+      "manualDetailsHelp": "Up to 1,000 characters, shown exactly as written.",
+      "saveHint": "Changes apply when you save. Only the fields you changed are sent.",
+      "clearTitle": "Use the server environment value?",
+      "clearBody": "The value saved here will be removed and the one set in the server environment used instead. If none is set there, this method stops working until you save a new value."
     },
     "retry": "Try again",
     "vettingErrorTitle": "The therapist list didn't load",
@@ -1316,7 +1483,8 @@
       "awaiting": "Awaiting a decision",
       "approved": "Approved",
       "rejected": "Rejected",
-      "emptyView": "No therapists in this view."
+      "emptyView": "No therapists in this view.",
+      "eyebrow": "Therapists"
     },
     "shell": {
       "skip": "Skip to content",
@@ -1325,11 +1493,19 @@
       "role": {
         "admin": "Admin",
         "superAdmin": "Super admin"
-      }
+      },
+      "adminTag": "Admin",
+      "closeDialog": "Close",
+      "jumpTo": "Jump to…",
+      "jumpPlaceholder": "Type a section name",
+      "jumpEmpty": "No section matches.",
+      "jumpShortcut": "Ctrl K",
+      "superAdminChip": "Super admin",
+      "superAdminHint": "You have full access. Overrides skip the usual review steps and are written to the audit log with your reason."
     },
     "overview": {
       "eyebrow": "Cockpit",
-      "title": "Platform overview",
+      "title": "Today on RONAS",
       "loadErrorTitle": "The platform numbers didn't load",
       "loadErrorBody": "Nothing has been changed. Refresh to try again.",
       "retry": "Refresh",
@@ -1350,13 +1526,22 @@
         "transfers": "Upcoming sessions waiting for a bank transfer",
         "transfersAction": "Open sessions",
         "safety": "Safety follow-ups open",
-        "safetyAction": "Open the safety queue"
+        "safetyAction": "Open the safety queue",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "severity": {
+          "urgent": "Act now",
+          "soon": "Today",
+          "routine": "When you can"
+        }
       },
       "kpi": {
         "clients": "Clients",
         "therapists": "Approved therapists",
         "next7Days": "Sessions in the next 7 days",
-        "awaitingReply": "Awaiting a reply"
+        "awaitingReply": "Awaiting a reply",
+        "newThisWeek": "{count} new this week",
+        "inReview": "{count} waiting for review",
+        "upcoming": "{count} confirmed ahead"
       },
       "pipeline": {
         "title": "Therapist pipeline",
@@ -1372,7 +1557,8 @@
         "upcoming": "Confirmed and upcoming",
         "next7Days": "In the next 7 days",
         "completed": "Completed, last 30 days",
-        "cancelled": "Cancelled, last 30 days"
+        "cancelled": "Cancelled, last 30 days",
+        "open": "Open sessions"
       },
       "care": {
         "title": "Care team",
@@ -1389,7 +1575,8 @@
         "therapists": "Therapists",
         "staff": "Team",
         "newWeek": "Joined in the last 7 days",
-        "newMonth": "Joined in the last 30 days"
+        "newMonth": "Joined in the last 30 days",
+        "open": "Open users"
       },
       "billing": {
         "title": "Billing",
@@ -1400,7 +1587,9 @@
         "transfers": "Awaiting bank transfer",
         "open": "Payment settings",
         "openGifts": "Gift codes"
-      }
+      },
+      "subtitle": "What is waiting on a person comes first, then how the platform is doing.",
+      "pulse": "Platform pulse"
     },
     "safety": {
       "title": "Safety follow-ups",
@@ -1436,11 +1625,15 @@
       "forbiddenBody": "Your role needs the safety:read permission.",
       "errorClosed": "Someone already closed this follow-up.",
       "errorForbidden": "Your role needs the safety:manage permission.",
-      "errorGeneric": "That did not work. Try again."
+      "errorGeneric": "That did not work. Try again.",
+      "eyebrow": "Client safety",
+      "sourceLabel": "Flagged in",
+      "ownerLabel": "Follow-up owner",
+      "referenceLabel": "Reference"
     },
     "audit": {
       "title": "Audit log",
-      "description": "Every admin change, every vetting document opened, and every read of a client's records by staff or a therapist. Records are named by id; nothing that was submitted is kept here.",
+      "description": "Every admin change, every super admin override with its reason, every vetting document opened, and every read of a client's records by staff or a therapist. Records are named by id; nothing that was submitted is kept here, except an override's reason.",
       "forbidden": "You need the audit:read permission to see this log.",
       "error": "The log could not be loaded.",
       "empty": "Nothing recorded yet.",
@@ -1454,8 +1647,18 @@
         "progressView": "Viewed shared progress",
         "settingsUpdate": "Changed payment settings",
         "documentRead": "Opened a vetting document",
-        "other": "Other"
-      }
+        "other": "Other",
+        "override": "Super admin override"
+      },
+      "eyebrow": "System & access",
+      "views": "Filter the log",
+      "view": {
+        "all": "Everything",
+        "overrides": "Overrides",
+        "changes": "Admin changes",
+        "reads": "Document reads"
+      },
+      "reason": "Reason:"
     },
     "enum": {
       "bookingStatus": {
@@ -1513,6 +1716,208 @@
         "paypal": "PayPal",
         "manual": "Bank transfer",
         "none": "None"
+      },
+      "payoutState": {
+        "none": "None",
+        "owed": "Owed",
+        "paid": "Paid out",
+        "held": "Held"
+      }
+    },
+    "acl": {
+      "eyebrow": "System & access",
+      "title": "Roles & permissions",
+      "intro": "Who on the team can see and change what. A staff account without an assigned role holds the built-in admin role.",
+      "loadErrorTitle": "Roles didn't load",
+      "loadErrorBody": "Nothing has been changed. Try again.",
+      "superAdminTitle": "You can edit the built-in admin role",
+      "superAdminBody": "As super admin you can change every role, including the built-in one every unassigned staff account holds. Each save is written to the audit log.",
+      "rolesHeading": "Roles",
+      "rolesIntro": "Create a role for each job on the team, then grant it only what that job needs.",
+      "newRole": "New role",
+      "newRoleIntro": "Give the role a short key. You choose its permissions in the matrix after it is created.",
+      "protected": "Protected",
+      "superAdminRole": "The one owner account. It holds every permission and can override review steps, with every override logged.",
+      "allPermissions": "Every permission, always",
+      "builtIn": "Built-in",
+      "custom": "Custom",
+      "builtInDescription": "The default for staff with no assigned role.",
+      "noDescription": "No description yet.",
+      "grantCount": "{count} of {total} permissions",
+      "memberCount": "{count, plural, =0 {Nobody assigned} one {# person assigned} other {# people assigned}}",
+      "editDetails": "Edit details",
+      "delete": "Delete",
+      "deleteBlocked": "Move everyone off this role before deleting it.",
+      "matrixHeading": "Permission matrix",
+      "matrixIntro": "Tick a box to grant a permission to a role. Changes stay as a draft, highlighted, until you save them.",
+      "search": "Search permissions",
+      "searchPlaceholder": "Search permissions",
+      "permissionColumn": "Permission",
+      "builtInEditable": "Built-in · editable",
+      "readOnly": "Read-only",
+      "toggle": "{permission} for {role}",
+      "toggleModule": "All of {module} for {role}",
+      "superAdminHas": "Super admin always has {permission}",
+      "noMatch": "No permission matches your search.",
+      "noPermissions": "No permissions are defined.",
+      "pending": "{changes, plural, one {# unsaved change} other {# unsaved changes}} in {roles, plural, one {# role} other {# roles}}",
+      "noPending": "No unsaved changes.",
+      "discard": "Discard",
+      "saveChanges": "Save changes",
+      "saved": "Changes saved.",
+      "created": "Role created. Grant its permissions in the matrix below.",
+      "deleted": "Role deleted.",
+      "saveFailedTitle": "Some roles were not saved",
+      "name": "Role key",
+      "nameHelp": "Lowercase letters, digits and underscores, starting with a letter, e.g. billing_lead.",
+      "namePlaceholder": "care_coordinator",
+      "nameRule": "Use 2–40 lowercase letters, digits or underscores, starting with a letter.",
+      "description": "Description",
+      "descriptionHelp": "What this role is for, so colleagues assign it correctly.",
+      "startFrom": "Start from",
+      "startFromHelp": "Copy the permissions of an existing role, or start with none.",
+      "startEmpty": "No permissions",
+      "create": "Create role",
+      "editTitle": "Edit {role}",
+      "editSystemNote": "This is the built-in role. Your change is logged.",
+      "deleteTitle": "Delete {role}?",
+      "deleteBody": "The role and its permission list are removed. Nobody holds it, so no one loses access.",
+      "deleteNote": "This cannot be undone. You can create a new role with the same key later.",
+      "deleteConfirm": "Delete role",
+      "errors": {
+        "invalid": "That role key is taken or not allowed.",
+        "beyondGrant": "You can only grant permissions you hold yourself.",
+        "systemRole": "The built-in role can only be changed by the super admin.",
+        "roleInUse": "Staff still hold this role. Assign them another role first.",
+        "forbidden": "You don't have permission to manage roles.",
+        "notFound": "This role no longer exists. Refresh the page.",
+        "network": "The connection failed. Nothing was saved; try again.",
+        "generic": "That didn't work. Nothing was saved; try again."
+      },
+      "module": {
+        "audit": "Audit log",
+        "billing": "Billing",
+        "calendar": "Calendar",
+        "care": "Care team",
+        "docs": "Documentation",
+        "roles": "Roles",
+        "safety": "Safety",
+        "sessions": "Sessions",
+        "therapists": "Therapists",
+        "users": "Users",
+        "vouchers": "Vouchers"
+      },
+      "perm": {
+        "audit": {
+          "read": "Read the audit log"
+        },
+        "billing": {
+          "read": "View billing and gateways",
+          "manage": "Manage gateways and pricing"
+        },
+        "calendar": {
+          "read": "View the master calendar",
+          "write": "Change therapist availability",
+          "assign": "Assign clients to therapists"
+        },
+        "care": {
+          "read": "Read care-team conversations",
+          "reply": "Reply in care-team conversations"
+        },
+        "docs": {
+          "read": "Read the documentation hub"
+        },
+        "roles": {
+          "manage": "Manage roles and staff access"
+        },
+        "safety": {
+          "read": "See safety follow-ups",
+          "manage": "Work safety follow-ups"
+        },
+        "sessions": {
+          "read": "View sessions and orders",
+          "update": "Edit sessions",
+          "cancel": "Cancel sessions",
+          "refund": "Refund sessions"
+        },
+        "therapists": {
+          "read": "View therapists",
+          "create": "Add therapists",
+          "update": "Edit therapist profiles",
+          "delete": "Remove therapists",
+          "vet": "Review vetting and documents"
+        },
+        "users": {
+          "read": "View accounts",
+          "create": "Create accounts",
+          "update": "Edit accounts",
+          "delete": "Erase accounts"
+        },
+        "vouchers": {
+          "read": "View vouchers and contracts",
+          "manage": "Issue and void vouchers"
+        }
+      },
+      "permHelp": {
+        "audit": {
+          "read": "Who changed what, and every read of a client record."
+        },
+        "billing": {
+          "manage": "Turns gateways on or off and stores their secrets."
+        },
+        "care": {
+          "read": "Opens message content; every read is logged."
+        },
+        "roles": {
+          "manage": "Creates roles and changes staff accounts. Grants only what its holder has."
+        },
+        "sessions": {
+          "refund": "Moves money back to the client through the gateway."
+        },
+        "therapists": {
+          "vet": "Opens licence documents; every read is logged."
+        },
+        "users": {
+          "delete": "Erases personal data. Bookings and payments stay."
+        }
+      }
+    },
+    "override": {
+      "badge": "Override",
+      "historyLabel": "Super admin override",
+      "overrideReview": "Override review",
+      "fileDocument": "File a document",
+      "stepsDone": "{count} of 3 steps passed",
+      "searchRoster": "Search by name, email or licence",
+      "stepErrorHint": "As super admin you can use Override review to set the steps directly.",
+      "warningTitle": "This skips the usual rules",
+      "warningBody": "An override is applied at once, without the step order, the licence document or a second reviewer. It is written to the audit log with your name and reason.",
+      "reason": "Reason for the audit log",
+      "reasonHelp": "{min}–{max} characters. Say why, not who: no client names or health details.",
+      "reasonCount": "{count} / {max}",
+      "apply": "Apply override",
+      "quickSet": "Set all steps:",
+      "approveAll": "Passed (approve)",
+      "rejectAll": "Failed (reject)",
+      "resetAll": "Pending (restart)",
+      "vettingTitle": "Override review for {name}",
+      "vettingIntro": "Set each vetting step directly. The overall status follows from the steps.",
+      "vettingDone": "Override applied. The status and history are updated.",
+      "fileTitle": "File a document for this therapist",
+      "fileIntro": "Upload a document on the therapist's behalf. The 20-document limit does not apply; the file type and size rules do.",
+      "documentDone": "Document filed and logged.",
+      "sessionTitle": "Override session state",
+      "sessionIntro": "Set the stored states directly, outside the usual transitions.",
+      "sessionSideEffects": "This changes the stored values only. It moves no money, sends nothing, and leaves calendars alone: use Refund or Cancel for those.",
+      "errors": {
+        "reason": "Write a reason of 10 to 300 characters.",
+        "noChange": "Nothing differs from what is stored.",
+        "forbidden": "Only the super admin can override.",
+        "invalid": "One of the values is not allowed.",
+        "notFound": "This record no longer exists. Refresh the page.",
+        "tooLarge": "That file is larger than 5 MB.",
+        "fileType": "Upload a PDF, JPEG, or PNG file.",
+        "generic": "That didn't work. Nothing was changed; try again."
       }
     }
   },

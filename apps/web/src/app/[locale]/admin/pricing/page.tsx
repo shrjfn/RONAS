@@ -1,6 +1,7 @@
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { apiFetch } from "@/lib/api";
 import { redirect } from "@/i18n/navigation";
+import { AdminPageHeader } from "@/features/admin/components/admin-ui";
 import { AdminPricingManager } from "@/features/admin/components/pricing-manager";
 import type { AdminPricingView } from "@/features/admin/types";
 
@@ -15,5 +16,15 @@ export default async function AdminPricingPage() {
     redirect({ href: "/admin", locale });
     return null;
   }
-  return <AdminPricingManager initial={res} />;
+  const t = await getTranslations("Admin");
+  return (
+    <div className="space-y-8">
+      <AdminPageHeader
+        eyebrow={t("nav.sections.money")}
+        title={t("pricing.heading")}
+        description={t("pricing.note")}
+      />
+      <AdminPricingManager initial={res} />
+    </div>
+  );
 }

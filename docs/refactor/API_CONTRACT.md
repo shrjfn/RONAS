@@ -1034,3 +1034,16 @@ Behaviour added by the source review; the per-route sections above still describ
 - **`GET /api/v1/bookings/:id/manual-payment`** adds `payBy` (RFC3339 UTC, 48 hours before the start) for a transfer session; it is released then if unpaid.
 - **`PATCH /api/v1/admin/sessions/:id`**: a field equal to its current value is no change. Allowed: `status` confirmed to `completed` after the session ended; `paymentStatus` unpaid to `paid` for a `manual` booking that is confirmed or completed (payout becomes `owed`, a pending package waiting for the transfer becomes active and the session `covered`); `format` (`video`, `audio`, `chat`) of a pending or confirmed session that has not started. Anything else: 409 `invalid_transition`; an unknown format: 400 `invalid`.
 - **`GET /api/v1/admin/overview`**: `billing` adds `paymentIssues` and `awaitingTransfer`.
+
+## Admin revamp and super admin override (phase 13)
+
+- **`GET /api/v1/admin/permissions`**: each item is `{ key, name, module, description }` (camelCase; it was the Go field names before, which left the permission matrix empty).
+- **`GET /api/v1/admin/roles`**: `permissions` is always a list (never `null`) and each role adds `members`, the number of staff accounts assigned to it.
+- **`DELETE /api/v1/admin/roles/:id`** (`roles:manage`): deletes a custom role within the caller's grant. 409 `role_in_use` while any account holds it; 403 `system_role` for the built-in role.
+- **`PUT /api/v1/admin/roles/:id`**: the built-in admin role is editable by the super admin; anyone else still gets 403 `system_role`.
+- **`GET /api/v1/admin/me/permissions`**: the super admin's list also holds `override`.
+- **Override routes** (only a caller holding `override`, i.e. the super admin; others get 403 `forbidden`). Each needs `reason` (10–300 characters after trimming; 400 `reason_required`) and writes one `admin.override` audit row with what changed and the reason; nothing changed is 409 `no_change`.
+  - **`POST /api/v1/admin/therapists/:id/override`** `{ credentials, culturalReview, trialSessions, reason }`, each `pending`, `passed`, or `failed` (400 `invalid` otherwise). Writes the steps and the derived status without the step order, licence document, or second reviewer; credentials passed here record the super admin as their reviewer. Answers `{ ok, vettingStatus }`.
+  - **`POST /api/v1/admin/sessions/:id/override`** `{ status?, paymentStatus?, payoutState?, format?, reason }`, each within the bookings CHECK values. Writes the stored values only: no money moves, nothing is sent, calendars are untouched.
+  - **`POST /api/v1/admin/therapists/:id/documents`** multipart `kind`, `file`, `reason`: files a document for the therapist without the 20-file cap (size and type rules still apply). 201 `{ ok, document }`.
+- **`GET /api/v1/admin/audit`** accepts `?action=` (`admin.override`, `admin.mutation`, `admin.document_read`, `messages.read`, `progress.view`; anything else 400 `invalid`).

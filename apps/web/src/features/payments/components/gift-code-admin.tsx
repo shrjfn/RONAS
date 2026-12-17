@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 import { formatGiftCode } from "../gift-codes";
+import { Field, Notice, Panel, StatusPill, TableMessageRow, TableShell } from "@/features/admin/components/admin-ui";
 
 export type GiftCodeRow = {
   id: string;
@@ -100,19 +101,13 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
     });
   };
 
-  const fieldClass =
-    "mt-1 w-full rounded-card border border-line bg-canvas px-4 py-2 text-sm disabled:opacity-50";
-
   return (
-    <section>
-      <h1 className="display text-3xl font-semibold">{t("gift.heading")}</h1>
-      <p className="mt-3 max-w-prose text-sm text-mist">{t("gift.note")}</p>
-
-      <div className="mt-6 rounded-card bg-surface p-5 ring-1 ring-line">
+    <div className="space-y-6">
+      <Panel title={t("gift.issueHeading")} description={t("gift.note")}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm">
-            <span className="font-medium">{t("gift.amount")}</span>
+          <Field id="gift-amount" label={t("gift.amount")}>
             <input
+              id="gift-amount"
               type="number"
               min="1"
               step="1"
@@ -121,16 +116,16 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
               value={amount}
               disabled={pending}
               onChange={(e) => setAmount(e.target.value)}
-              className={fieldClass}
+              className="input"
             />
-          </label>
-          <label className="text-sm">
-            <span className="font-medium">{t("gift.currency")}</span>
+          </Field>
+          <Field id="gift-currency" label={t("gift.currency")}>
             <select
+              id="gift-currency"
               value={currency}
               disabled={pending}
               onChange={(e) => setCurrency(e.target.value)}
-              className={fieldClass}
+              className="input"
             >
               {currencies.map((c) => (
                 <option key={c} value={c}>
@@ -138,10 +133,10 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="text-sm">
-            <span className="font-medium">{t("gift.recipient")}</span>
+          </Field>
+          <Field id="gift-recipient" label={t("gift.recipient")}>
             <input
+              id="gift-recipient"
               type="email"
               dir="ltr"
               autoComplete="off"
@@ -149,99 +144,125 @@ export function GiftCodeAdmin({ codes, currencies }: Props) {
               value={recipientEmail}
               disabled={pending}
               onChange={(e) => setRecipientEmail(e.target.value)}
-              className={fieldClass}
+              className="input"
             />
-          </label>
-          <label className="text-sm">
-            <span className="font-medium">{t("gift.expiry")}</span>
+          </Field>
+          <Field id="gift-expiry" label={t("gift.expiry")}>
             <input
+              id="gift-expiry"
               type="date"
               dir="ltr"
               value={expiresOn}
               disabled={pending}
               onChange={(e) => setExpiresOn(e.target.value)}
-              className={fieldClass}
+              className="input"
             />
-          </label>
-          <label className="text-sm sm:col-span-2">
-            <span className="font-medium">{t("gift.label")}</span>
-            <input
-              type="text"
-              maxLength={120}
-              placeholder={t("gift.labelPlaceholder")}
-              value={note}
-              disabled={pending}
-              onChange={(e) => setNote(e.target.value)}
-              className={fieldClass}
-            />
-          </label>
+          </Field>
+          <div className="sm:col-span-2">
+            <Field id="gift-label" label={t("gift.label")}>
+              <input
+                id="gift-label"
+                type="text"
+                maxLength={120}
+                placeholder={t("gift.labelPlaceholder")}
+                value={note}
+                disabled={pending}
+                onChange={(e) => setNote(e.target.value)}
+                className="input"
+              />
+            </Field>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={submit}
-          disabled={pending}
-          className="mt-5 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-50"
-        >
-          {pending ? t("gift.issuing") : t("gift.issue")}
-        </button>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending}
+            className="btn btn-primary px-5 py-2 text-sm disabled:opacity-50"
+          >
+            {pending ? t("gift.issuing") : t("gift.issue")}
+          </button>
+        </div>
 
         {issued && (
-          <div className="mt-5 rounded-card bg-canvas p-4 ring-1 ring-brand/40">
-            <p className="text-sm font-semibold">{t("gift.issuedOnce")}</p>
-            <p className="mt-2 font-mono text-lg tracking-widest" dir="ltr">
-              {issued}
-            </p>
+          <div className="mt-5" role="status">
+            <Notice tone="success" title={t("gift.issuedOnce")}>
+              <p className="font-mono text-lg tracking-widest text-ink" dir="ltr">
+                {issued}
+              </p>
+            </Notice>
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm font-medium text-danger-ink">
-            {error}
-          </p>
+          <div className="mt-4">
+            <Notice tone="danger" role="alert">
+              {error}
+            </Notice>
+          </div>
         )}
-      </div>
+      </Panel>
 
-      <ul className="mt-6 grid gap-3">
-        {codes.map((row) => (
-          <li
-            key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface p-4 ring-1 ring-line"
-          >
-            <div>
-              <p className="font-mono text-sm tracking-wider" dir="ltr">
-                {formatGiftCode(row.code)}
-              </p>
-              <p className="mt-1 text-sm text-mist">
-                {t("gift.balance", {
-                  remaining: money(row.remainingCents, row.currency),
-                  amount: money(row.amountCents, row.currency),
-                })}
-              </p>
-              {row.note && <p className="mt-1 text-xs text-mist">{row.note}</p>}
-              <p className="mt-1 text-xs text-mist" dir="ltr">
-                {row.recipientEmail ?? t("gift.anyRecipient")}
-                {row.expiresAt ? ` · ${t("gift.expiresOn", { date: date(row.expiresAt) })}` : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold">
-                {t(`gift.status.${row.status}`)}
-              </span>
-              {row.status === "active" && (
-                <button
-                  type="button"
-                  onClick={() => revoke(row.id)}
-                  disabled={pending}
-                  className="text-sm font-medium text-danger-ink underline-offset-4 hover:underline disabled:opacity-50"
-                >
-                  {t("gift.void")}
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {codes.length === 0 && <p className="mt-6 text-sm text-mist">{t("gift.empty")}</p>}
-    </section>
+      <TableShell caption={t("gift.heading")}>
+        <thead>
+          <tr>
+            <th scope="col">{t("gift.codeColumn")}</th>
+            <th scope="col">{t("gift.balanceColumn")}</th>
+            <th scope="col">{t("gift.recipientColumn")}</th>
+            <th scope="col">{t("gift.statusColumn")}</th>
+            <th scope="col" className="text-end">
+              {t("gift.actionsColumn")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {codes.length === 0 ? (
+            <TableMessageRow colSpan={5} title={t("gift.empty")} />
+          ) : (
+            codes.map((row) => (
+              <tr key={row.id}>
+                <td>
+                  <p className="font-mono text-sm tracking-wider text-ink" dir="ltr">
+                    {formatGiftCode(row.code)}
+                  </p>
+                  {row.note && <p className="mt-1 text-xs text-mist">{row.note}</p>}
+                </td>
+                <td className="tabular-nums">
+                  {t("gift.balance", {
+                    remaining: money(row.remainingCents, row.currency),
+                    amount: money(row.amountCents, row.currency),
+                  })}
+                </td>
+                <td>
+                  <p className="text-sm text-ink" dir="ltr">
+                    {row.recipientEmail ?? t("gift.anyRecipient")}
+                  </p>
+                  {row.expiresAt && (
+                    <p className="mt-1 text-xs text-mist">{t("gift.expiresOn", { date: date(row.expiresAt) })}</p>
+                  )}
+                </td>
+                <td>
+                  <StatusPill tone={row.status === "active" ? "success" : "neutral"}>
+                    {t(`gift.status.${row.status}`)}
+                  </StatusPill>
+                </td>
+                <td className="text-end">
+                  {row.status === "active" && (
+                    <button
+                      type="button"
+                      onClick={() => revoke(row.id)}
+                      disabled={pending}
+                      className="inline-flex min-h-11 items-center rounded-btn px-3 text-xs font-semibold text-danger-ink transition-colors hover:bg-canvas disabled:opacity-50"
+                    >
+                      {t("gift.void")}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </TableShell>
+    </div>
   );
 }

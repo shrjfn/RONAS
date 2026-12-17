@@ -143,30 +143,72 @@ func (s *Service) Upload(ctx context.Context, userID uuid.UUID, kind, fileName s
 	if err != nil {
 		return Document{}, err
 	}
+	return s.store(ctx, profile.ID, userID, kind, fileName, contentType, data, true, nil)
+}
+
+// UploadFor stores a file on a therapist's profile for the super admin, who
+// is not held to MaxPerTherapist (the file size and type rules still apply).
+// The override audit row, with the reason, commits with the file.
+func (s *Service) UploadFor(ctx context.Context, actor, therapistID uuid.UUID, kind, fileName string, data []byte,
+	record func(tx *gorm.DB, doc model.TherapistDocument) error) (Document, error) {
+	if !oneOf(kind, Kinds) || len(data) == 0 {
+		return Document{}, ErrInvalid
+	}
+	if len(data) > MaxBytes {
+		return Document{}, ErrTooLarge
+	}
+	contentType := http.DetectContentType(data)
+	if i := strings.IndexByte(contentType, ';'); i >= 0 {
+		contentType = contentType[:i]
+	}
+	if !allowedTypes[contentType] {
+		return Document{}, ErrFileType
+	}
+	var n int64
+	if err := s.db.WithContext(ctx).Model(&model.TherapistProfile{}).Where("id = ?", therapistID).Count(&n).Error; err != nil {
+		return Document{}, s.fail(err)
+	}
+	if n == 0 {
+		return Document{}, ErrNoProfile
+	}
+	return s.store(ctx, therapistID, actor, kind, fileName, contentType, data, false, record)
+}
+
+// store seals and saves one checked file. With capped, the per-therapist cap
+// holds; record, when set, runs in the same transaction.
+func (s *Service) store(ctx context.Context, therapistID, uploader uuid.UUID, kind, fileName, contentType string, data []byte,
+	capped bool, record func(tx *gorm.DB, doc model.TherapistDocument) error) (Document, error) {
 	sealed, err := s.cipher.Encrypt(string(data))
 	if err != nil {
 		return Document{}, s.fail(err)
 	}
 	sum := sha256.Sum256(data)
-	uploader := userID
 	row := model.TherapistDocument{
-		ID: uuid.New(), TherapistID: profile.ID, Kind: kind, FileName: cleanName(fileName),
+		ID: uuid.New(), TherapistID: therapistID, Kind: kind, FileName: cleanName(fileName),
 		ContentType: contentType, SizeBytes: int32(len(data)), SHA256: hex.EncodeToString(sum[:]),
 		DataEncrypted: sealed, UploadedByUserID: &uploader, CreatedAt: s.now().UTC(),
 	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Serialize uploads per therapist so the cap holds under concurrency.
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "therapist_documents:"+profile.ID.String()).Error; err != nil {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "therapist_documents:"+therapistID.String()).Error; err != nil {
 			return err
 		}
-		var n int64
-		if err := tx.Model(&model.TherapistDocument{}).Where("therapist_id = ?", profile.ID).Count(&n).Error; err != nil {
+		if capped {
+			var n int64
+			if err := tx.Model(&model.TherapistDocument{}).Where("therapist_id = ?", therapistID).Count(&n).Error; err != nil {
+				return err
+			}
+			if n >= MaxPerTherapist {
+				return ErrTooMany
+			}
+		}
+		if err := tx.Create(&row).Error; err != nil {
 			return err
 		}
-		if n >= MaxPerTherapist {
-			return ErrTooMany
+		if record != nil {
+			return record(tx, row)
 		}
-		return tx.Create(&row).Error
+		return nil
 	})
 	if errors.Is(err, ErrTooMany) {
 		return Document{}, ErrTooMany

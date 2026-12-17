@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { DocViewer } from "@/features/admin/components/doc-viewer";
+import { ArrowLink } from "@/features/admin/components/admin-ui";
 
 const DOCS: Record<
   string,
@@ -28,5 +29,17 @@ export default async function AdminDocPage({
   if (!doc) notFound();
 
   const t = await getTranslations("Admin.docs");
-  return <DocViewer title={t(doc.titleKey)} src={doc.file} fill={doc.fill} />;
+  return (
+    <DocViewer
+      eyebrow={t("hubEyebrow")}
+      title={t(doc.titleKey)}
+      src={doc.file}
+      fill={doc.fill}
+      back={
+        <ArrowLink href="/admin/docs" back>
+          {t("backToHub")}
+        </ArrowLink>
+      }
+    />
+  );
 }

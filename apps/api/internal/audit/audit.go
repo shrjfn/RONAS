@@ -5,7 +5,10 @@
 package audit
 
 import (
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/ronas/api/internal/model"
@@ -20,6 +23,9 @@ const (
 	DocumentRead = "admin.document_read"
 	// Mutation is any successful admin change; Detail holds the route pattern.
 	Mutation = "admin.mutation"
+	// Override is the super admin skipping a workflow rule. Detail holds what
+	// changed (field names and enum codes) and the reason the super admin gave.
+	Override = "admin.override"
 )
 
 // Record inserts one audit row. Pass the transaction the read runs in so the
@@ -37,4 +43,35 @@ func Admin(tx *gorm.DB, actor uuid.UUID, action string, subject uuid.UUID, now t
 	return tx.Create(&model.AdminAction{
 		ID: uuid.New(), ActorUserID: actor, Action: action, SubjectID: &id, CreatedAt: now,
 	}).Error
+}
+
+// AdminDetail inserts a staff action with a detail line. Detail never holds
+// personal or clinical content: field names, enum codes, and, for an
+// override, the staff member's stated reason.
+func AdminDetail(tx *gorm.DB, actor uuid.UUID, action string, subject uuid.UUID, detail string, now time.Time) error {
+	id := subject
+	return tx.Create(&model.AdminAction{
+		ID: uuid.New(), ActorUserID: actor, Action: action, SubjectID: &id, Detail: &detail, CreatedAt: now,
+	}).Error
+}
+
+// Override reasons are a short staff note: long enough to mean something, short
+// enough that nobody pastes a client's story into the audit log.
+const (
+	OverrideReasonMin = 10
+	OverrideReasonMax = 300
+)
+
+// OverrideReason trims a reason, folds line breaks and other control
+// characters into single spaces, and reports whether its length is allowed.
+func OverrideReason(raw string) (string, bool) {
+	cleaned := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, raw)
+	cleaned = strings.Join(strings.Fields(cleaned), " ")
+	n := utf8.RuneCountInString(cleaned)
+	return cleaned, n >= OverrideReasonMin && n <= OverrideReasonMax
 }
